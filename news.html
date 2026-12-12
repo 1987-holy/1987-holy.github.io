@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>신문 사설 노트 만들기</title>
+<script src="fonts.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Black+Han+Sans&family=Nanum+Myeongjo:wght@700;800&family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --ink:#2b2622; --sub:#7a7068; --line:#e6dfd6; --bg:#faf7f2; --accent:#5b4a86; --c:#E6DDF5; --d:#5B4A86; }
+  :root { --ink:#2b2622; --sub:#7a7068; --line:#e6dfd6; --bg:#faf7f2; --accent:#5b4a86; --c:#E6DDF5; --c2:#F9DDE3; --d:#5B4A86; --g:linear-gradient(160deg,var(--c),var(--c2)); }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font-family:'Nanum Gothic',sans-serif; font-size:15px; line-height:1.55; }
   .wrap { max-width:1060px; margin:0 auto; padding:24px 18px 80px; }
@@ -27,10 +28,10 @@
   .styles button { border:3px solid transparent; border-radius:12px; padding:6px; background:#f4f1ec; }
   .styles button.on { border-color:var(--d); }
   .styles button div.mini { width:150px; height:212px; overflow:hidden; position:relative; }
-  .styles button div.mini > .pg { transform:scale(.25); transform-origin:0 0; }
+  .styles button div.mini > .pg { transform:scale(.1786); transform-origin:0 0; }
   .styles button span { display:block; font-size:13px; margin-top:4px; }
   .sw { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
-  .sw button { width:74px; border:2px solid transparent; border-radius:10px; padding:4px; background:#fff; font-size:12px; }
+  .sw button { width:86px; border:2px solid transparent; border-radius:10px; padding:4px; background:#fff; font-size:12px; }
   .sw button i { display:block; height:36px; border-radius:7px; border:1px solid rgba(0,0,0,.06); margin-bottom:3px; }
   .sw button.on { border-color:var(--d); }
   .find { display:grid; grid-template-columns:1fr 130px 150px auto; gap:10px; align-items:end; }
@@ -54,18 +55,24 @@
   .made .row { display:flex; justify-content:center; gap:10px; margin:12px 0; flex-wrap:wrap; }
   .progress { height:8px; border-radius:4px; background:#eee; overflow:hidden; margin:14px auto; max-width:420px; }
   .progress i { display:block; height:100%; width:0; background:var(--d); transition:width .3s; }
-  #book { display:flex; flex-wrap:wrap; gap:16px; justify-content:center; margin-top:16px; }
+  #book { display:flex; flex-wrap:wrap; gap:26px 30px; justify-content:center; margin-top:16px; }
   #book .shell { width:298px; height:421px; overflow:hidden; box-shadow:0 3px 14px rgba(0,0,0,.12); background:#fff; }
   #book .shell > .pg { transform:scale(.3548); transform-origin:0 0; }
+  #book .spread { display:flex; box-shadow:0 3px 14px rgba(0,0,0,.12); }
+  #book .spread .shell { box-shadow:none; }
+  #book .spread .shell + .shell { border-left:1px solid #e8e4de; }
+  #book .shell.empty { background:transparent; box-shadow:none; }
+  #book .spread:first-child { box-shadow:none; }
+  #book .spread:first-child .shell:last-child { box-shadow:0 3px 14px rgba(0,0,0,.12); }
 
   /* ── 책 한 쪽: A4 (화면 840 x 1188px) ── */
-  .pg { width:840px; height:1188px; position:relative; overflow:hidden; background:#fff; color:#2b2622; font-family:'Gowun Dodum',sans-serif; }
+  .pg { width:840px; height:1188px; position:relative; overflow:hidden; background:#fff; text-align:left; color:#2b2622; font-family:'Gowun Dodum',sans-serif; }
   .pg .no { position:absolute; bottom:34px; left:0; right:0; text-align:center; font-size:15px; color:#999; }
   /* 표지 A: 노트 라벨형 */
-  .cvA { background:var(--c); }
+  .cvA { background:var(--g); }
   .cvA .label { position:absolute; left:100px; right:100px; top:300px; background:#fff; border-radius:36px; padding:68px 60px 60px; }
   .cvA .label small { display:block; font:700 40px 'Gowun Batang',serif; color:var(--d); }
-  .cvA .label b { display:block; font:80px 'Black Han Sans',sans-serif; color:var(--d); letter-spacing:2px; margin-top:12px; white-space:nowrap; }
+  .cvA .label b { display:block; font:80px var(--ft,'Black Han Sans'),sans-serif; color:var(--d); letter-spacing:2px; margin-top:12px; white-space:nowrap; }
   .cvA .label hr { border:0; border-top:4px dotted var(--c); margin:40px 0 28px; }
   .cvA .label p { margin:16px 0; font-size:30px; color:#777; }
   .cvA .label p u { display:inline-block; width:380px; border-bottom:2px solid #bbb; text-decoration:none; }
@@ -75,10 +82,10 @@
   .cvA.back .label b { font-size:44px; }
   .cvA.back .q { position:absolute; top:300px; left:120px; right:120px; text-align:center; font:400 38px/1.9 'Gowun Batang',serif; color:var(--d); }
   /* 표지 B: 신문 1면형 */
-  .cvB { background:var(--c); }
+  .cvB { background:var(--g); }
   .cvB .mast { position:absolute; left:68px; right:68px; top:120px; border-top:8px double var(--d); border-bottom:8px double var(--d); text-align:center; padding:28px 0 20px; }
   .cvB .mast small { display:block; font:700 30px 'Gowun Batang',serif; color:var(--d); letter-spacing:12px; }
-  .cvB .mast b { display:block; font:800 92px 'Nanum Myeongjo',serif; color:var(--d); letter-spacing:4px; line-height:1.15; white-space:nowrap; }
+  .cvB .mast b { display:block; font:800 92px var(--ft,'Nanum Myeongjo'),serif; color:var(--d); letter-spacing:4px; line-height:1.15; white-space:nowrap; }
   .cvB .meta { position:absolute; left:68px; right:68px; top:384px; display:flex; justify-content:space-between; font-size:24px; color:var(--d); border-bottom:2px solid var(--d); padding-bottom:10px; }
   .cvB .cols { position:absolute; left:68px; right:68px; top:444px; bottom:300px; display:grid; grid-template-columns:1.4fr 1fr 1fr; gap:28px; }
   .cvB .cols div { background:repeating-linear-gradient(#0000 0 18px, color-mix(in srgb, var(--d) 18%, transparent) 18px 22px); }
@@ -88,51 +95,75 @@
   .cvB.back .stamp { position:absolute; left:50%; top:50%; width:300px; height:300px; margin:-150px 0 0 -150px; border:6px solid var(--d); border-radius:50%; display:flex; align-items:center; justify-content:center; text-align:center; font:700 34px/1.5 'Gowun Batang',serif; color:var(--d); }
   .cvB.back .stamp:after { content:''; position:absolute; inset:14px; border:2px solid var(--d); border-radius:50%; }
   /* 표지 C: 미니멀 색 블록형 */
-  .cvC .block { position:absolute; left:0; right:0; top:0; height:62%; background:var(--c); }
+  .cvC .block { position:absolute; left:0; right:0; top:0; height:62%; background:var(--g); }
   .cvC .paper { position:absolute; width:300px; height:380px; background:#fff; border-radius:12px; box-shadow:0 12px 36px rgba(0,0,0,.08); left:50%; top:160px; }
   .cvC .paper i { position:absolute; left:32px; right:32px; height:12px; border-radius:6px; background:var(--c); }
   .cvC .t { position:absolute; left:80px; bottom:120px; }
   .cvC .t small { display:block; font:700 36px 'Gowun Batang',serif; color:var(--d); }
-  .cvC .t b { display:block; font:92px 'Black Han Sans',sans-serif; color:#3b3640; letter-spacing:4px; margin-top:8px; white-space:nowrap; }
+  .cvC .t b { display:block; font:92px var(--ft,'Black Han Sans'),sans-serif; color:#3b3640; letter-spacing:4px; margin-top:8px; white-space:nowrap; }
   .cvC .t p { margin:24px 0 0; font-size:28px; color:#888; }
   .cvC.back .block { height:100%; }
   .cvC.back .t { left:0; right:0; bottom:auto; top:46%; text-align:center; }
   .cvC.back .t b { font-size:44px; color:var(--d); }
   /* 차례 */
   .toc { padding:120px 100px; }
-  .toc h3 { font:700 46px 'Gowun Batang',serif; color:var(--d); margin:0 0 50px; padding-bottom:18px; border-bottom:4px solid var(--c); }
+  .toc .eng { font:700 15px 'Nanum Gothic',sans-serif; letter-spacing:8px; color:var(--d); opacity:.7; }
+  .toc h3 { font:var(--ftw,800) 52px var(--ft,'Nanum Myeongjo'),serif; margin:6px 0 20px; color:#2b2622; }
+  .toc .bar { height:6px; border-radius:3px; background:var(--g); margin-bottom:34px; }
   .toc ol { list-style:none; margin:0; padding:0; }
-  .toc li { display:flex; align-items:baseline; gap:14px; padding:16px 0; border-bottom:1px dashed #ddd; font-size:23px; }
-  .toc li .n { font:800 24px 'Nanum Myeongjo',serif; color:var(--d); width:42px; }
-  .toc li .c { flex:none; font-size:16px; background:var(--c); color:var(--d); border-radius:20px; padding:2px 12px; }
-  .toc li .tt { flex:1; }
-  .toc li .p { color:#999; font-size:19px; }
+  .toc li { display:flex; align-items:center; gap:16px; padding:17px 0; border-bottom:1px solid #eee; font:700 20px 'Nanum Gothic',sans-serif; }
+  .toc li .n { font:var(--ftw,800) 26px var(--ft,'Nanum Myeongjo'),serif; color:var(--d); width:40px; }
+  .toc li .c { flex:none; background:var(--g); color:var(--d); font-size:14px; font-weight:800; border-radius:20px; padding:4px 13px; }
+  .toc li .tt { flex:1; line-height:1.45; }
+  .toc li .p { color:#aaa; font-weight:400; font-size:17px; }
+  /* 공통 쪽 번호 */
+  .pg .no { font:700 14px 'Nanum Gothic',sans-serif; color:#aaa; letter-spacing:2px; }
+  .pg .no:before, .pg .no:after { content:''; display:inline-block; width:26px; height:2px; border-radius:1px; background:var(--g); vertical-align:middle; margin:0 10px; }
   /* 사설 본문 쪽 */
-  .art { padding:80px 84px 90px; display:flex; flex-direction:column; }
-  .art .cat { align-self:flex-start; background:var(--c); color:var(--d); font-weight:700; font-size:var(--f-cat,19px); border-radius:24px; padding:4px 20px; }
-  .art .src { color:#888; font-size:var(--f-src,17px); margin-top:14px; }
-  .art h3 { font:700 var(--f-h,34px)/1.35 'Gowun Batang',serif; margin:10px 0 22px; padding-bottom:18px; border-bottom:3px solid var(--c); }
-  .art .text { font-family:'Gowun Batang',serif; font-size:var(--f-body,19px); line-height:1.85; text-align:justify; }
-  .art .text p { margin:0 0 .65em; text-indent:1em; }
-  .art .text p b { font-family:'Nanum Gothic',sans-serif; font-size:.68em; color:var(--d); background:var(--c); border-radius:50%; display:inline-block; width:1.55em; height:1.55em; line-height:1.55em; text-align:center; text-indent:0; margin-right:6px; vertical-align:.15em; }
-  /* 활동지 쪽 */
-  .ws { padding:76px 84px 90px; display:flex; flex-direction:column; gap:22px; }
-  .ws .head { display:flex; justify-content:space-between; align-items:baseline; border-bottom:3px solid var(--c); padding-bottom:12px; }
-  .ws .head b { font:700 26px 'Gowun Batang',serif; color:var(--d); }
-  .ws .head span { color:#999; font-size:16px; }
-  .ws .box { border:2px solid var(--c); border-radius:18px; overflow:hidden; }
-  .ws .box > div.h { background:var(--c); color:var(--d); font-weight:800; font-size:20px; padding:9px 20px; }
-  .ws .box .line { height:var(--lh,48px); border-bottom:1.5px dashed #d9d4cc; margin:0 20px; }
-  .ws .box .line:last-child { border-bottom:0; }
-  .ws table { width:100%; border-collapse:collapse; font-size:18px; }
-  .ws td { height:var(--lh,48px); border-bottom:1.5px dashed #d9d4cc; padding:0 16px; }
-  .ws tr:last-child td { border-bottom:0; }
-  .ws td:first-child { width:30%; border-right:1.5px solid var(--c); }
-  .ws tr.th td { height:38px; color:#999; font-size:15px; border-bottom:1.5px solid var(--c); }
-  .ws .sum .line { display:flex; align-items:center; }
-  .ws .sum .line i { font-style:normal; color:var(--d); font-weight:800; width:30px; }
-  .ws .grow { flex:1; display:flex; flex-direction:column; }
-  .ws .grow .lines { flex:1; background:repeating-linear-gradient(#0000 0 calc(var(--lh,48px) - 2px), #d9d4cc calc(var(--lh,48px) - 2px) var(--lh,48px)); margin:0 20px; }
+  .art { padding:84px 86px 100px; }
+  /* 펼침면: 왼쪽 쪽(L)·오른쪽 쪽(R) — 안쪽(접히는 쪽) 여백을 넓게, 쪽 번호는 바깥 귀퉁이 */
+  .pg.L { padding-left:76px !important; padding-right:104px !important; }
+  .pg.R { padding-left:104px !important; padding-right:76px !important; }
+  .pg.L .no { left:76px; right:auto; }
+  .pg.R .no { right:76px; left:auto; }
+  .pg.L .no:before, .pg.R .no:after { display:none; }
+  .art .hd { display:flex; gap:24px; align-items:center; height:112px; }
+  .art .circ { flex:none; width:96px; height:96px; border-radius:50%; background:var(--g); color:var(--d); font:var(--ftw,800) 36px/96px var(--ft,'Nanum Myeongjo'),serif; text-align:center; }
+  .art .cat { font:800 var(--f-cat,15px) 'Nanum Gothic',sans-serif; letter-spacing:4px; color:var(--d); }
+  .art h3 { font:var(--ftw,800) var(--f-h,34px)/1.4 var(--ft,'Nanum Myeongjo'),serif; color:#2b2622; margin:4px 0 8px; letter-spacing:-.5px; }
+  .art .src { font:400 var(--f-src,15.5px) 'Nanum Gothic',sans-serif; color:#888; }
+  .art .src b { color:#555; }
+  .art .rule { height:3px; border-radius:2px; background:var(--g); margin:22px 0 26px; }
+  .art .text { font-family:var(--fb,'Gowun Batang'),serif; font-weight:var(--fbw,400); font-size:var(--f-body,17.5px); line-height:1.88; text-align:justify; color:#2b2622; }
+  .art .text p { margin:0 0 .7em; padding-left:2.1em; position:relative; }
+  .art .text p i { position:absolute; left:0; top:.28em; width:1.45em; height:1.45em; border-radius:50%; background:var(--g); color:var(--d); font:800 .66em/2.2 'Nanum Gothic',sans-serif; font-style:normal; text-align:center; }
+  /* 활동지 쪽 — 칸마다 왼쪽 그라데이션 세로 막대 */
+  .ws { padding:84px 86px 100px; display:flex; flex-direction:column; font-family:'Nanum Gothic',sans-serif; }
+  .ws .hd { display:flex; gap:24px; align-items:center; height:112px; }
+  .ws .circ { flex:none; width:96px; height:96px; border-radius:50%; background:var(--g); color:var(--d); font:var(--ftw,800) 36px/96px var(--ft,'Nanum Myeongjo'),serif; text-align:center; }
+  .ws .hd b { font:var(--ftw,800) 32px var(--ft,'Nanum Myeongjo'),serif; color:#2b2622; }
+  .ws .hd small { display:block; font:800 13px 'Nanum Gothic',sans-serif; letter-spacing:5px; color:var(--d); margin-bottom:4px; }
+  .ws .rule { height:3px; border-radius:2px; background:var(--g); margin:22px 0 26px; flex:none; }
+  .ws .sec { position:relative; padding:2px 0 4px 26px; margin-bottom:22px; flex:none; }
+  .ws .sec:before { content:''; position:absolute; left:0; top:0; bottom:0; width:7px; border-radius:4px; background:linear-gradient(180deg, var(--c), var(--c2)); }
+  .ws .sec > b { display:block; font-size:17px; font-weight:800; color:var(--d); margin-bottom:4px; }
+  .ws .sec > b span { font-weight:400; color:#aaa; font-size:13px; margin-left:8px; }
+  .ws .kv { display:grid; grid-template-columns:auto 1fr; gap:0 16px; align-items:end; }
+  .ws .kv b { font-size:16px; font-weight:800; color:var(--d); padding-bottom:9px; }
+  .ws .kv i { height:42px; border-bottom:1.5px dotted #cfc8dc; }
+  .ws table { width:100%; border-collapse:collapse; }
+  .ws .voc td { height:38px; border-bottom:1.5px dotted #cfc8dc; padding:0 14px; }
+  .ws .voc td:first-child { width:30%; border-right:1.5px solid color-mix(in srgb, var(--c) 85%, #ccc); }
+  .ws .voc tr.th td { height:28px; font-size:12px; color:#aaa; letter-spacing:4px; border-bottom:1.5px solid color-mix(in srgb, var(--c) 85%, #ccc); }
+  .ws .sec.sum { flex:1; display:flex; flex-direction:column; min-height:0; }
+  .ws .sum .r { flex:1 1 0; display:flex; align-items:stretch; min-height:0; }
+  .ws .sum .two { flex:1; display:flex; flex-direction:column; }
+  .ws .sum .two span { flex:1; border-bottom:1.5px dotted #cfc8dc; }
+  .ws .sum .two span:last-child { border-bottom:1.5px solid #ddd6e8; }
+  .ws .sum .r i { flex:none; width:26px; height:26px; border-radius:50%; background:var(--g); color:var(--d); font:800 13px/26px 'Nanum Gothic',sans-serif; font-style:normal; text-align:center; margin:0 14px 0 0; align-self:center; }
+  .ws .sec.op { flex:none; margin-bottom:0; }
+  .ws .op .lines { display:flex; flex-direction:column; }
+  .ws .op .lines span { height:44px; border-bottom:1.5px solid #d9d3e4; }
   .blankpg { background:#fff; }
 
   @media print {
@@ -161,6 +192,8 @@
       <h2><em>1</em>표지 고르기</h2>
       <div class="styles" id="styles"></div>
       <div class="sw" id="swatches"></div>
+      <h2 style="margin:20px 0 10px;font-size:15px">글꼴</h2>
+      <div id="fontBox" style="max-width:560px"></div>
     </div>
 
     <div class="card">
@@ -196,10 +229,12 @@
 <script>
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbya3ydRfr9lPyEZChZ4wOMUWnn3ZuYTomw0NvUKQTNMISYlNxrlQnwj7o99_ej7VbXz/exec';
+  // [이름, 위쪽 색, 아래쪽 색, 글자색] — 표지는 위→아래 파스텔 그라데이션
   var PASTEL = [
-    ['라벤더', '#E6DDF5', '#5B4A86'], ['벚꽃 분홍', '#F9DDE3', '#9A4B62'], ['살구', '#FCE3D2', '#A25A34'], ['레몬', '#FBF1C9', '#8A6F1E'],
-    ['연두', '#E3F1D4', '#4E7A35'], ['민트', '#D6EFE6', '#2F7A62'], ['하늘', '#D9EAF7', '#35648E'], ['페리윙클', '#DCE0F5', '#46529A'],
-    ['베이지', '#F1E8DC', '#7A5F44'], ['웜그레이', '#ECE6E1', '#625851']
+    ['라벤더·분홍', '#E3D8F5', '#FADCE4', '#5B4A86'], ['분홍·살구', '#FAD9E2', '#FCE5D3', '#9A4B62'], ['살구·레몬', '#FCDDCB', '#FBF2C8', '#A25A34'],
+    ['레몬·연두', '#FBF0C4', '#DDF0CF', '#6E6A1E'], ['연두·민트', '#E1F1D0', '#CFEDE3', '#4E7A35'], ['민트·하늘', '#D0EEE4', '#D5E7F8', '#2F7A62'],
+    ['하늘·라벤더', '#D5E6F8', '#E5DCF6', '#35648E'], ['솜사탕', '#D6E5F8', '#F9DAE4', '#6A5A9A'], ['페리윙클·민트', '#DADFF6', '#D3EFE6', '#46529A'],
+    ['베이지·살구', '#F2E8DA', '#FCE0CF', '#7A5F44']
   ];
   var CATS = ['사회', '정치', '경제', '국제', '환경', '교육', '과학·기술', '역사', '문화'];
   var st = { style: 'A', color: 0, items: [], picked: [] };
@@ -207,7 +242,7 @@
   function keep() { try { localStorage.setItem('news-note-v1', JSON.stringify({ style: st.style, color: st.color })); } catch (e) {} }
   function $(id) { return document.getElementById(id); }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); }
-  function applyColor() { var p = PASTEL[st.color]; document.documentElement.style.setProperty('--c', p[1]); document.documentElement.style.setProperty('--d', p[2]); }
+  function applyColor() { var p = PASTEL[st.color] || PASTEL[0], r = document.documentElement.style; r.setProperty('--c', p[1]); r.setProperty('--c2', p[2]); r.setProperty('--d', p[3]); }
 
   // ── 표지 ──
   function cover(style, back, n) {
@@ -233,7 +268,7 @@
     var sw = $('swatches'); sw.innerHTML = '';
     PASTEL.forEach(function (p, i) {
       var b = document.createElement('button'); if (i === st.color) b.className = 'on';
-      b.innerHTML = '<i style="background:' + p[1] + '"></i>' + p[0];
+      b.innerHTML = '<i style="background:linear-gradient(160deg,' + p[1] + ',' + p[2] + ')"></i>' + p[0];
       b.onclick = function () { st.color = i; keep(); applyColor(); drawStyles(); };
       sw.appendChild(b);
     });
@@ -283,47 +318,72 @@
 
   // ── 책 만들기 ──
   function pageNo(n) { return '<div class="no">' + n + '</div>'; }
+  function plain(t) { return t.replace(/^\[[^\]]*\]\s*/, ''); }
   function artPage(a, k, no) {
-    var src = [a.date, a.source, a.author].filter(Boolean).join('  ·  ');
-    return '<div class="pg art" data-fit="1"><div class="cat">' + esc(a.cat) + '</div><div class="src">' + esc(src) + '</div><h3>' + esc(a.title.replace(/^\[[^\]]*\]\s*/, '')) + '</h3>' +
-      '<div class="text">' + a.paragraphs.map(function (p, i) { return '<p><b>' + (i + 1) + '</b>' + esc(p) + '</p>'; }).join('') + '</div>' + pageNo(no) + '</div>';
+    var src = [a.date, '<b>' + esc(a.source || '') + '</b>', esc(a.author || '')].filter(function (x) { return x && x !== '<b></b>'; }).join('  ·  ');
+    return '<div class="pg art"><div class="frame"><div class="hd"><span class="circ">' + String(k + 1).padStart(2, '0') + '</span><div><div class="cat">' + esc(a.cat) + '</div>' +
+      '<h3>' + esc(plain(a.title)) + '</h3><div class="src">' + src + '</div></div></div><div class="rule"></div>' +
+      '<div class="text">' + a.paragraphs.map(function (p, i) { return '<p><i>' + (i + 1) + '</i>' + esc(p) + '</p>'; }).join('') + '</div></div>' + pageNo(no) + '</div>';
   }
   function wsPage(a, k, no) {
-    var n = Math.min(a.paragraphs.length, 10), sum = '';
-    for (var i = 1; i <= n; i++) sum += '<div class="line"><i>' + i + '</i></div>';
-    var voc = '<tr class="th"><td>어휘</td><td>뜻</td></tr>'; for (var j = 0; j < 5; j++) voc += '<tr><td></td><td></td></tr>';
-    var lh = n > 7 ? 40 : 46;
-    return '<div class="pg ws" style="--lh:' + lh + 'px"><div class="head"><b>' + (k + 1) + '. 생각 정리</b><span>' + esc(a.title.replace(/^\[[^\]]*\]\s*/, '').slice(0, 34)) + '</span></div>' +
-      '<div class="box"><div class="h">주제</div><div class="line"></div></div>' +
-      '<div class="box"><div class="h">핵심 키워드</div><div class="line"></div></div>' +
-      '<div class="box"><div class="h">✌ 어휘 탐구</div><table>' + voc + '</table></div>' +
-      '<div class="box sum"><div class="h">✎ 문단별 요약</div>' + sum + '</div>' +
-      '<div class="box grow"><div class="h">✍ 나의 의견</div><div class="lines"></div></div>' + pageNo(no) + '</div>';
+    var n = 5, sum = '', voc = '<tr class="th"><td>어휘</td><td>뜻</td></tr>', op = '';
+    for (var i = 1; i <= n; i++) sum += '<div class="r"><i>' + i + '</i><div class="two"><span></span><span></span></div></div>';
+    for (var j = 0; j < 4; j++) voc += '<tr><td></td><td></td></tr>';
+    for (var m = 0; m < 5; m++) op += '<span></span>';
+    return '<div class="pg ws">' +
+      '<div class="sec"><div class="kv"><b>주제</b><i></i><b>핵심 키워드</b><i></i></div></div>' +
+      '<div class="sec"><b>✌ 어휘 탐구<span>모르는 낱말과 뜻</span></b><table class="voc">' + voc + '</table></div>' +
+      '<div class="sec sum"><b>✎ 문단별 요약<span>문단마다 두 줄로</span></b>' + sum + '</div>' +
+      '<div class="sec op"><b>✍ 나의 의견</b><div class="lines">' + op + '</div></div>' + pageNo(no) + '</div>';
   }
   function fitArt(pg) {
     var f = 1, text = pg.querySelector('.text');
     for (var k = 0; k < 40; k++) {
-      pg.style.setProperty('--f-body', (19 * f).toFixed(2) + 'px');
+      pg.style.setProperty('--f-body', (17.5 * f).toFixed(2) + 'px');
       pg.style.setProperty('--f-h', (34 * Math.max(f, .8)).toFixed(2) + 'px');
-      var bottom = text.getBoundingClientRect().bottom - pg.getBoundingClientRect().top;
+      var bottom = pg.querySelector('.frame').getBoundingClientRect().bottom - pg.getBoundingClientRect().top;
       var scale = pg.getBoundingClientRect().height / 1188;
-      if (bottom / scale <= 1188 - 90) break;
+      if (bottom / scale <= 1188 - 96) break;
       f -= 0.025;
     }
   }
+  // 문단은 항상 5개로: 많으면 짧은 이웃끼리 합치고, 적으면 긴 문단을 문장 사이에서 나눔
+  function five(ps) {
+    ps = ps.filter(function (x) { return x && x.trim(); }).slice();
+    while (ps.length > 5) {
+      var best = 0, bl = Infinity;
+      for (var i = 0; i < ps.length - 1; i++) { var l = ps[i].length + ps[i + 1].length; if (l < bl) { bl = l; best = i; } }
+      ps.splice(best, 2, ps[best] + ' ' + ps[best + 1]);
+    }
+    while (ps.length && ps.length < 5) {
+      var li = 0; ps.forEach(function (x, i) { if (x.length > ps[li].length) li = i; });
+      var t = ps[li], sents = t.match(/[^.!?。]+[.!?。]+["'”’)]*\s*|[^.!?。]+$/g) || [t];
+      if (sents.length < 2) break;
+      var half = t.length / 2, acc = '', k = 0;
+      while (k < sents.length - 1 && (acc + sents[k]).length <= half) acc += sents[k++];
+      if (!acc) acc = sents[k++];
+      ps.splice(li, 1, acc.trim(), sents.slice(k).join('').trim());
+    }
+    return ps;
+  }
   function build(arts) {
+    lastArts = arts;
+    arts = arts.map(function (a) { var b = {}; for (var k in a) b[k] = a[k]; b.paragraphs = five(a.paragraphs || []); return b; });
     var n = arts.length, pages = [];
     pages.push(cover(st.style, false, n));
     pages.push('<div class="pg blankpg"></div>');
-    var toc = '<div class="pg toc"><h3>차례</h3><ol>' + arts.map(function (a, k) {
-      return '<li><span class="n">' + String(k + 1).padStart(2, '0') + '</span><span class="c">' + esc(a.cat) + '</span><span class="tt">' + esc(a.title.replace(/^\[[^\]]*\]\s*/, '')) + '</span><span class="p">' + (4 + k * 2) + '</span></li>';
+    var toc = '<div class="pg toc"><div class="eng">CONTENTS</div><h3>차례</h3><div class="bar"></div><ol>' + arts.map(function (a, k) {
+      return '<li><span class="n">' + String(k + 1).padStart(2, '0') + '</span><span class="c">' + esc(a.cat) + '</span><span class="tt">' + esc(plain(a.title)) + '</span><span class="p">' + (4 + k * 2) + '</span></li>';
     }).join('') + '</ol>' + pageNo(3) + '</div>';
     pages.push(toc);
     arts.forEach(function (a, k) { pages.push(artPage(a, k, 4 + k * 2)); pages.push(wsPage(a, k, 5 + k * 2)); });
     if (pages.length % 2 === 0) pages.push('<div class="pg blankpg"></div>');   // 뒤표지가 짝수 쪽에 오도록
     pages.push(cover(st.style, true, n));
+    pages = pages.map(function (p, i) { return p.replace('class="pg ', 'class="pg ' + (i % 2 ? 'L ' : 'R ')); });   // 1쪽(i=0)은 오른쪽
     $('printArea').innerHTML = pages.join('');
-    $('book').innerHTML = pages.map(function (p) { return '<div class="shell">' + p + '</div>'; }).join('');
+    var sp = '<div class="spread"><div class="shell empty"></div><div class="shell">' + pages[0] + '</div></div>';
+    for (var q = 1; q < pages.length; q += 2) sp += '<div class="spread"><div class="shell">' + pages[q] + '</div>' + (pages[q + 1] ? '<div class="shell">' + pages[q + 1] + '</div>' : '<div class="shell empty"></div>') + '</div>';
+    $('book').innerHTML = sp;
     // 화면(작게)에서 본문 크기를 맞춘 뒤 같은 값을 인쇄용에도 씀
     var shown = $('book').querySelectorAll('.pg.art'), printed = $('printArea').querySelectorAll('.pg.art');
     for (var i = 0; i < shown.length; i++) {
@@ -359,6 +419,12 @@
   };
   $('printBtn').onclick = function () { window.print(); };
 
+  var lastArts = null;
+  FontPicker($('fontBox'), { key: 'news-note-fonts-v1', rows: [
+    { id: 't', label: '제목', face: 'Nanum Myeongjo', bold: true, sample: '생태법인이 필요한 시대' },
+    { id: 'b', label: '본문', face: 'Gowun Batang', bold: false, sample: '최근 동식물들이 피해를 입고, 산과 강이 훼손되는 사례가 늘면서' }
+  ], onChange: function () { drawStyles(); if (lastArts) build(lastArts); } });
+  window.__newsNote = { build: build };
   applyColor(); drawStyles();
 })();
 </script>

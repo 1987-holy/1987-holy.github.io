@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>성탄 순서지 만들기</title>
+<script src="fonts.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
@@ -50,23 +51,25 @@
   .page.front .ph { width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:#aaa; background:#f1ede6; font-size:20px; }
   .page.back { display:flex; flex-direction:column; }
   .back .strip { height:118px; flex:none; background-size:cover; background-position:center 35%; }
+  .page.back.framed { background-size:100% 100%; background-repeat:no-repeat; }
+  .back.framed .body { padding:var(--fy,92px) var(--fx,70px); }
   .back .strip.bottom { height:46px; background-position:center 85%; }
   .back .body { flex:1; padding:22px 40px 16px; display:flex; flex-direction:column; min-height:0; }
-  .back .church { text-align:center; font-family:'Gowun Batang',serif; font-size:var(--f-church,17px); letter-spacing:3px; color:var(--pmain); }
-  .back .title { text-align:center; font-family:'Gowun Batang',serif; font-weight:700; font-size:var(--f-title,40px); line-height:1.2; margin:2px 0 4px; color:var(--pmain); }
+  .back .church { text-align:center; font-family:var(--ft,'Gowun Batang'),serif; font-size:var(--f-church,17px); letter-spacing:3px; color:var(--pmain); }
+  .back .title { text-align:center; font-family:var(--ft,'Gowun Batang'),serif; font-weight:var(--ftw,700); font-size:var(--f-title,40px); line-height:1.2; margin:2px 0 4px; color:var(--pmain); }
   .back .title i { font-style:normal; color:var(--pgold); font-size:.7em; vertical-align:middle; margin:0 8px; }
-  .back .verse { text-align:center; font-family:'Gowun Batang',serif; font-size:var(--f-verse,13px); color:var(--psub); margin:0 0 8px; }
-  .back table.prog { width:100%; border-collapse:collapse; margin-top:6px; font-size:var(--f-row,16px); }
+  .back .verse { text-align:center; font-family:var(--fb,'Gowun Batang'),serif; font-size:var(--f-verse,13px); color:var(--psub); margin:0 0 8px; }
+  .back table.prog { width:100%; border-collapse:collapse; margin-top:6px; font-size:var(--f-row,16px); font-family:var(--fb,'Nanum Gothic'),sans-serif; }
   .back table.prog td { padding:var(--pad,7px) 4px; border-bottom:1px solid var(--pline); vertical-align:middle; }
   .back table.prog tr:first-child td { border-top:2px solid var(--pmain); }
   .back table.prog tr:last-child td { border-bottom:2px solid var(--pmain); }
   .back td.kind { width:19%; text-align:center; color:var(--psub); font-size:.88em; letter-spacing:1px; }
-  .back td.ttl { text-align:center; font-weight:800; }
+  .back td.ttl { text-align:center; font-weight:var(--fbw,700); }
   .back td.ttl small { display:block; font-weight:400; font-size:.72em; color:var(--psub); margin-top:1px; }
   .back td.who { width:24%; text-align:center; font-size:.92em; }
   .back .lucky { margin-top:auto; padding-top:10px; display:grid; grid-template-columns:1fr 1fr; gap:0; }
   .back .lucky div { border:2px dashed var(--pline); border-radius:10px; text-align:center; padding:8px 6px 10px; margin:0 4px; }
-  .back .lucky b { display:block; font-family:'Gowun Batang',serif; font-size:21px; color:var(--pmain); }
+  .back .lucky b { display:block; font-family:var(--ft,'Gowun Batang'),serif; font-size:21px; color:var(--pmain); }
   .back .lucky span { display:block; font-size:10.5px; color:var(--psub); }
   .back .lucky em { font-style:normal; display:block; margin-top:6px; font-size:16px; }
   .back .lucky em u { display:inline-block; width:70px; border-bottom:1.5px solid var(--pink); text-decoration:none; }
@@ -101,6 +104,11 @@
         <label>말씀 <span class="hint">(없으면 비워 두세요)</span></label>
         <input id="verse" placeholder="오늘 다윗의 동네에 너희를 위하여 구주가 나셨으니 (눅 2:11)">
         <label class="check"><input type="checkbox" id="lucky" checked> 아래에 행운의 추첨권 넣기</label>
+      </div>
+
+      <div class="card">
+        <h2>글꼴</h2>
+        <div id="fontBox"></div>
       </div>
 
       <div class="card">
@@ -249,8 +257,10 @@
     col = col || { main: '#a23b34', sub: '#2f6b4f', gold: '#d9a441' };
     var vars = '--pmain:' + col.main + ';--psub:' + col.sub + ';--pgold:' + col.gold + ';--pline:' + col.main + '40;--pink:#2b2622;--pbg:#fff';
     var rows = st.rows.filter(function (r) { return (r[0] || r[1] || r[3]); });
-    var h = '<div class="page back" style="' + vars + '">';
-    h += '<div class="strip" style="background-image:url(\'' + src + '\')"></div><div class="body">';
+    // 짝이 되는 뒷면 테두리 그림(c.back)이 있으면 깔고, 없으면 앞 그림을 잘라 위아래 띠로 씀
+    var framed = !!(c && c.back);
+    var h = '<div class="page back' + (framed ? ' framed' : '') + '" style="' + vars + (framed ? ';background-image:url(\'' + c.back + '\')' : '') + '">';
+    h += (framed ? '' : '<div class="strip" style="background-image:url(\'' + src + '\')"></div>') + '<div class="body">';
     var top = [st.year, st.church].filter(Boolean).join(' ');
     if (top) h += '<div class="church">' + esc(top) + '</div>';
     h += '<div class="title"><i>★</i>' + esc(st.title || '성탄 전야제') + '<i>★</i></div>';
@@ -262,7 +272,7 @@
       var t = '<div><b>행운의 추첨</b><span>절취선을 따라 잘라 추첨함에 넣어 주세요</span><em>당신은 <u></u> 번!</em></div>';
       h += '<div class="lucky">' + t + t + '</div>';
     }
-    h += '</div><div class="strip bottom" style="background-image:url(\'' + src + '\')"></div></div>';
+    h += '</div>' + (framed ? '' : '<div class="strip bottom" style="background-image:url(\'' + src + '\')"></div>') + '</div>';
     return h;
   }
   // 순서가 많으면 글자를 줄여 한 면에 맞춤
@@ -292,6 +302,10 @@
     window.print();
   };
 
+  FontPicker($('fontBox'), { key: 'xmas-program-fonts-v1', rows: [
+    { id: 't', label: '제목', face: 'Gowun Batang', bold: true, sample: '★ 성탄 전야제 ★' },
+    { id: 'b', label: '순서', face: 'Nanum Gothic', bold: true, sample: '찬양  그 맑고 환한 밤중에  찬양대' }
+  ], onChange: function () { render(); } });
   if (st.card >= CARDS.length) st.card = 0;
   drawRows(); drawGallery(); render();
 })();
