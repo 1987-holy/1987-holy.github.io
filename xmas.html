@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>성탄 순서지 만들기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#2b2622; --sub:#7a7068; --line:#e6dfd6; --bg:#faf7f2; --accent:#a23b34; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:'Nanum Gothic',sans-serif; font-size:15px; line-height:1.55; }
+  .wrap { max-width:1180px; margin:0 auto; padding:24px 18px 80px; }
+  h1 { font-family:'Gowun Batang',serif; font-size:26px; margin:0 0 2px; }
+  .lead { color:var(--sub); margin:0 0 18px; }
+  .grid { display:grid; grid-template-columns: 420px 1fr; gap:22px; align-items:start; }
+  @media (max-width:900px){ .grid { grid-template-columns:1fr; } }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:16px; }
+  .card h2 { font-size:16px; margin:0 0 12px; }
+  label { display:block; font-weight:700; font-size:13px; margin:10px 0 4px; }
+  input, textarea, select { width:100%; font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--ink); }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  table.rows { width:100%; border-collapse:collapse; }
+  table.rows td { padding:3px 2px; vertical-align:top; }
+  table.rows input { padding:6px 7px; font-size:14px; }
+  table.rows td.k { width:20%; } table.rows td.w { width:24%; } table.rows td.x { width:28px; }
+  .rm, .mv { background:none; border:0; color:var(--sub); cursor:pointer; font-size:16px; padding:4px; }
+  button.main { font:inherit; font-weight:700; border:0; border-radius:10px; padding:10px 16px; cursor:pointer; background:var(--accent); color:#fff; }
+  button.ghost { font:inherit; border:1px solid var(--line); border-radius:10px; padding:8px 12px; cursor:pointer; background:#fff; color:var(--ink); }
+  .row-actions { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .hint { color:var(--sub); font-size:12.5px; }
+  .check { display:flex; align-items:center; gap:8px; margin-top:10px; font-weight:400; font-size:14px; }
+  .check input { width:auto; }
+  .gallery { display:grid; grid-template-columns:repeat(auto-fill, minmax(78px,1fr)); gap:8px; max-height:360px; overflow:auto; padding:2px; }
+  .gallery button { padding:0; border:3px solid transparent; border-radius:8px; overflow:hidden; cursor:pointer; background:#eee; aspect-ratio:148/210; position:relative; }
+  .gallery button img { width:100%; height:100%; object-fit:cover; display:block; }
+  .gallery button.on { border-color:var(--accent); }
+  .gallery button span { position:absolute; left:3px; top:2px; font-size:11px; background:rgba(255,255,255,.85); border-radius:4px; padding:0 4px; }
+  .gallery .none { aspect-ratio:auto; grid-column:1/-1; color:var(--sub); background:none; cursor:default; padding:20px 0; }
+  .preview { display:flex; gap:18px; flex-wrap:wrap; justify-content:center; }
+  .preview figure { margin:0; text-align:center; }
+  .preview figcaption { color:var(--sub); font-size:13px; margin-top:6px; }
+  .shell { width:296px; height:420px; overflow:hidden; box-shadow:0 4px 18px rgba(0,0,0,.12); border-radius:2px; background:#fff; }
+  .shell > .page { transform:scale(.5); transform-origin:0 0; }
+  .print-note { color:var(--sub); font-size:13px; margin-top:12px; text-align:center; }
+
+  /* ── A5 한 면 (148 x 210mm) ── 화면에서는 592x840px로 그린 뒤 줄여서 보여 줌 */
+  .page { width:592px; height:840px; position:relative; overflow:hidden; background:var(--pbg,#fff); color:var(--pink,#2b2622); }
+  .page.front img { width:100%; height:100%; object-fit:cover; display:block; }
+  .page.front .ph { width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:#aaa; background:#f1ede6; font-size:20px; }
+  .page.back { display:flex; flex-direction:column; }
+  .back .strip { height:118px; flex:none; background-size:cover; background-position:center 35%; }
+  .back .strip.bottom { height:46px; background-position:center 85%; }
+  .back .body { flex:1; padding:22px 40px 16px; display:flex; flex-direction:column; min-height:0; }
+  .back .church { text-align:center; font-family:'Gowun Batang',serif; font-size:var(--f-church,17px); letter-spacing:3px; color:var(--pmain); }
+  .back .title { text-align:center; font-family:'Gowun Batang',serif; font-weight:700; font-size:var(--f-title,40px); line-height:1.2; margin:2px 0 4px; color:var(--pmain); }
+  .back .title i { font-style:normal; color:var(--pgold); font-size:.7em; vertical-align:middle; margin:0 8px; }
+  .back .verse { text-align:center; font-family:'Gowun Batang',serif; font-size:var(--f-verse,13px); color:var(--psub); margin:0 0 8px; }
+  .back table.prog { width:100%; border-collapse:collapse; margin-top:6px; font-size:var(--f-row,16px); }
+  .back table.prog td { padding:var(--pad,7px) 4px; border-bottom:1px solid var(--pline); vertical-align:middle; }
+  .back table.prog tr:first-child td { border-top:2px solid var(--pmain); }
+  .back table.prog tr:last-child td { border-bottom:2px solid var(--pmain); }
+  .back td.kind { width:19%; text-align:center; color:var(--psub); font-size:.88em; letter-spacing:1px; }
+  .back td.ttl { text-align:center; font-weight:800; }
+  .back td.ttl small { display:block; font-weight:400; font-size:.72em; color:var(--psub); margin-top:1px; }
+  .back td.who { width:24%; text-align:center; font-size:.92em; }
+  .back .lucky { margin-top:auto; padding-top:10px; display:grid; grid-template-columns:1fr 1fr; gap:0; }
+  .back .lucky div { border:2px dashed var(--pline); border-radius:10px; text-align:center; padding:8px 6px 10px; margin:0 4px; }
+  .back .lucky b { display:block; font-family:'Gowun Batang',serif; font-size:21px; color:var(--pmain); }
+  .back .lucky span { display:block; font-size:10.5px; color:var(--psub); }
+  .back .lucky em { font-style:normal; display:block; margin-top:6px; font-size:16px; }
+  .back .lucky em u { display:inline-block; width:70px; border-bottom:1.5px solid var(--pink); text-decoration:none; }
+
+  @media print {
+    @page { size: 148mm 210mm; margin: 0; }
+    body { background:#fff; }
+    .wrap > *:not(#printArea) { display:none !important; }
+    .wrap { padding:0; max-width:none; }
+    #printArea { display:block !important; }
+    #printArea .page { width:148mm; height:210mm; page-break-after:always; break-after:page; zoom:0.9441; }
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  }
+  #printArea { display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>성탄 순서지 만들기</h1>
+  <p class="lead">순서를 넣고 그림을 고르면 A5 한 장에 앞면(카드 그림)과 뒷면(순서)이 만들어져요. 양면으로 인쇄하세요.</p>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>행사 정보</h2>
+        <div class="two">
+          <div><label>교회 이름</label><input id="church" placeholder="○○교회"></div>
+          <div><label>연도</label><input id="year"></div>
+        </div>
+        <label>행사 이름</label><input id="title" value="성탄 전야제">
+        <label>말씀 <span class="hint">(없으면 비워 두세요)</span></label>
+        <input id="verse" placeholder="오늘 다윗의 동네에 너희를 위하여 구주가 나셨으니 (눅 2:11)">
+        <label class="check"><input type="checkbox" id="lucky" checked> 아래에 행운의 추첨권 넣기</label>
+      </div>
+
+      <div class="card">
+        <h2>순서</h2>
+        <table class="rows"><tbody id="rows"></tbody></table>
+        <div class="row-actions">
+          <button class="ghost" id="addRow">+ 순서 추가</button>
+          <button class="ghost" id="pasteBtn">한꺼번에 붙여넣기</button>
+        </div>
+        <div id="pasteBox" style="display:none; margin-top:10px">
+          <textarea id="pasteText" rows="6" placeholder="한 줄에 하나씩: 구분 / 제목 / 담당&#10;예) 찬양 / 기쁘다 구주 오셨네 / 유치부&#10;부제는 제목 뒤 괄호에: 율동 / 크리스마스 편지 (초등부 율동팀) / 초등부"></textarea>
+          <div class="row-actions"><button class="main" id="pasteApply">순서 바꾸기</button></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>카드 그림 고르기 <span class="hint" id="galleryCount"></span></h2>
+        <div class="gallery" id="gallery"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="preview">
+          <figure><div class="shell" id="pvFront"></div><figcaption>1쪽 · 앞면 (그림)</figcaption></figure>
+          <figure><div class="shell" id="pvBack"></div><figcaption>2쪽 · 뒷면 (순서)</figcaption></figure>
+        </div>
+        <div class="row-actions" style="justify-content:center; margin-top:16px">
+          <button class="main" id="printBtn">인쇄하기 (A5 양면)</button>
+        </div>
+        <p class="print-note">인쇄 창에서 용지는 A5, 여백은 없음, 배경 그래픽 켜기, 양면 인쇄(긴 쪽으로 넘기기)를 고르세요.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="printArea"></div>
+</div>
+
+<script src="xmas-cards.js"></script>
+<script>
+(function () {
+  var KEY = 'xmas-program-v1';
+  var DEF = {
+    church: '', year: String(new Date().getFullYear()), title: '성탄 전야제', verse: '', lucky: true, card: 0,
+    rows: [
+      ['인사말', '천사들이 전하러 온 소식', '', '유치부'],
+      ['율동', '난 깜짝 놀랐지', '', '유치부'],
+      ['찬양', '찬송 메들리', '찬송 부르세요, 우리들의 싸울 것은', ''],
+      ['찬양', '그 맑고 환한 밤중에', '', '찬양대'],
+      ['그림극', '아브라함과 별', '', ''],
+      ['율동', '크리스마스 편지', '', '초등부']
+    ]
+  };
+  var st;
+  try { st = JSON.parse(localStorage.getItem(KEY)) || DEF; } catch (e) { st = DEF; }
+  var CARDS = window.XMAS_CARDS || [];
+  var colorCache = {};
+
+  function $(id) { return document.getElementById(id); }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+
+  // ── 입력 ──
+  ['church', 'year', 'title', 'verse'].forEach(function (k) {
+    $(k).value = st[k] || '';
+    $(k).addEventListener('input', function () { st[k] = this.value; save(); render(); });
+  });
+  $('lucky').checked = st.lucky !== false;
+  $('lucky').addEventListener('change', function () { st.lucky = this.checked; save(); render(); });
+
+  function drawRows() {
+    var tb = $('rows'); tb.innerHTML = '';
+    st.rows.forEach(function (r, i) {
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td class="k"><input placeholder="구분" value="' + esc(r[0]) + '"></td>' +
+        '<td><input placeholder="제목" value="' + esc(r[1]) + '"><input placeholder="부제 (작은 글씨, 없으면 비움)" value="' + esc(r[2]) + '" style="margin-top:3px;font-size:12.5px"></td>' +
+        '<td class="w"><input placeholder="담당" value="' + esc(r[3]) + '"></td>' +
+        '<td class="x"><button class="mv" title="위로">↑</button><button class="rm" title="지우기">✕</button></td>';
+      var ins = tr.querySelectorAll('input');
+      [0, 1, 2, 3].forEach(function (j) { ins[j].addEventListener('input', function () { st.rows[i][j] = this.value; save(); render(); }); });
+      tr.querySelector('.rm').onclick = function () { st.rows.splice(i, 1); save(); drawRows(); render(); };
+      tr.querySelector('.mv').onclick = function () { if (i > 0) { var t = st.rows[i]; st.rows[i] = st.rows[i - 1]; st.rows[i - 1] = t; save(); drawRows(); render(); } };
+      tb.appendChild(tr);
+    });
+  }
+  $('addRow').onclick = function () { st.rows.push(['', '', '', '']); save(); drawRows(); render(); };
+  $('pasteBtn').onclick = function () {
+    var b = $('pasteBox'); b.style.display = b.style.display === 'none' ? 'block' : 'none';
+    $('pasteText').value = st.rows.map(function (r) { return [r[0], r[1] + (r[2] ? ' (' + r[2] + ')' : ''), r[3]].join(' / '); }).join('\n');
+  };
+  $('pasteApply').onclick = function () {
+    var rows = $('pasteText').value.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
+      var p = l.split(/\s*[\/|\t]\s*/), title = p.length > 2 ? p[1] : (p[1] || p[0]), sub = '';
+      var m = /^(.*?)\s*\((.*)\)\s*$/.exec(title); if (m) { title = m[1]; sub = m[2]; }
+      return p.length >= 3 ? [p[0], title, sub, p.slice(2).join(' ')] : p.length === 2 ? [p[0], title, sub, ''] : ['', title, sub, ''];
+    });
+    if (rows.length) { st.rows = rows; save(); drawRows(); render(); $('pasteBox').style.display = 'none'; }
+  };
+
+  // ── 그림 목록 ──
+  function drawGallery() {
+    var g = $('gallery'); g.innerHTML = '';
+    if (!CARDS.length) { g.innerHTML = '<div class="none">카드 그림을 준비하고 있어요.</div>'; return; }
+    $('galleryCount').textContent = CARDS.length + '가지';
+    CARDS.forEach(function (c, i) {
+      var b = document.createElement('button'); if (i === st.card) b.className = 'on';
+      b.innerHTML = '<img loading="lazy" src="' + c.src + '" alt=""><span>' + (i + 1) + '</span>';
+      b.title = c.name || '';
+      b.onclick = function () { st.card = i; save(); drawGallery(); render(); };
+      g.appendChild(b);
+    });
+  }
+
+  // ── 그림에서 색 뽑기: 바탕(밝은 색) · 주색(가장 진하고 선명한 색) · 보조색 ──
+  function colorsOf(src, cb) {
+    if (colorCache[src]) return cb(colorCache[src]);
+    var im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = function () {
+      var w = 40, h = 57, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      var x = cv.getContext('2d'); x.drawImage(im, 0, 0, w, h);
+      var d; try { d = x.getImageData(0, 0, w, h).data; } catch (e) { return cb(null); }
+      var px = [];
+      for (var i = 0; i < d.length; i += 4) {
+        var r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 510, s = mx === mn ? 0 : (mx - mn) / (255 - Math.abs(mx + mn - 255));
+        px.push({ r: r, g: g, b: b, l: l, s: s });
+      }
+      function best(f) { var m = null, v = -1; px.forEach(function (p) { var k = f(p); if (k > v) { v = k; m = p; } }); return m; }
+      function hex(p, k) { k = k || 1; function c(v) { v = Math.max(0, Math.min(255, Math.round(v * k))); return ('0' + v.toString(16)).slice(-2); } return '#' + c(p.r) + c(p.g) + c(p.b); }
+      var main = best(function (p) { return p.s * (1 - Math.abs(p.l - .38) * 1.6); });
+      var sub = best(function (p) { var dh = Math.abs(p.r - main.r) + Math.abs(p.g - main.g) + Math.abs(p.b - main.b); return p.s * .6 + dh / 765 * (p.l > .2 && p.l < .7 ? 1 : .2); });
+      var gold = best(function (p) { return (p.r > p.b + 40 && p.g > p.b + 10 ? 1 : 0) * p.l * p.s; }) || main;
+      var res = { main: hex(main, main.l > .5 ? .72 : 1), sub: hex(sub, sub.l > .6 ? .7 : 1), gold: hex(gold) };
+      colorCache[src] = res; cb(res);
+    };
+    im.onerror = function () { cb(null); };
+    im.src = src;
+  }
+
+  // ── 앞면 · 뒷면 ──
+  function front() {
+    var c = CARDS[st.card];
+    return '<div class="page front">' + (c ? '<img src="' + c.src + '" alt="">' : '<div class="ph">카드 그림</div>') + '</div>';
+  }
+  function back(col) {
+    var c = CARDS[st.card], src = c ? c.src : '';
+    col = col || { main: '#a23b34', sub: '#2f6b4f', gold: '#d9a441' };
+    var vars = '--pmain:' + col.main + ';--psub:' + col.sub + ';--pgold:' + col.gold + ';--pline:' + col.main + '40;--pink:#2b2622;--pbg:#fff';
+    var rows = st.rows.filter(function (r) { return (r[0] || r[1] || r[3]); });
+    var h = '<div class="page back" style="' + vars + '">';
+    h += '<div class="strip" style="background-image:url(\'' + src + '\')"></div><div class="body">';
+    var top = [st.year, st.church].filter(Boolean).join(' ');
+    if (top) h += '<div class="church">' + esc(top) + '</div>';
+    h += '<div class="title"><i>★</i>' + esc(st.title || '성탄 전야제') + '<i>★</i></div>';
+    if (st.verse) h += '<div class="verse">' + esc(st.verse) + '</div>';
+    h += '<table class="prog">' + rows.map(function (r) {
+      return '<tr><td class="kind">' + esc(r[0]) + '</td><td class="ttl">' + esc(r[1]) + (r[2] ? '<small>' + esc(r[2]) + '</small>' : '') + '</td><td class="who">' + esc(r[3]) + '</td></tr>';
+    }).join('') + '</table>';
+    if (st.lucky) {
+      var t = '<div><b>행운의 추첨</b><span>절취선을 따라 잘라 추첨함에 넣어 주세요</span><em>당신은 <u></u> 번!</em></div>';
+      h += '<div class="lucky">' + t + t + '</div>';
+    }
+    h += '</div><div class="strip bottom" style="background-image:url(\'' + src + '\')"></div></div>';
+    return h;
+  }
+  // 순서가 많으면 글자를 줄여 한 면에 맞춤
+  function fit(page) {
+    var body = page.querySelector('.body'); if (!body) return;
+    var f = 1;
+    for (var k = 0; k < 30; k++) {
+      page.style.setProperty('--f-row', (16.5 * f).toFixed(1) + 'px');
+      page.style.setProperty('--f-title', (40 * Math.max(f, .75)).toFixed(1) + 'px');
+      page.style.setProperty('--pad', (8 * f).toFixed(1) + 'px');
+      if (body.scrollHeight <= body.clientHeight + 1) break;
+      f -= 0.03;
+    }
+  }
+  function render() {
+    var c = CARDS[st.card];
+    $('pvFront').innerHTML = front();
+    var go = function (col) {
+      $('pvBack').innerHTML = back(col); fit($('pvBack').firstChild);
+      $('printArea').innerHTML = front() + back(col); fit($('printArea').lastChild);
+    };
+    if (c) colorsOf(c.src, go); else go(null);
+  }
+  $('printBtn').onclick = function () {
+    // 인쇄 영역도 화면 크기(592x840)에서 맞춘 비율 그대로 씀
+    $('printArea').style.display = 'block'; fit($('printArea').lastChild); $('printArea').style.display = '';
+    window.print();
+  };
+
+  if (st.card >= CARDS.length) st.card = 0;
+  drawRows(); drawGallery(); render();
+})();
+</script>
+</body>
+</html>

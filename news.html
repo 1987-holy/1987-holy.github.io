@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>신문 사설 노트 만들기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Black+Han+Sans&family=Nanum+Myeongjo:wght@700;800&family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#2b2622; --sub:#7a7068; --line:#e6dfd6; --bg:#faf7f2; --accent:#5b4a86; --c:#E6DDF5; --d:#5B4A86; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:'Nanum Gothic',sans-serif; font-size:15px; line-height:1.55; }
+  .wrap { max-width:1060px; margin:0 auto; padding:24px 18px 80px; }
+  h1 { font-family:'Gowun Batang',serif; font-size:26px; margin:0 0 2px; }
+  .lead { color:var(--sub); margin:0 0 18px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px 20px; margin-bottom:16px; }
+  .card h2 { font-size:17px; margin:0 0 12px; }
+  .card h2 em { font-style:normal; display:inline-block; width:24px; height:24px; line-height:24px; text-align:center; border-radius:50%; background:var(--d); color:#fff; font-size:13px; margin-right:6px; }
+  .hint { color:var(--sub); font-size:13px; font-weight:400; }
+  button { font:inherit; cursor:pointer; }
+  .main { font-weight:700; border:0; border-radius:10px; padding:11px 18px; background:var(--d); color:#fff; }
+  .main:disabled { opacity:.45; cursor:default; }
+  .ghost { border:1px solid var(--line); border-radius:10px; padding:9px 14px; background:#fff; color:var(--ink); }
+  .start { text-align:center; padding:40px 20px; }
+  .start .main { font-size:18px; padding:16px 30px; }
+  .styles { display:flex; gap:14px; flex-wrap:wrap; }
+  .styles button { border:3px solid transparent; border-radius:12px; padding:6px; background:#f4f1ec; }
+  .styles button.on { border-color:var(--d); }
+  .styles button div.mini { width:150px; height:212px; overflow:hidden; position:relative; }
+  .styles button div.mini > .pg { transform:scale(.25); transform-origin:0 0; }
+  .styles button span { display:block; font-size:13px; margin-top:4px; }
+  .sw { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  .sw button { width:74px; border:2px solid transparent; border-radius:10px; padding:4px; background:#fff; font-size:12px; }
+  .sw button i { display:block; height:36px; border-radius:7px; border:1px solid rgba(0,0,0,.06); margin-bottom:3px; }
+  .sw button.on { border-color:var(--d); }
+  .find { display:grid; grid-template-columns:1fr 130px 150px auto; gap:10px; align-items:end; }
+  @media (max-width:700px){ .find { grid-template-columns:1fr 1fr; } }
+  .find label { display:block; font-size:13px; font-weight:700; margin-bottom:4px; }
+  input, select { width:100%; font:inherit; padding:9px 11px; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--ink); }
+  .bar { display:flex; justify-content:space-between; align-items:center; margin:14px 0 8px; gap:10px; flex-wrap:wrap; }
+  .count { font-weight:800; color:var(--d); }
+  .list { border-top:1px solid var(--line); max-height:620px; overflow:auto; }
+  .item { display:grid; grid-template-columns:28px 1fr 96px; gap:10px; padding:11px 4px; border-bottom:1px solid var(--line); align-items:start; }
+  .item.on { background:color-mix(in srgb, var(--c) 45%, #fff); }
+  .item input[type=checkbox] { width:20px; height:20px; margin-top:2px; }
+  .item .t { font-weight:700; }
+  .item .t a { color:var(--sub); font-weight:400; font-size:12px; margin-left:6px; }
+  .item .m { color:var(--sub); font-size:12.5px; }
+  .item .s { color:#555; font-size:13px; margin-top:2px; }
+  .item select { padding:5px 6px; font-size:13px; }
+  .msg { color:var(--sub); font-size:14px; padding:20px 0; text-align:center; }
+  .msg.err { color:#b3261e; }
+  .made { text-align:center; }
+  .made .row { display:flex; justify-content:center; gap:10px; margin:12px 0; flex-wrap:wrap; }
+  .progress { height:8px; border-radius:4px; background:#eee; overflow:hidden; margin:14px auto; max-width:420px; }
+  .progress i { display:block; height:100%; width:0; background:var(--d); transition:width .3s; }
+  #book { display:flex; flex-wrap:wrap; gap:16px; justify-content:center; margin-top:16px; }
+  #book .shell { width:298px; height:421px; overflow:hidden; box-shadow:0 3px 14px rgba(0,0,0,.12); background:#fff; }
+  #book .shell > .pg { transform:scale(.3548); transform-origin:0 0; }
+
+  /* ── 책 한 쪽: A4 (화면 840 x 1188px) ── */
+  .pg { width:840px; height:1188px; position:relative; overflow:hidden; background:#fff; color:#2b2622; font-family:'Gowun Dodum',sans-serif; }
+  .pg .no { position:absolute; bottom:34px; left:0; right:0; text-align:center; font-size:15px; color:#999; }
+  /* 표지 A: 노트 라벨형 */
+  .cvA { background:var(--c); }
+  .cvA .label { position:absolute; left:100px; right:100px; top:300px; background:#fff; border-radius:36px; padding:68px 60px 60px; }
+  .cvA .label small { display:block; font:700 40px 'Gowun Batang',serif; color:var(--d); }
+  .cvA .label b { display:block; font:80px 'Black Han Sans',sans-serif; color:var(--d); letter-spacing:2px; margin-top:12px; white-space:nowrap; }
+  .cvA .label hr { border:0; border-top:4px dotted var(--c); margin:40px 0 28px; }
+  .cvA .label p { margin:16px 0; font-size:30px; color:#777; }
+  .cvA .label p u { display:inline-block; width:380px; border-bottom:2px solid #bbb; text-decoration:none; }
+  .cvA .tape { position:absolute; top:264px; left:50%; width:220px; height:68px; margin-left:-110px; background:rgba(255,255,255,.6); transform:rotate(-3deg); }
+  .cvA .lines { position:absolute; left:100px; right:100px; bottom:120px; height:180px; background:repeating-linear-gradient(#0000 0 32px, rgba(255,255,255,.75) 32px 38px); }
+  .cvA.back .label { top:auto; bottom:140px; text-align:center; padding:44px; }
+  .cvA.back .label b { font-size:44px; }
+  .cvA.back .q { position:absolute; top:300px; left:120px; right:120px; text-align:center; font:400 38px/1.9 'Gowun Batang',serif; color:var(--d); }
+  /* 표지 B: 신문 1면형 */
+  .cvB { background:var(--c); }
+  .cvB .mast { position:absolute; left:68px; right:68px; top:120px; border-top:8px double var(--d); border-bottom:8px double var(--d); text-align:center; padding:28px 0 20px; }
+  .cvB .mast small { display:block; font:700 30px 'Gowun Batang',serif; color:var(--d); letter-spacing:12px; }
+  .cvB .mast b { display:block; font:800 92px 'Nanum Myeongjo',serif; color:var(--d); letter-spacing:4px; line-height:1.15; white-space:nowrap; }
+  .cvB .meta { position:absolute; left:68px; right:68px; top:384px; display:flex; justify-content:space-between; font-size:24px; color:var(--d); border-bottom:2px solid var(--d); padding-bottom:10px; }
+  .cvB .cols { position:absolute; left:68px; right:68px; top:444px; bottom:300px; display:grid; grid-template-columns:1.4fr 1fr 1fr; gap:28px; }
+  .cvB .cols div { background:repeating-linear-gradient(#0000 0 18px, color-mix(in srgb, var(--d) 18%, transparent) 18px 22px); }
+  .cvB .cols div:first-child { background:linear-gradient(rgba(255,255,255,.7),rgba(255,255,255,.7)) top/100% 240px no-repeat, repeating-linear-gradient(#0000 0 18px, color-mix(in srgb, var(--d) 18%, transparent) 18px 22px) 0 264px/100% 100% no-repeat; }
+  .cvB .name { position:absolute; left:68px; right:68px; bottom:112px; background:#fff; padding:28px 36px; font-size:30px; color:#777; display:flex; justify-content:space-between; }
+  .cvB .name u { display:inline-block; width:240px; border-bottom:2px solid #bbb; text-decoration:none; }
+  .cvB.back .stamp { position:absolute; left:50%; top:50%; width:300px; height:300px; margin:-150px 0 0 -150px; border:6px solid var(--d); border-radius:50%; display:flex; align-items:center; justify-content:center; text-align:center; font:700 34px/1.5 'Gowun Batang',serif; color:var(--d); }
+  .cvB.back .stamp:after { content:''; position:absolute; inset:14px; border:2px solid var(--d); border-radius:50%; }
+  /* 표지 C: 미니멀 색 블록형 */
+  .cvC .block { position:absolute; left:0; right:0; top:0; height:62%; background:var(--c); }
+  .cvC .paper { position:absolute; width:300px; height:380px; background:#fff; border-radius:12px; box-shadow:0 12px 36px rgba(0,0,0,.08); left:50%; top:160px; }
+  .cvC .paper i { position:absolute; left:32px; right:32px; height:12px; border-radius:6px; background:var(--c); }
+  .cvC .t { position:absolute; left:80px; bottom:120px; }
+  .cvC .t small { display:block; font:700 36px 'Gowun Batang',serif; color:var(--d); }
+  .cvC .t b { display:block; font:92px 'Black Han Sans',sans-serif; color:#3b3640; letter-spacing:4px; margin-top:8px; white-space:nowrap; }
+  .cvC .t p { margin:24px 0 0; font-size:28px; color:#888; }
+  .cvC.back .block { height:100%; }
+  .cvC.back .t { left:0; right:0; bottom:auto; top:46%; text-align:center; }
+  .cvC.back .t b { font-size:44px; color:var(--d); }
+  /* 차례 */
+  .toc { padding:120px 100px; }
+  .toc h3 { font:700 46px 'Gowun Batang',serif; color:var(--d); margin:0 0 50px; padding-bottom:18px; border-bottom:4px solid var(--c); }
+  .toc ol { list-style:none; margin:0; padding:0; }
+  .toc li { display:flex; align-items:baseline; gap:14px; padding:16px 0; border-bottom:1px dashed #ddd; font-size:23px; }
+  .toc li .n { font:800 24px 'Nanum Myeongjo',serif; color:var(--d); width:42px; }
+  .toc li .c { flex:none; font-size:16px; background:var(--c); color:var(--d); border-radius:20px; padding:2px 12px; }
+  .toc li .tt { flex:1; }
+  .toc li .p { color:#999; font-size:19px; }
+  /* 사설 본문 쪽 */
+  .art { padding:80px 84px 90px; display:flex; flex-direction:column; }
+  .art .cat { align-self:flex-start; background:var(--c); color:var(--d); font-weight:700; font-size:var(--f-cat,19px); border-radius:24px; padding:4px 20px; }
+  .art .src { color:#888; font-size:var(--f-src,17px); margin-top:14px; }
+  .art h3 { font:700 var(--f-h,34px)/1.35 'Gowun Batang',serif; margin:10px 0 22px; padding-bottom:18px; border-bottom:3px solid var(--c); }
+  .art .text { font-family:'Gowun Batang',serif; font-size:var(--f-body,19px); line-height:1.85; text-align:justify; }
+  .art .text p { margin:0 0 .65em; text-indent:1em; }
+  .art .text p b { font-family:'Nanum Gothic',sans-serif; font-size:.68em; color:var(--d); background:var(--c); border-radius:50%; display:inline-block; width:1.55em; height:1.55em; line-height:1.55em; text-align:center; text-indent:0; margin-right:6px; vertical-align:.15em; }
+  /* 활동지 쪽 */
+  .ws { padding:76px 84px 90px; display:flex; flex-direction:column; gap:22px; }
+  .ws .head { display:flex; justify-content:space-between; align-items:baseline; border-bottom:3px solid var(--c); padding-bottom:12px; }
+  .ws .head b { font:700 26px 'Gowun Batang',serif; color:var(--d); }
+  .ws .head span { color:#999; font-size:16px; }
+  .ws .box { border:2px solid var(--c); border-radius:18px; overflow:hidden; }
+  .ws .box > div.h { background:var(--c); color:var(--d); font-weight:800; font-size:20px; padding:9px 20px; }
+  .ws .box .line { height:var(--lh,48px); border-bottom:1.5px dashed #d9d4cc; margin:0 20px; }
+  .ws .box .line:last-child { border-bottom:0; }
+  .ws table { width:100%; border-collapse:collapse; font-size:18px; }
+  .ws td { height:var(--lh,48px); border-bottom:1.5px dashed #d9d4cc; padding:0 16px; }
+  .ws tr:last-child td { border-bottom:0; }
+  .ws td:first-child { width:30%; border-right:1.5px solid var(--c); }
+  .ws tr.th td { height:38px; color:#999; font-size:15px; border-bottom:1.5px solid var(--c); }
+  .ws .sum .line { display:flex; align-items:center; }
+  .ws .sum .line i { font-style:normal; color:var(--d); font-weight:800; width:30px; }
+  .ws .grow { flex:1; display:flex; flex-direction:column; }
+  .ws .grow .lines { flex:1; background:repeating-linear-gradient(#0000 0 calc(var(--lh,48px) - 2px), #d9d4cc calc(var(--lh,48px) - 2px) var(--lh,48px)); margin:0 20px; }
+  .blankpg { background:#fff; }
+
+  @media print {
+    @page { size: A4; margin: 0; }
+    body { background:#fff; }
+    .wrap > *:not(#printArea) { display:none !important; }
+    .wrap { padding:0; max-width:none; }
+    #printArea { display:block !important; }
+    #printArea .pg { zoom:0.9449; page-break-after:always; break-after:page; }
+    * { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+  }
+  #printArea { display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>신문 사설 노트 만들기</h1>
+  <p class="lead">표지를 고르고, 최근 사설·칼럼 후보 가운데 10편을 고르면 노트 한 권이 만들어져요. 차례: 앞표지 → 빈 쪽 → 차례 → 사설과 활동지 → 뒤표지</p>
+
+  <div class="card start" id="startCard">
+    <button class="main" id="startBtn">신문 사설 노트 만들기</button>
+  </div>
+
+  <div id="steps" style="display:none">
+    <div class="card">
+      <h2><em>1</em>표지 고르기</h2>
+      <div class="styles" id="styles"></div>
+      <div class="sw" id="swatches"></div>
+    </div>
+
+    <div class="card">
+      <h2><em>2</em>사설 후보 찾기 <span class="hint">경향·한겨레·동아·조선·한국경제·세계·서울경제 오피니언</span></h2>
+      <div class="find">
+        <div><label>찾을 낱말 <span class="hint">(비우면 전부)</span></label><input id="q" placeholder="예) 기후, 인공지능, 교육"></div>
+        <div><label>기간</label><select id="days"><option value="7">최근 1주</option><option value="14" selected>최근 2주</option><option value="30">최근 한 달</option></select></div>
+        <div><label>종류</label><select id="only"><option value="all">사설 + 칼럼</option><option value="editorial">사설만</option><option value="column">칼럼만</option></select></div>
+        <div><button class="main" id="searchBtn">후보 찾기</button></div>
+      </div>
+      <div class="bar" id="pickBar" style="display:none">
+        <span>고른 글 <span class="count" id="count">0</span> / 10</span>
+        <button class="main" id="makeBtn" disabled>생성 완료</button>
+      </div>
+      <div class="list" id="list"></div>
+    </div>
+
+    <div class="card made" id="madeCard" style="display:none">
+      <h2><em>3</em>노트 완성</h2>
+      <div id="madeMsg" class="msg"></div>
+      <div class="progress" id="prog"><i></i></div>
+      <div class="row" id="madeBtns" style="display:none">
+        <button class="main" id="printBtn">인쇄 · PDF로 저장 (A4)</button>
+      </div>
+      <p class="hint">인쇄 창에서 용지 A4, 여백 없음, 배경 그래픽 켜기를 고르세요. PDF로 저장하려면 대상에서 'PDF로 저장'을 고르면 돼요.</p>
+      <div id="book"></div>
+    </div>
+  </div>
+
+  <div id="printArea"></div>
+</div>
+
+<script>
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbya3ydRfr9lPyEZChZ4wOMUWnn3ZuYTomw0NvUKQTNMISYlNxrlQnwj7o99_ej7VbXz/exec';
+  var PASTEL = [
+    ['라벤더', '#E6DDF5', '#5B4A86'], ['벚꽃 분홍', '#F9DDE3', '#9A4B62'], ['살구', '#FCE3D2', '#A25A34'], ['레몬', '#FBF1C9', '#8A6F1E'],
+    ['연두', '#E3F1D4', '#4E7A35'], ['민트', '#D6EFE6', '#2F7A62'], ['하늘', '#D9EAF7', '#35648E'], ['페리윙클', '#DCE0F5', '#46529A'],
+    ['베이지', '#F1E8DC', '#7A5F44'], ['웜그레이', '#ECE6E1', '#625851']
+  ];
+  var CATS = ['사회', '정치', '경제', '국제', '환경', '교육', '과학·기술', '역사', '문화'];
+  var st = { style: 'A', color: 0, items: [], picked: [] };
+  try { var sv = JSON.parse(localStorage.getItem('news-note-v1') || '{}'); if (sv.style) st.style = sv.style; if (sv.color != null) st.color = sv.color; } catch (e) {}
+  function keep() { try { localStorage.setItem('news-note-v1', JSON.stringify({ style: st.style, color: st.color })); } catch (e) {} }
+  function $(id) { return document.getElementById(id); }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); }
+  function applyColor() { var p = PASTEL[st.color]; document.documentElement.style.setProperty('--c', p[1]); document.documentElement.style.setProperty('--d', p[2]); }
+
+  // ── 표지 ──
+  function cover(style, back, n) {
+    if (style === 'A') return back
+      ? '<div class="pg cvA back"><div class="q">한 편의 사설을 읽고<br>내 생각을 한 줄 더 써 보는 시간</div><div class="label"><b>신문 사설 노트</b></div></div>'
+      : '<div class="pg cvA"><div class="tape"></div><div class="label"><small>문해력을 위한</small><b>신문 사설 노트</b><hr><p>이름 <u></u></p><p>기간 <u></u></p></div><div class="lines"></div></div>';
+    if (style === 'B') return back
+      ? '<div class="pg cvB back"><div class="stamp">다 읽었어요!<br>참 잘했어요</div></div>'
+      : '<div class="pg cvB"><div class="mast"><small>문해력을 위한</small><b>신문 사설 노트</b></div><div class="meta"><span>제 1 호</span><span>읽고 · 요약하고 · 생각하기</span><span>사설 ' + (n || 10) + '편</span></div><div class="cols"><div></div><div></div><div></div></div><div class="name"><span>이름 <u></u></span><span>기간 <u></u></span></div></div>';
+    var paper = function (ml, top, rot, rows) { var s = '<div class="paper" style="margin-left:' + ml + 'px;top:' + top + 'px;transform:rotate(' + rot + 'deg)">'; rows.forEach(function (r, i) { s += '<i style="top:' + (48 + i * 32) + 'px;' + (r < 1 ? 'width:' + (r * 100) + '%' : '') + '"></i>'; }); return s + '</div>'; };
+    return back
+      ? '<div class="pg cvC back"><div class="block"></div><div class="t"><b>신문 사설 노트</b></div></div>'
+      : '<div class="pg cvC"><div class="block"></div>' + paper(-220, 160, -8, [.6, 1, 1, 1, .5]) + paper(-60, 220, 5, [.7, 1, 1, 1, 1, .4]) + '<div class="t"><small>문해력을 위한</small><b>신문 사설 노트</b><p>이름 ____________　　 기간 ____________</p></div></div>';
+  }
+  function drawStyles() {
+    var box = $('styles'); box.innerHTML = '';
+    [['A', '노트 라벨형'], ['B', '신문 1면형'], ['C', '미니멀 색 블록형']].forEach(function (s) {
+      var b = document.createElement('button'); if (s[0] === st.style) b.className = 'on';
+      b.innerHTML = '<div class="mini">' + cover(s[0]) + '</div><span>' + s[0] + '. ' + s[1] + '</span>';
+      b.onclick = function () { st.style = s[0]; keep(); drawStyles(); };
+      box.appendChild(b);
+    });
+    var sw = $('swatches'); sw.innerHTML = '';
+    PASTEL.forEach(function (p, i) {
+      var b = document.createElement('button'); if (i === st.color) b.className = 'on';
+      b.innerHTML = '<i style="background:' + p[1] + '"></i>' + p[0];
+      b.onclick = function () { st.color = i; keep(); applyColor(); drawStyles(); };
+      sw.appendChild(b);
+    });
+  }
+  $('startBtn').onclick = function () { $('startCard').style.display = 'none'; $('steps').style.display = 'block'; };
+
+  // ── 후보 ──
+  function api(params) {
+    var u = API + '?' + Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
+    return fetch(u).then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error || '실패'); return j.data; });
+  }
+  $('searchBtn').onclick = function () {
+    $('list').innerHTML = '<div class="msg">최근 사설·칼럼을 모으는 중이에요… (10초쯤)</div>';
+    $('searchBtn').disabled = true;
+    api({ api: 'news-search', q: $('q').value, days: $('days').value, only: $('only').value }).then(function (d) {
+      var keepPicked = st.picked.map(function (i) { return st.items[i]; });
+      st.items = keepPicked.concat(d.items.filter(function (x) { return !keepPicked.some(function (k) { return k.url === x.url; }); }));
+      st.picked = keepPicked.map(function (x, i) { return i; });
+      drawList();
+    }).catch(function (e) { $('list').innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; })
+      .then(function () { $('searchBtn').disabled = false; });
+  };
+  function drawList() {
+    $('pickBar').style.display = 'flex';
+    var box = $('list'); box.innerHTML = '';
+    if (!st.items.length) { box.innerHTML = '<div class="msg">찾은 글이 없어요. 낱말을 바꾸거나 기간을 늘려 보세요.</div>'; }
+    st.items.forEach(function (x, i) {
+      var on = st.picked.indexOf(i) >= 0, row = document.createElement('div');
+      row.className = 'item' + (on ? ' on' : '');
+      row.innerHTML = '<input type="checkbox"' + (on ? ' checked' : '') + '>' +
+        '<div><div class="t">' + esc(x.title) + '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">원문</a></div>' +
+        '<div class="m">' + esc([x.source, x.date, x.author].filter(Boolean).join(' · ')) + '</div>' + (x.summary ? '<div class="s">' + esc(x.summary) + '</div>' : '') + '</div>' +
+        '<select>' + CATS.map(function (c) { return '<option' + (c === x.cat ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>';
+      var cb = row.querySelector('input');
+      cb.onchange = function () {
+        var k = st.picked.indexOf(i);
+        if (cb.checked) { if (st.picked.length >= 10) { cb.checked = false; alert('10편까지 고를 수 있어요.'); return; } st.picked.push(i); }
+        else if (k >= 0) st.picked.splice(k, 1);
+        row.className = 'item' + (cb.checked ? ' on' : ''); count();
+      };
+      row.querySelector('select').onchange = function () { x.cat = this.value; };
+      box.appendChild(row);
+    });
+    count();
+  }
+  function count() { $('count').textContent = st.picked.length; $('makeBtn').disabled = !st.picked.length; $('makeBtn').textContent = st.picked.length === 10 ? '생성 완료' : '생성 완료 (' + st.picked.length + '편)'; }
+
+  // ── 책 만들기 ──
+  function pageNo(n) { return '<div class="no">' + n + '</div>'; }
+  function artPage(a, k, no) {
+    var src = [a.date, a.source, a.author].filter(Boolean).join('  ·  ');
+    return '<div class="pg art" data-fit="1"><div class="cat">' + esc(a.cat) + '</div><div class="src">' + esc(src) + '</div><h3>' + esc(a.title.replace(/^\[[^\]]*\]\s*/, '')) + '</h3>' +
+      '<div class="text">' + a.paragraphs.map(function (p, i) { return '<p><b>' + (i + 1) + '</b>' + esc(p) + '</p>'; }).join('') + '</div>' + pageNo(no) + '</div>';
+  }
+  function wsPage(a, k, no) {
+    var n = Math.min(a.paragraphs.length, 10), sum = '';
+    for (var i = 1; i <= n; i++) sum += '<div class="line"><i>' + i + '</i></div>';
+    var voc = '<tr class="th"><td>어휘</td><td>뜻</td></tr>'; for (var j = 0; j < 5; j++) voc += '<tr><td></td><td></td></tr>';
+    var lh = n > 7 ? 40 : 46;
+    return '<div class="pg ws" style="--lh:' + lh + 'px"><div class="head"><b>' + (k + 1) + '. 생각 정리</b><span>' + esc(a.title.replace(/^\[[^\]]*\]\s*/, '').slice(0, 34)) + '</span></div>' +
+      '<div class="box"><div class="h">주제</div><div class="line"></div></div>' +
+      '<div class="box"><div class="h">핵심 키워드</div><div class="line"></div></div>' +
+      '<div class="box"><div class="h">✌ 어휘 탐구</div><table>' + voc + '</table></div>' +
+      '<div class="box sum"><div class="h">✎ 문단별 요약</div>' + sum + '</div>' +
+      '<div class="box grow"><div class="h">✍ 나의 의견</div><div class="lines"></div></div>' + pageNo(no) + '</div>';
+  }
+  function fitArt(pg) {
+    var f = 1, text = pg.querySelector('.text');
+    for (var k = 0; k < 40; k++) {
+      pg.style.setProperty('--f-body', (19 * f).toFixed(2) + 'px');
+      pg.style.setProperty('--f-h', (34 * Math.max(f, .8)).toFixed(2) + 'px');
+      var bottom = text.getBoundingClientRect().bottom - pg.getBoundingClientRect().top;
+      var scale = pg.getBoundingClientRect().height / 1188;
+      if (bottom / scale <= 1188 - 90) break;
+      f -= 0.025;
+    }
+  }
+  function build(arts) {
+    var n = arts.length, pages = [];
+    pages.push(cover(st.style, false, n));
+    pages.push('<div class="pg blankpg"></div>');
+    var toc = '<div class="pg toc"><h3>차례</h3><ol>' + arts.map(function (a, k) {
+      return '<li><span class="n">' + String(k + 1).padStart(2, '0') + '</span><span class="c">' + esc(a.cat) + '</span><span class="tt">' + esc(a.title.replace(/^\[[^\]]*\]\s*/, '')) + '</span><span class="p">' + (4 + k * 2) + '</span></li>';
+    }).join('') + '</ol>' + pageNo(3) + '</div>';
+    pages.push(toc);
+    arts.forEach(function (a, k) { pages.push(artPage(a, k, 4 + k * 2)); pages.push(wsPage(a, k, 5 + k * 2)); });
+    if (pages.length % 2 === 0) pages.push('<div class="pg blankpg"></div>');   // 뒤표지가 짝수 쪽에 오도록
+    pages.push(cover(st.style, true, n));
+    $('printArea').innerHTML = pages.join('');
+    $('book').innerHTML = pages.map(function (p) { return '<div class="shell">' + p + '</div>'; }).join('');
+    // 화면(작게)에서 본문 크기를 맞춘 뒤 같은 값을 인쇄용에도 씀
+    var shown = $('book').querySelectorAll('.pg.art'), printed = $('printArea').querySelectorAll('.pg.art');
+    for (var i = 0; i < shown.length; i++) {
+      fitArt(shown[i]);
+      printed[i].style.cssText = shown[i].style.cssText;
+    }
+  }
+  $('makeBtn').onclick = function () {
+    var sel = st.picked.map(function (i) { return st.items[i]; });
+    $('madeCard').style.display = 'block'; $('madeBtns').style.display = 'none'; $('book').innerHTML = '';
+    $('madeCard').scrollIntoView({ behavior: 'smooth' });
+    var arts = [], fails = [], done = 0;
+    function step(k) {
+      $('madeMsg').textContent = '본문을 가져오는 중이에요 (' + done + ' / ' + sel.length + ')';
+      $('prog').firstChild.style.width = (done / sel.length * 100) + '%';
+      if (k >= sel.length) return finish();
+      var x = sel[k];
+      api({ api: 'news-article', url: x.url }).then(function (d) {
+        arts.push({ title: x.title, source: x.source, date: x.date, author: x.author || d.author, cat: x.cat, paragraphs: d.paragraphs });
+      }).catch(function (e) { fails.push(x.title + ' — ' + e.message); })
+        .then(function () { done++; step(k + 1); });
+    }
+    function finish() {
+      $('prog').firstChild.style.width = '100%';
+      if (!arts.length) { $('madeMsg').innerHTML = '<span class="msg err">본문을 하나도 가져오지 못했어요.</span>'; return; }
+      document.fonts.ready.then(function () {
+        build(arts);
+        $('madeMsg').innerHTML = arts.length + '편으로 노트를 만들었어요.' + (fails.length ? '<br><span style="color:#b3261e">못 가져온 글: ' + fails.map(esc).join(', ') + ' — 다른 글로 바꿔 주세요.</span>' : '');
+        $('madeBtns').style.display = 'flex';
+      });
+    }
+    step(0);
+  };
+  $('printBtn').onclick = function () { window.print(); };
+
+  applyColor(); drawStyles();
+})();
+</script>
+</body>
+</html>

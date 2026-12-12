@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>교회 도구함</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; }
+  body { background:#faf7f2; color:#2b2622; font-family:'Nanum Gothic',sans-serif; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; gap:22px; padding:0 22px; background:#fff; border-bottom:1px solid #e6dfd6; flex:none; flex-wrap:wrap; }
+  header h1 { font:700 21px 'Gowun Batang',serif; margin:0; padding:14px 0; white-space:nowrap; }
+  nav { display:flex; gap:4px; flex-wrap:wrap; }
+  nav a { text-decoration:none; color:#7a7068; padding:16px 16px 13px; border-bottom:3px solid transparent; font-weight:700; font-size:15px; white-space:nowrap; }
+  nav a.on { color:#2b2622; border-bottom-color:#a23b34; }
+  nav a:hover { color:#2b2622; }
+  main { flex:1; position:relative; min-height:0; }
+  main iframe { position:absolute; inset:0; width:100%; height:100%; border:0; display:none; background:#faf7f2; }
+  main iframe.on { display:block; }
+  .open { margin-left:auto; font-size:13px; color:#7a7068; text-decoration:none; }
+  @media (max-width:640px){ header { padding:0 10px; gap:6px; } nav a { padding:12px 9px 10px; font-size:14px; } .open { display:none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>교회 도구함</h1>
+  <nav id="nav"></nav>
+  <a class="open" id="openNew" href="#" target="_blank" rel="noopener">새 창으로 열기 ↗</a>
+</header>
+<main id="main"></main>
+<script>
+(function () {
+  var TABS = [
+    { id: 'ppt', name: '예배 PPT', src: 'https://script.google.com/macros/s/AKfycbyvNHg-jrOjGjPUQrjcpWNibGd2HIQNptIhg81FWySLh4EFrCoxqoFOVwO1LFNjrKm_/exec' },
+    { id: 'sermon', name: '설교 초안', src: 'https://script.google.com/macros/s/AKfycbya3ydRfr9lPyEZChZ4wOMUWnn3ZuYTomw0NvUKQTNMISYlNxrlQnwj7o99_ej7VbXz/exec' },
+    { id: 'news', name: '신문 사설', src: 'news.html' },
+    { id: 'xmas', name: '성탄 순서지', src: 'xmas.html' }
+  ];
+  var nav = document.getElementById('nav'), main = document.getElementById('main'), frames = {};
+  TABS.forEach(function (t) {
+    var a = document.createElement('a'); a.href = '#' + t.id; a.textContent = t.name; a.id = 'tab-' + t.id; nav.appendChild(a);
+  });
+  function show() {
+    var id = (location.hash || '#ppt').slice(1), t = TABS.filter(function (x) { return x.id === id; })[0] || TABS[0];
+    TABS.forEach(function (x) { document.getElementById('tab-' + x.id).className = x === t ? 'on' : ''; if (frames[x.id]) frames[x.id].className = x === t ? 'on' : ''; });
+    if (!frames[t.id]) {   // 처음 누를 때만 불러오고, 그 뒤로는 하던 작업이 그대로 남아 있음
+      var f = document.createElement('iframe'); f.src = t.src; f.className = 'on'; f.title = t.name;
+      f.allow = 'clipboard-write; downloads'; main.appendChild(f); frames[t.id] = f;
+    }
+    document.getElementById('openNew').href = t.src;
+    document.title = t.name + ' · 교회 도구함';
+  }
+  window.addEventListener('hashchange', show); show();
+})();
+</script>
+</body>
+</html>
