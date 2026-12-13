@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>성가대 찬양 목록</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<script src="look.js"></script>
+<style>
+  :root { --ink:#342E44; --muted:#6C6581; --line:#E6DDF5; --bg:#F7F4FC; --surface:#fff; --accent:#6B56B0; --accent-soft:#ECE5FA; --f-title:'Gowun Batang',serif; --f-body:'Gowun Dodum',sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--f-body); font-size:15px; line-height:1.55; }
+  .wrap { max-width:980px; margin:0 auto; padding:24px 18px 80px; }
+  h1 { font-family:var(--f-title); font-size:26px; margin:0 0 2px; }
+  .lead { color:var(--muted); margin:0 0 18px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px 20px; margin-bottom:16px; }
+  .views { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+  .views button { font:inherit; font-weight:700; border:1px solid var(--line); background:var(--surface); color:var(--muted); border-radius:20px; padding:7px 15px; cursor:pointer; }
+  .views button.on { background:var(--accent); border-color:var(--accent); color:var(--surface); }
+  .tools { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .tools input, .tools select { font:inherit; padding:9px 11px; border:1px solid var(--line); border-radius:9px; background:var(--surface); color:var(--ink); }
+  .tools input { flex:1; min-width:200px; }
+  .add { margin-left:auto; text-decoration:none; font-weight:700; background:var(--accent); color:var(--surface); border-radius:10px; padding:10px 16px; white-space:nowrap; }
+  .info { color:var(--muted); font-size:13px; margin:10px 0 0; }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-size:12.5px; color:var(--muted); font-weight:700; padding:8px 8px; border-bottom:2px solid var(--line); white-space:nowrap; }
+  td { padding:9px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  td.n { color:var(--muted); width:48px; font-variant-numeric:tabular-nums; }
+  td.t { font-weight:700; }
+  td.s { color:var(--muted); font-size:13.5px; }
+  .note { display:inline-block; background:var(--accent-soft); color:var(--accent); font-size:12px; font-weight:700; border-radius:10px; padding:1px 8px; margin-left:6px; }
+  .yrs { display:flex; flex-wrap:wrap; gap:4px; }
+  .yrs span { font-size:12px; background:var(--accent-soft); border-radius:8px; padding:1px 7px; color:var(--ink); }
+  .cnt { font-weight:800; color:var(--accent); white-space:nowrap; }
+  .ago { white-space:nowrap; color:var(--accent); font-weight:700; }
+  .msg { color:var(--muted); text-align:center; padding:30px 0; }
+  .msg.err { color:#b3261e; }
+  h2.yr { font:700 20px var(--f-title); margin:22px 0 4px; }
+  h2.yr small { font:400 13px var(--f-body); color:var(--muted); margin-left:8px; }
+  mark { background:#fbe3a6; color:inherit; border-radius:3px; }
+  @media (max-width:640px){ .add { margin-left:0; width:100%; text-align:center; } td.s.hide { display:none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>성가대 찬양 목록</h1>
+  <p class="lead">그동안 성가대가 부른 곡이에요. 교회 계정의 '성가곡 리스트' 시트를 그대로 읽어 와서, 시트에 적으면 여기에도 바로 나와요.</p>
+
+  <div class="card">
+    <div class="views" id="views">
+      <button data-v="find" class="on">곡 찾기</button>
+      <button data-v="year">년도별 목록</button>
+      <button data-v="old">오래 안 부른 곡</button>
+    </div>
+    <div class="tools">
+      <input id="q" type="search" placeholder="곡 이름이나 악보집(예: 비전 4, 중앙)으로 찾기">
+      <select id="year"></select>
+      <select id="gap" hidden><option value="3">3년 넘게 안 부른 곡</option><option value="5" selected>5년 넘게 안 부른 곡</option><option value="8">8년 넘게 안 부른 곡</option></select>
+      <a class="add" id="addLink" href="#" target="_blank" rel="noopener">＋ 시트에 곡 추가하기</a>
+    </div>
+    <p class="info" id="info">시트를 불러오는 중이에요…</p>
+  </div>
+
+  <div class="card"><div id="out"></div></div>
+</div>
+
+<script>
+(function () {
+  var SHEET = '19jIyfv9_CKB_op1TG-_DtTqZZpAHf2fboyv0lqX9ozY';
+  // 탭 이름 → 탭 번호(gid). 탭 이름으로 찾다가 없으면 구글이 첫 탭을 돌려줘서, 번호로 읽는다
+  var GIDS = { 2012: 678414086, 2013: 334160647, 2014: 449389333, 2015: 838767710, 2016: 2052074308, 2017: 738702545, 2018: 1194167276,
+    2019: 0, 2020: 1187138692, 2021: 681138595, 2022: 1862641526, 2023: 402112846, 2024: 860031646, 2025: 42674617,
+    2026: 1823765600, 2027: 1203035818, 2028: 1420183501 };
+  var THIS_YEAR = new Date().getFullYear();
+  var rows = [], view = 'find';
+  function $(id) { return document.getElementById(id); }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); }
+  function csv(text) {   // 따옴표로 감싼 CSV 한 줄씩
+    var out = [], row = [], cur = '', q = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+      else if (c === '"') q = true;
+      else if (c === ',') { row.push(cur); cur = ''; }
+      else if (c === '\n') { row.push(cur); out.push(row); row = []; cur = ''; }
+      else if (c !== '\r') cur += c;
+    }
+    if (cur || row.length) { row.push(cur); out.push(row); }
+    return out;
+  }
+  function load(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(csv); }
+  var base = 'https://docs.google.com/spreadsheets/d/' + SHEET + '/gviz/tq?tqx=out:csv&headers=0&';
+  function readYear(y) {
+    if (GIDS[y] != null) return load(base + 'gid=' + GIDS[y]);
+    return load(base + 'sheet=' + encodeURIComponent(y));   // 나중에 새로 만든 탭 (없으면 첫 탭이 와서 아래에서 걸러냄)
+  }
+  // 같은 곡 묶기: 띄어쓰기·괄호 설명·문장부호를 빼고 비교
+  function key(t) { return t.replace(/\([^)]*\)?/g, '').replace(/[\s.,!?·'"~\-]/g, '').toLowerCase(); }
+  function clean(t) { return t.replace(/\s+/g, ' ').trim(); }
+
+  var years = [];
+  for (var y = 2012; y <= THIS_YEAR + 2; y++) years.push(y);
+  Promise.all(years.map(function (y) { return readYear(y).then(function (r) { return { y: y, r: r }; }, function () { return { y: y, r: null }; }); }))
+    .then(function (list) {
+      var first = list[0] && list[0].r ? JSON.stringify(list[0].r) : '';
+      list.forEach(function (x) {
+        if (!x.r || (GIDS[x.y] == null && JSON.stringify(x.r) === first)) return;
+        // 탭마다 칸 모양이 달라요: [번호, 곡, 악보, 절기] 또는 (2026년부터) [곡, 절기, 악보]
+        // 중간에 '2027년'처럼 해만 적힌 줄이 있으면 그 아래는 그 해 곡으로 본다
+        var yr = x.y, cnt = {};
+        x.r.forEach(function (c) {
+          c = c.map(function (v) { return clean(v || ''); });
+          var m = /^(\d{4})\s*년?$/.exec(c[0]);
+          if (m && !c[1] && !c[2]) { yr = +m[1]; return; }
+          var numbered = /^\d+$/.test(c[0]);
+          var title = numbered ? c[1] : c[0], src = numbered ? c[2] : c[2], note = numbered ? c[3] : c[1];
+          if (!title) return;
+          cnt[yr] = (cnt[yr] || 0) + 1;
+          rows.push({ y: yr, no: numbered ? +c[0] : cnt[yr], title: title, src: src || '', note: note || '', k: key(title) });
+        });
+      });
+      var ys = {}; rows.forEach(function (r) { ys[r.y] = 1; });
+      var sel = $('year'); sel.innerHTML = '<option value="">모든 해</option>' + Object.keys(ys).sort().reverse().map(function (y) { return '<option>' + y + '</option>'; }).join('');
+      $('info').textContent = Object.keys(ys).length + '년 동안 ' + rows.length + '번 불렀어요 (서로 다른 곡 ' + groups().length + '곡).';
+      draw();
+    }).catch(function (e) { $('out').innerHTML = '<div class="msg err">시트를 불러오지 못했어요. (' + esc(e.message) + ')</div>'; });
+
+  $('addLink').href = 'https://docs.google.com/spreadsheets/d/' + SHEET + '/edit' + (GIDS[THIS_YEAR] != null ? '#gid=' + GIDS[THIS_YEAR] : '');
+  var vs = document.querySelectorAll('#views button');
+  for (var i = 0; i < vs.length; i++) vs[i].onclick = function () {
+    view = this.dataset.v;
+    for (var j = 0; j < vs.length; j++) vs[j].className = vs[j] === this ? 'on' : '';
+    $('gap').hidden = view !== 'old'; $('year').hidden = view === 'old';
+    draw();
+  };
+  $('q').oninput = draw; $('year').onchange = draw; $('gap').onchange = draw;
+
+  function groups() {
+    var g = {}, order = [];
+    rows.forEach(function (r) {
+      if (!g[r.k]) { g[r.k] = { title: r.title, list: [], srcs: {} }; order.push(g[r.k]); }
+      g[r.k].list.push(r); if (r.src) g[r.k].srcs[r.src] = 1;
+    });
+    order.forEach(function (x) { x.last = Math.max.apply(null, x.list.map(function (r) { return r.y; })); });
+    return order;
+  }
+  function hit(text, q) { return !q || key(text).indexOf(key(q)) >= 0 || text.toLowerCase().indexOf(q.toLowerCase()) >= 0; }
+  function hl(text, q) {
+    if (!q) return esc(text);
+    var i = text.toLowerCase().indexOf(q.toLowerCase());
+    return i < 0 ? esc(text) : esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length));
+  }
+  function draw() {
+    if (!rows.length) return;
+    var q = $('q').value.trim(), yr = $('year').value, out = $('out');
+    if (view === 'year') {
+      var by = {};
+      rows.forEach(function (r) { if ((!yr || String(r.y) === yr) && (hit(r.title, q) || hit(r.src, q))) (by[r.y] = by[r.y] || []).push(r); });
+      var ys = Object.keys(by).sort().reverse();
+      out.innerHTML = ys.length ? ys.map(function (y) {
+        return '<h2 class="yr">' + y + '년<small>' + by[y].length + '곡</small></h2><table>' + by[y].map(function (r) {
+          return '<tr><td class="n">' + r.no + '</td><td class="t">' + hl(r.title, q) + (r.note ? '<span class="note">' + esc(r.note) + '</span>' : '') + '</td><td class="s">' + hl(r.src, q) + '</td></tr>';
+        }).join('') + '</table>';
+      }).join('') : '<div class="msg">맞는 곡이 없어요.</div>';
+      return;
+    }
+    var gs = groups();
+    if (view === 'old') {
+      var gap = +$('gap').value;
+      gs = gs.filter(function (g) { return THIS_YEAR - g.last >= gap && (hit(g.title, q) || Object.keys(g.srcs).some(function (s) { return hit(s, q); })); })
+        .sort(function (a, b) { return a.last - b.last || b.list.length - a.list.length; });
+      out.innerHTML = gs.length ? '<table><tr><th>곡</th><th>마지막으로 부른 해</th><th>부른 횟수</th><th>악보·작곡</th></tr>' + gs.map(function (g) {
+        return '<tr><td class="t">' + hl(g.title, q) + '</td><td class="ago">' + g.last + '년 (' + (THIS_YEAR - g.last) + '년 전)</td><td class="cnt">' + g.list.length + '번</td><td class="s hide">' + esc(Object.keys(g.srcs).join(', ')) + '</td></tr>';
+      }).join('') + '</table>' : '<div class="msg">맞는 곡이 없어요.</div>';
+      return;
+    }
+    gs = gs.filter(function (g) {
+      return (!yr || g.list.some(function (r) { return String(r.y) === yr; })) && (hit(g.title, q) || Object.keys(g.srcs).some(function (s) { return hit(s, q); }));
+    }).sort(function (a, b) { return b.last - a.last || a.title.localeCompare(b.title, 'ko'); });
+    out.innerHTML = gs.length ? '<table><tr><th>곡</th><th>부른 해 (번호)</th><th>횟수</th><th>악보·작곡</th></tr>' + gs.map(function (g) {
+      var notes = {}; g.list.forEach(function (r) { if (r.note) notes[r.note] = 1; });
+      return '<tr><td class="t">' + hl(g.title, q) + Object.keys(notes).map(function (n) { return '<span class="note">' + esc(n) + '</span>'; }).join('') + '</td>' +
+        '<td><div class="yrs">' + g.list.slice().sort(function (a, b) { return b.y - a.y; }).map(function (r) { return '<span>' + r.y + ' · ' + r.no + '</span>'; }).join('') + '</div></td>' +
+        '<td class="cnt">' + g.list.length + '번</td><td class="s hide">' + hl(Object.keys(g.srcs).join(', '), q) + '</td></tr>';
+    }).join('') + '</table>' : '<div class="msg">' + (q ? '\'' + esc(q) + '\'은(는) 아직 부른 적이 없어요.' : '맞는 곡이 없어요.') + '</div>';
+  }
+})();
+</script>
+</body>
+</html>

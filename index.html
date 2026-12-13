@@ -4,52 +4,131 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>교회 도구함</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#F7F4FC">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="교회 도구함">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
+<script src="look.js"></script>
 <style>
+  :root { --bg:#F7F4FC; --surface:#fff; --ink:#342E44; --muted:#6C6581; --line:#E6DDF5; --accent:#6B56B0; --accent-soft:#ECE5FA;
+    --f-title:"Gowun Batang",serif; --f-body:"Gowun Dodum",sans-serif;
+    --lav:#ECE5FA; --lav-d:#6B56B0; --pink:#FCE5EE; --pink-d:#B0466D; --mint:#DFF3EA; --mint-d:#2F7D62; --peach:#FDE8DE; --peach-d:#B0573A; --sky:#E0EDFB; --sky-d:#356DAA; }
   * { box-sizing:border-box; }
   html, body { margin:0; height:100%; }
-  body { background:#faf7f2; color:#2b2622; font-family:'Nanum Gothic',sans-serif; display:flex; flex-direction:column; }
-  header { display:flex; align-items:center; gap:22px; padding:0 22px; background:#fff; border-bottom:1px solid #e6dfd6; flex:none; flex-wrap:wrap; }
-  header h1 { font:700 21px 'Gowun Batang',serif; margin:0; padding:14px 0; white-space:nowrap; }
-  nav { display:flex; gap:4px; flex-wrap:wrap; }
-  nav a { text-decoration:none; color:#7a7068; padding:16px 16px 13px; border-bottom:3px solid transparent; font-weight:700; font-size:15px; white-space:nowrap; }
-  nav a.on { color:#2b2622; border-bottom-color:#a23b34; }
-  nav a:hover { color:#2b2622; }
+  body { background:var(--bg); color:var(--ink); font-family:var(--f-body); font-size:16px; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; gap:26px; padding:0 max(20px, calc((100vw - 1150px) / 2 + 20px)); background:var(--bg); border-bottom:1px solid var(--line); flex:none; flex-wrap:wrap; }
+  .logo { font:700 21px var(--f-title); color:var(--accent); text-decoration:none; padding:15px 0; white-space:nowrap; }
+  nav { display:flex; gap:2px; flex-wrap:wrap; }
+  nav a { text-decoration:none; color:var(--ink); padding:17px 10px 14px; border-bottom:2.5px solid transparent; font-size:15.5px; white-space:nowrap; opacity:.85; }
+  nav a.on { color:var(--accent); border-bottom-color:var(--accent); opacity:1; font-weight:700; }
+  nav a:hover { opacity:1; }
+  .util { margin-left:auto; display:flex; gap:10px; align-items:center; }
+  .util button, .util a { font:inherit; font-size:14px; border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:999px; padding:6px 13px; cursor:pointer; text-decoration:none; white-space:nowrap; }
   main { flex:1; position:relative; min-height:0; }
-  main iframe { position:absolute; inset:0; width:100%; height:100%; border:0; display:none; background:#faf7f2; }
+  main iframe { position:absolute; inset:0; width:100%; height:100%; border:0; display:none; background:var(--bg); }
   main iframe.on { display:block; }
-  .open { margin-left:auto; font-size:13px; color:#7a7068; text-decoration:none; }
-  @media (max-width:640px){ header { padding:0 10px; gap:6px; } nav a { padding:12px 9px 10px; font-size:14px; } .open { display:none; } }
+  /* 메인 */
+  #home { position:absolute; inset:0; overflow:auto; display:none; }
+  #home.on { display:block; }
+  .wrap { max-width:1150px; margin:26px auto 60px; padding:0 20px; }
+  .hero { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:42px 34px 24px; }
+  .top { display:flex; align-items:center; gap:34px; flex-wrap:wrap; }
+  .big { font:400 54px var(--f-title); letter-spacing:3px; white-space:nowrap; }
+  .sub { color:var(--accent); font-size:16.5px; line-height:1.7; }
+  .sub small { display:block; color:var(--muted); font-size:14px; }
+  .stats { margin-left:auto; text-align:right; }
+  .stats div { font:400 24px var(--f-title); color:var(--accent); margin:6px 0; }
+  .stats small { font:13px var(--f-body); color:var(--muted); margin-left:2px; }
+  .pills { border-top:1px solid var(--line); margin-top:26px; padding-top:18px; display:flex; gap:8px; flex-wrap:wrap; }
+  .pills a { border:1px solid var(--line); border-radius:999px; padding:9px 17px; font:700 15px var(--f-title); color:var(--ink); text-decoration:none; background:var(--surface); }
+  .pills a:hover { border-color:var(--accent); color:var(--accent); }
+  .bar { display:flex; align-items:center; gap:12px; border:1.5px solid var(--accent-soft); border-radius:14px; background:var(--surface); padding:13px 18px; margin:22px 0; flex-wrap:wrap; }
+  .bar .main { margin-left:auto; background:var(--accent); color:var(--surface); border-radius:8px; padding:10px 18px; text-decoration:none; }
+  .bar .ghost { border:1px solid var(--accent); color:var(--accent); border-radius:8px; padding:9px 16px; text-decoration:none; }
+  h2 { font:700 23px var(--f-title); margin:34px 0 14px; } h2 small { font:14px var(--f-body); color:var(--muted); margin-left:10px; }
+  .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; }
+  .card { border-radius:16px; padding:22px 22px 18px; border:1px solid var(--line); background:var(--surface); text-decoration:none; color:var(--ink); position:relative; transition:transform .15s, box-shadow .15s; }
+  .card:hover { transform:translateY(-2px); box-shadow:0 8px 22px rgba(60,40,110,.08); }
+  .card .ic { width:46px; height:46px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:24px; margin-bottom:14px; }
+  .card b { display:block; font:700 19px var(--f-title); margin-bottom:6px; }
+  .card p { margin:0; color:var(--muted); font-size:14px; line-height:1.65; }
+  .card .go { display:inline-block; margin-top:14px; font-size:13px; font-weight:700; }
+  .tag { position:absolute; top:20px; right:20px; font-size:12px; border-radius:999px; padding:3px 10px; }
+  .c1 .ic, .c1 .tag { background:var(--lav); } .c1 .go, .c1 .tag { color:var(--lav-d); }
+  .c2 .ic { background:var(--pink); } .c2 .go { color:var(--pink-d); }
+  .c3 .ic { background:var(--sky); } .c3 .go { color:var(--sky-d); }
+  .c4 .ic { background:var(--mint); } .c4 .go { color:var(--mint-d); }
+  .c5 .ic, .c5 .tag { background:var(--peach); } .c5 .go, .c5 .tag { color:var(--peach-d); }
+  html[data-theme="nightsea"] .card .ic, html[data-theme="nightsea"] .tag { filter:brightness(.45) saturate(1.3); }
+  @media (max-width:900px){ .grid { grid-template-columns:1fr 1fr; } }
+  @media (max-width:640px){
+    header { padding:0 12px; gap:4px; } .logo { padding:12px 0 4px; font-size:19px; } nav { order:3; width:100%; overflow-x:auto; flex-wrap:nowrap; } nav a { padding:9px 8px 9px; font-size:14px; }
+    .util { gap:6px; } .util .newwin { display:none; }
+    .hero { padding:26px 20px 18px; } .big { font-size:38px; } .stats { margin-left:0; text-align:left; display:flex; gap:18px; } .grid { grid-template-columns:1fr; }
+  }
 </style>
 </head>
 <body>
 <header>
-  <h1>교회 도구함</h1>
+  <a class="logo" href="#">⛪ 교회 도구함</a>
   <nav id="nav"></nav>
-  <a class="open" id="openNew" href="#" target="_blank" rel="noopener">새 창으로 열기 ↗</a>
+  <div class="util"><button type="button" id="lookBtn">🎨 꾸미기</button><a class="newwin" id="openNew" href="#" target="_blank" rel="noopener" hidden>새 창으로 ↗</a></div>
 </header>
-<main id="main"></main>
+<main id="main">
+  <div id="home">
+    <div class="wrap">
+      <section class="hero">
+        <div class="top">
+          <div class="big">교회 도구함</div>
+          <div class="sub">예배와 섬김을 돕는 도구들<small>예배 PPT부터 성가대 찬양 목록까지, 필요한 것을 바로 열어요.</small></div>
+          <div class="stats"><div>643 <small>찬송가</small></div><div>480+ <small>성가곡</small></div><div>42 <small>PPT 테마</small></div></div>
+        </div>
+        <div class="pills" id="pills"></div>
+      </section>
+      <div class="bar"><span id="sunday">이번 주 예배 준비</span><a class="main" href="#ppt">예배 PPT 만들기</a><a class="ghost" href="#choir">성가곡 찾기</a></div>
+      <h2>도구<small>누르면 바로 열려요</small></h2>
+      <div class="grid" id="cards"></div>
+    </div>
+  </div>
+</main>
 <script>
 (function () {
   var TABS = [
-    { id: 'ppt', name: '예배 PPT', src: 'ppt/' },
-    { id: 'sermon', name: '설교 초안', src: 'https://script.google.com/macros/s/AKfycbya3ydRfr9lPyEZChZ4wOMUWnn3ZuYTomw0NvUKQTNMISYlNxrlQnwj7o99_ej7VbXz/exec' },
-    { id: 'news', name: '신문 사설', src: 'news.html' },
-    { id: 'xmas', name: '성탄 순서지', src: 'xmas.html' }
+    { id: 'ppt', name: '예배 PPT', src: 'ppt/', ic: '📽️', c: 'c1', tag: '매주', desc: '테마를 고르고 찬송·교독문·성경을 넣으면 주일 예배 PPT가 바로 나와요. 어린이 예배 설교 PPT와 퀴즈 타임도.' },
+    { id: 'sermon', name: '설교 초안', src: 'https://script.google.com/macros/s/AKfycbya3ydRfr9lPyEZChZ4wOMUWnn3ZuYTomw0NvUKQTNMISYlNxrlQnwj7o99_ej7VbXz/exec', ic: '✍️', c: 'c2', desc: '본문을 넣으면 설교 개요와 초안을 같이 써 봐요.' },
+    { id: 'news', name: '신문 사설', src: 'news.html', ic: '📰', c: 'c3', desc: '사설을 골라 담으면 요약·어휘·의견 활동지가 붙은 노트 한 권이 돼요.' },
+    { id: 'choir', name: '성가대 찬양', src: 'choir.html', ic: '🎵', c: 'c4', desc: '2012년부터 부른 곡을 찾고, 오래 안 부른 곡을 골라 봐요.' },
+    { id: 'xmas', name: '성탄 순서지', src: 'xmas.html', ic: '🎄', c: 'c5', tag: '성탄', desc: '카드 그림 31장 중 하나를 골라 성탄 예배 순서지를 만들어요.' }
   ];
-  var nav = document.getElementById('nav'), main = document.getElementById('main'), frames = {};
+  var nav = document.getElementById('nav'), main = document.getElementById('main'), home = document.getElementById('home'), frames = {};
   TABS.forEach(function (t) {
     var a = document.createElement('a'); a.href = '#' + t.id; a.textContent = t.name; a.id = 'tab-' + t.id; nav.appendChild(a);
   });
+  document.getElementById('pills').innerHTML = TABS.map(function (t) { return '<a href="#' + t.id + '">' + t.name + '</a>'; }).join('');
+  document.getElementById('cards').innerHTML = TABS.map(function (t) {
+    return '<a class="card ' + t.c + '" href="#' + t.id + '">' + (t.tag ? '<span class="tag">' + t.tag + '</span>' : '') + '<div class="ic">' + t.ic + '</div><b>' + t.name + '</b><p>' + t.desc + '</p><span class="go">열기 →</span></a>';
+  }).join('');
+  // 다가오는 주일
+  var d = new Date(); d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
+  document.getElementById('sunday').textContent = '이번 주 예배 준비 · ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 주일';
+  document.getElementById('lookBtn').onclick = function () { ChurchLook.open(); };
+
   function show() {
-    var id = (location.hash || '#ppt').slice(1), t = TABS.filter(function (x) { return x.id === id; })[0] || TABS[0];
+    var id = location.hash.slice(1), t = TABS.filter(function (x) { return x.id === id; })[0] || null;
+    home.className = t ? '' : 'on';
     TABS.forEach(function (x) { document.getElementById('tab-' + x.id).className = x === t ? 'on' : ''; if (frames[x.id]) frames[x.id].className = x === t ? 'on' : ''; });
+    var nw = document.getElementById('openNew');
+    if (!t) { nw.hidden = true; document.title = '교회 도구함'; return; }
     if (!frames[t.id]) {   // 처음 누를 때만 불러오고, 그 뒤로는 하던 작업이 그대로 남아 있음
       var f = document.createElement('iframe'); f.src = t.src; f.className = 'on'; f.title = t.name;
       f.allow = 'clipboard-write; downloads'; main.appendChild(f); frames[t.id] = f;
     }
-    document.getElementById('openNew').href = t.src;
+    nw.hidden = false; nw.href = t.src;
     document.title = t.name + ' · 교회 도구함';
   }
   window.addEventListener('hashchange', show); show();
