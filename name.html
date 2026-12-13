@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이름표 만들기</title>
+<script src="look.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Do+Hyeon&family=Black+Han+Sans&family=Gowun+Batang:wght@700&family=Gaegu:wght@700&display=swap">
+<style>
+  :root { --ink:#342E44; --muted:#6C6581; --line:#E6DDF5; --bg:#F7F4FC; --surface:#fff; --accent:#6B56B0; --accent-soft:#ECE5FA;
+    --lk-title:'Gowun Batang',serif; --lk-body:'Gowun Dodum',sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--lk-body); font-size:15px; line-height:1.55; }
+  .wrap { max-width:1150px; margin:0 auto; padding:24px 18px 60px; display:grid; grid-template-columns:360px 1fr; gap:20px; align-items:start; }
+  @media (max-width:860px){ .wrap { grid-template-columns:1fr; } }
+  header.top { grid-column:1/-1; }
+  h1 { font-family:var(--lk-title); font-size:26px; margin:0 0 2px; }
+  .lead { color:var(--muted); margin:0; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin-bottom:14px; }
+  .card h2 { font-size:14px; color:var(--muted); margin:0 0 10px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+  input, select, textarea { width:100%; font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:9px; background:var(--surface); color:var(--ink); }
+  textarea { resize:vertical; min-height:150px; line-height:1.7; }
+  .hint { font-size:12px; color:var(--muted); margin:4px 0 0; }
+  .pick { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; }
+  .pick button, .chips button { font:inherit; font-size:14px; border:1.5px solid var(--line); background:var(--surface); color:var(--ink); border-radius:10px; padding:8px; cursor:pointer; }
+  .pick button.on, .chips button.on { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); font-weight:700; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chips button { padding:5px 10px; border-radius:999px; }
+  .sw { display:flex; gap:6px; flex-wrap:wrap; }
+  .sw button { width:30px; height:30px; border-radius:50%; border:2px solid transparent; cursor:pointer; }
+  .sw button.on { border-color:var(--ink); }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .main { width:100%; font:inherit; font-weight:700; border:0; border-radius:10px; padding:12px; background:var(--accent); color:var(--surface); cursor:pointer; margin-top:4px; }
+  .count { color:var(--muted); font-size:13px; margin:6px 0 0; }
+  /* 미리 보기 */
+  .preview { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px; overflow:auto; }
+  .preview .note { color:var(--muted); font-size:13px; margin:0 0 10px; }
+  .pages { display:flex; flex-direction:column; gap:16px; align-items:center; }
+  .zoom { transform-origin:top center; }
+  .sheet { width:210mm; height:297mm; background:#fff; box-shadow:0 2px 14px rgba(0,0,0,.12); padding:10mm; display:grid; gap:0; align-content:start; justify-content:center; }
+  .tag { position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:#333; outline:1px dashed #c9c9c9; outline-offset:-0.5px; }
+  .tag .nm { font-family:var(--tf); font-weight:400; line-height:1.1; white-space:nowrap; }
+  .tag .sb { font-family:'Gowun Dodum',sans-serif; color:#666; }
+  /* 1. 달·별 */
+  .s-moon .ic { line-height:1; }
+  .s-moon .st { font-family:'Gowun Dodum',sans-serif; color:var(--d); opacity:.8; margin-top:.5mm; }
+  .tag .vs { font-family:'Gowun Batang',serif; color:var(--d); padding:0 6%; line-height:1.35; white-space:normal; word-break:keep-all; position:relative; }
+  /* 2. 행사 명찰 */
+  .s-event { justify-content:flex-start; background:var(--c2); }
+  .s-event .band { width:100%; background:var(--c); color:var(--d); font-family:'Jua',sans-serif; display:flex; align-items:center; justify-content:center; gap:.3em; }
+  .s-event .body { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; }
+  /* 3. 그림 스티커 */
+  .s-pic { outline:none; }
+  .s-pic img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  .s-pic .nm { position:absolute; left:20%; right:20%; top:56%; height:20%; display:flex; align-items:center; justify-content:center; }
+  /* 4. 깔끔 */
+  .s-clean { background:#fff; }
+  .s-clean .frame { position:absolute; inset:7%; border:2.5px solid var(--c); border-radius:14px; }
+  .s-clean .top { font-family:'Gowun Dodum',sans-serif; color:var(--d); letter-spacing:.08em; }
+  @media print {
+    @page { size:A4; margin:0; }
+    body { background:#fff; }
+    .wrap { display:block; padding:0; max-width:none; }
+    header.top, .side, .preview .note { display:none !important; }
+    .preview { border:0; padding:0; background:none; }
+    .zoom { transform:none !important; }
+    .pages { gap:0; }
+    .sheet { box-shadow:none; break-after:page; }
+    .sheet:last-child { break-after:auto; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><h1>이름표 만들기</h1><p class="lead">이름을 한 줄에 하나씩 넣으면 A4에 맞춰 이름표가 나와요. 인쇄해서 점선대로 자르면 돼요.</p></header>
+  <div class="side">
+    <div class="card">
+      <h2>이름</h2>
+      <textarea id="names" placeholder="김주영&#10;신태섭 / 사랑반&#10;이예성"></textarea>
+      <p class="hint">한 줄에 한 명. 반이나 부서는 이름 뒤에 / 로 적어요. (예: 김주영 / 사랑반)</p>
+      <p class="count" id="count"></p>
+    </div>
+    <div class="card">
+      <h2>모양</h2>
+      <div class="pick" id="style">
+        <button data-v="moon">성경 그림 카드</button><button data-v="event">행사 명찰</button>
+        <button data-v="pic">그림 스티커</button><button data-v="clean">깔끔한 이름표</button>
+      </div>
+      <label>크기 (A4 한 장에)</label>
+      <div class="chips" id="size"></div>
+      <div id="optMoon"><label>성경 그림</label><div class="chips" id="emoji"></div><p class="hint">여러 개를 고르면 돌아가며 나와요. 그림 아래에 이야기 이름이 작게 나와요.</p></div>
+      <div id="optPic"><label>그림</label><div class="chips" id="pic"></div></div>
+      <div id="optEvent">
+        <div class="row2"><div><label for="event">위 띠 글</label><input id="event" value="여름성경학교"></div>
+        <div><label for="evIcon">띠 그림</label><input id="evIcon" value="☀️"></div></div>
+      </div>
+      <div id="optSub"><label for="sub">아래 작은 글 <span class="hint">(반을 안 적은 사람에게 나와요)</span></label><input id="sub" placeholder="예: ○○교회 아동부"></div>
+      <div id="optVerse"><label>이름 아래 말씀</label><div class="chips" id="verse"></div></div>
+      <div id="optColor"><label>색</label><div class="sw" id="color"></div></div>
+      <label>이름 글꼴</label>
+      <div class="chips" id="font"></div>
+    </div>
+    <button class="main" id="print">인쇄하기</button>
+    <p class="hint">인쇄 창에서 용지는 A4, 여백은 '없음', 배율은 100%로 골라 주세요. 배경 그래픽도 켜 주세요.</p>
+  </div>
+  <div class="preview"><p class="note" id="pnote"></p><div class="pages" id="pages"></div></div>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = 'church-nametag.v1';
+  var SIZES = {
+    moon:  [['6', 2, 3], ['8', 2, 4], ['12', 3, 4], ['20', 4, 5]],
+    event: [['4', 2, 2], ['6', 2, 3], ['8', 2, 4]],
+    pic:   [['6', 2, 3], ['12', 3, 4], ['20', 4, 5]],
+    clean: [['6', 2, 3], ['8', 2, 4], ['10', 2, 5], ['12', 3, 4]]
+  };
+  var STORIES = [['🌈', '노아의 무지개'], ['🕊️', '노아의 비둘기'], ['🐑', '선한 목자의 양'], ['⭐', '베들레헴의 별'], ['🐟', '오병이어'], ['🍞', '하늘의 만나'],
+    ['🦁', '다니엘과 사자'], ['🐋', '요나와 큰 물고기'], ['🪨', '다윗의 물맷돌'], ['🍇', '포도나무와 가지'], ['🌾', '룻의 이삭'], ['🔥', '떨기나무 불꽃'], ['✝️', '십자가'], ['📖', '하나님의 말씀']];
+  var EMOJI = STORIES.map(function (x) { return x[0]; });
+  function story(e) { for (var i = 0; i < STORIES.length; i++) if (STORIES[i][0] === e) return STORIES[i][1]; return ''; }
+  // 개역개정 그대로 (짧게 끊은 구절)
+  var VERSES = [['여호와는 나의 목자시니', '시 23:1'], ['너는 내 것이라', '사 43:1'], ['네가 내 눈에 보배롭고 존귀하며', '사 43:4'], ['너희는 세상의 빛이라', '마 5:14'],
+    ['나는 선한 목자라', '요 10:11'], ['하나님은 사랑이심이라', '요일 4:8'], ['내가 영원한 사랑으로 너를 사랑하기에', '렘 31:3'], ['내게 능력 주시는 자 안에서', '빌 4:13']];
+  function verseFor(i) { if (st.verse === 'none') return ''; var v = st.verse === 'mix' ? VERSES[i % VERSES.length] : VERSES[+st.verse] || null; return v ? v[0] + ' (' + v[1] + ')' : ''; }
+  var PICS = [['name/001.png', '보라'], ['name/007.png', '초록']];
+  var COLORS = [['#FFE58A', '#FFFBEA', '#7A5B00'], ['#BFE3FF', '#F1F8FF', '#1F5C8F'], ['#C9EBD4', '#F2FBF5', '#2F7D52'],
+    ['#FAD0DC', '#FFF4F7', '#A8456A'], ['#DCCEF7', '#F7F3FE', '#5B4A86'], ['#FFD3B5', '#FFF5EE', '#A0552A']];
+  var FONTS = [['Jua', '주아'], ['Do Hyeon', '도현'], ['Black Han Sans', '검은고딕'], ['Gaegu', '개구'], ['Gowun Batang', '고운바탕']];
+  var st = { names: '', style: 'moon', size: { moon: '6', event: '6', pic: '6', clean: '8' }, emoji: ['🐑', '🕊️', '🌈', '⭐'], verse: '0', pic: 'name/001.png', event: '여름성경학교', evIcon: '✝️', sub: '', color: 0, font: 'Jua' };
+  try { var sv = JSON.parse(localStorage.getItem(KEY) || 'null'); if (sv) for (var k in sv) st[k] = sv[k]; } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function chips(el, list, on, click) {
+    el.innerHTML = list.map(function (x) { return '<button type="button" data-v="' + esc(x[0]) + '" class="' + (on(x[0]) ? 'on' : '') + '"' + (x[2] ? ' style="' + x[2] + '"' : '') + '>' + esc(x[1]) + '</button>'; }).join('');
+    el.onclick = function (e) { var b = e.target.closest('button'); if (b) { click(b.dataset.v); ui(); draw(); save(); } };
+  }
+  function ui() {
+    Array.prototype.forEach.call($('style').children, function (b) { b.classList.toggle('on', b.dataset.v === st.style); });
+    chips($('size'), SIZES[st.style].map(function (s) { return [s[0], s[0] + '장']; }), function (v) { return v === st.size[st.style]; }, function (v) { st.size[st.style] = v; });
+    chips($('emoji'), STORIES.map(function (e) { return [e[0], e[0] + ' ' + e[1]]; }), function (v) { return st.emoji.indexOf(v) >= 0; }, function (v) {
+      var i = st.emoji.indexOf(v); if (i >= 0) { if (st.emoji.length > 1) st.emoji.splice(i, 1); } else st.emoji.push(v);
+    });
+    chips($('verse'), [['none', '없음'], ['mix', '돌아가며']].concat(VERSES.map(function (v, i) { return [String(i), v[0] + ' (' + v[1] + ')']; })), function (v) { return v === String(st.verse); }, function (v) { st.verse = v; });
+    chips($('pic'), PICS, function (v) { return v === st.pic; }, function (v) { st.pic = v; });
+    chips($('font'), FONTS.map(function (f) { return [f[0], f[1], "font-family:'" + f[0] + "'"]; }), function (v) { return v === st.font; }, function (v) { st.font = v; });
+    $('color').innerHTML = COLORS.map(function (c, i) { return '<button type="button" data-i="' + i + '" class="' + (i === st.color ? 'on' : '') + '" style="background:' + c[0] + '" aria-label="색 ' + (i + 1) + '"></button>'; }).join('');
+    $('optMoon').hidden = st.style !== 'moon'; $('optPic').hidden = st.style !== 'pic'; $('optEvent').hidden = st.style !== 'event';
+    $('optColor').hidden = st.style === 'pic'; $('optVerse').hidden = st.style === 'pic'; $('optSub').hidden = st.style === 'pic';
+  }
+  $('color').onclick = function (e) { var b = e.target.closest('button'); if (b) { st.color = +b.dataset.i; ui(); draw(); save(); } };
+  $('style').onclick = function (e) { var b = e.target.closest('button'); if (b) { st.style = b.dataset.v; ui(); draw(); save(); } };
+  ['names', 'event', 'evIcon', 'sub'].forEach(function (id) {
+    $(id).value = st[id]; $(id).addEventListener('input', function () { st[id] = $(id).value; draw(); save(); });
+  });
+
+  function people() {
+    return st.names.split(/\n/).map(function (l) { var p = l.split(/\s*[\/\t]\s*/); return { n: (p[0] || '').trim(), s: (p[1] || '').trim() }; }).filter(function (p) { return p.n; });
+  }
+  function fit(n, base) { var len = n.length; return len <= 3 ? base : base * 3 / Math.min(len, 8) * 1.05; }   // 긴 이름은 글자를 줄인다
+  function tagHtml(p, i, w, h) {
+    var c = COLORS[st.color], u = Math.min(w, h), sub = p.s || st.sub, style = '--c:' + c[0] + ';--c2:' + c[1] + ';--d:' + c[2] + ";--tf:'" + st.font + "';width:" + w + 'mm;height:' + h + 'mm';
+    if (st.style === 'moon') {
+      var em = st.emoji[i % st.emoji.length];
+      return '<div class="tag s-moon" style="' + style + ';background:' + c[1] + '"><div class="ic" style="font-size:' + (u * .3) + 'mm">' + em + '</div><div class="st" style="font-size:' + (u * .055) + 'mm">' + esc(story(em)) + '</div>' +
+        '<div class="nm" style="font-size:' + fit(p.n, u * .2) + 'mm;margin-top:' + (u * .04) + 'mm">' + esc(p.n) + '</div>' + (sub ? '<div class="sb" style="font-size:' + (u * .07) + 'mm">' + esc(sub) + '</div>' : '') + vs(i, u) + '</div>';
+    }
+    if (st.style === 'event') {
+      return '<div class="tag s-event" style="' + style + '"><div class="band" style="height:' + (h * .3) + 'mm;font-size:' + (u * .12) + 'mm">' + esc(st.evIcon) + ' ' + esc(st.event) + '</div>' +
+        '<div class="body"><div class="nm" style="font-size:' + fit(p.n, u * .24) + 'mm">' + esc(p.n) + '</div>' + (sub ? '<div class="sb" style="font-size:' + (u * .08) + 'mm;margin-top:' + (u * .03) + 'mm">' + esc(sub) + '</div>' : '') + vs(i, u) + '</div></div>';
+    }
+    if (st.style === 'pic') {
+      return '<div class="tag s-pic" style="' + style + '"><img src="' + st.pic + '" alt=""><div class="nm" style="font-size:' + fit(p.n, u * .12) + 'mm">' + esc(p.n) + '</div></div>';
+    }
+    return '<div class="tag s-clean" style="' + style + '"><div class="frame"></div>' + (st.sub && !p.s ? '<div class="top" style="font-size:' + (u * .075) + 'mm">' + esc(st.sub) + '</div>' : '') +
+      '<div class="nm" style="font-size:' + fit(p.n, u * .24) + 'mm;margin:' + (u * .03) + 'mm 0">' + esc(p.n) + '</div>' + (p.s ? '<div class="sb" style="font-size:' + (u * .08) + 'mm">' + esc(p.s) + '</div>' : '') + vs(i, u) + '</div>';
+  }
+  function vs(i, u) { var v = verseFor(i); return v ? '<div class="vs" style="font-size:' + (u * .058) + 'mm;margin-top:' + (u * .03) + 'mm">' + esc(v) + '</div>' : ''; }
+  function draw() {
+    var ps = people(), sz = SIZES[st.style].filter(function (s) { return s[0] === st.size[st.style]; })[0] || SIZES[st.style][0];
+    var cols = sz[1], rows = sz[2], per = cols * rows, W = 190, H = 277;
+    var w = W / cols, h = H / rows;
+    if (st.style === 'pic') { w = h = Math.min(w, h); }   // 동그란 스티커는 정사각형 칸
+    var list = ps.length ? ps : [{ n: '이름', s: '' }];
+    var pages = [];
+    for (var i = 0; i < list.length; i += per) {
+      pages.push('<div class="sheet" style="grid-template-columns:repeat(' + cols + ',' + w + 'mm);grid-auto-rows:' + h + 'mm">' +
+        list.slice(i, i + per).map(function (p, j) { return tagHtml(p, i + j, w, h); }).join('') + '</div>');
+    }
+    $('pages').innerHTML = '<div class="zoom" id="zoom">' + pages.join('<div style="height:16px"></div>') + '</div>';
+    $('count').textContent = ps.length ? ps.length + '명 · A4 ' + pages.length + '장' : '';
+    $('pnote').textContent = ps.length ? '미리 보기 (A4 ' + pages.length + '장)' : '이름을 넣으면 여기에 나와요. 지금은 보기용 한 칸만 있어요.';
+    zoom();
+  }
+  function zoom() {
+    var z = $('zoom'); if (!z) return;
+    var avail = $('pages').clientWidth, full = 210 * 96 / 25.4, k = Math.min(1, (avail - 4) / full);
+    z.style.transform = 'scale(' + k + ')';
+    z.style.height = (z.scrollHeight * k) + 'px'; z.style.width = full + 'px';
+    $('pages').style.height = (z.firstChild ? z.getBoundingClientRect().height : 0) + 'px';
+  }
+  window.addEventListener('resize', zoom);
+  window.addEventListener('beforeprint', function () { var z = $('zoom'); if (z) { z.style.transform = 'none'; z.style.height = 'auto'; } $('pages').style.height = 'auto'; });
+  window.addEventListener('afterprint', zoom);
+  $('print').onclick = function () { if (!people().length) { $('names').focus(); return; } window.print(); };
+  ui(); draw();
+  if (document.fonts) document.fonts.ready.then(zoom);
+})();
+</script>
+</body>
+</html>
