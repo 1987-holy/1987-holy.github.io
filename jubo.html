@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주보 만들기</title>
+<script src="look.js"></script>
+<script src="ppt/app.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Jua&family=Gaegu:wght@400;700&family=Nanum+Myeongjo:wght@400;700;800&display=swap">
+<style>
+  :root { --ink:#342E44; --muted:#6C6581; --line:#E6DDF5; --bg:#F7F4FC; --surface:#fff; --accent:#6B56B0; --accent-soft:#ECE5FA; --lk-title:'Gowun Batang',serif; --lk-body:'Gowun Dodum',sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--lk-body); font-size:15px; line-height:1.55; }
+  .top { max-width:1250px; margin:0 auto; padding:22px 18px 0; }
+  h1 { font-family:var(--lk-title); font-size:26px; margin:0 0 2px; }
+  .lead { color:var(--muted); margin:0 0 14px; }
+  .mode { display:flex; gap:8px; }
+  .mode button { flex:1; max-width:220px; font:inherit; font-weight:700; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--surface); color:var(--ink); cursor:pointer; }
+  .mode button.on { background:var(--accent); border-color:var(--accent); color:var(--surface); }
+  .wrap { max-width:1250px; margin:0 auto; padding:16px 18px 60px; display:grid; grid-template-columns:minmax(0,400px) 1fr; gap:22px; align-items:start; }
+  @media (max-width:900px){ .wrap { grid-template-columns:1fr; } }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:12px; }
+  .card h2 { font-size:15px; margin:0 0 8px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:8px 0 3px; }
+  input, select, textarea { width:100%; font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:9px; background:var(--surface); color:var(--ink); }
+  textarea { resize:vertical; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  table.ed { width:100%; border-collapse:collapse; font-size:14px; } table.ed td { padding:2px; } table.ed input { padding:6px 7px; }
+  table.ed td:last-child { width:30px; }
+  .x { border:0; background:none; color:var(--muted); cursor:pointer; font-size:16px; }
+  .btn { font:inherit; border:1px solid var(--line); border-radius:10px; padding:7px 12px; cursor:pointer; background:var(--surface); color:var(--ink); text-decoration:none; display:inline-block; font-size:14px; }
+  .btn.main { font-weight:700; background:var(--accent); border-color:var(--accent); color:var(--surface); padding:10px 16px; font-size:15px; }
+  .acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:center; }
+  .hint { color:var(--muted); font-size:12.5px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; }
+  .chips button { font:inherit; font-size:13px; border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:999px; padding:5px 12px; cursor:pointer; }
+  .chips button.on { background:var(--accent); border-color:var(--accent); color:var(--surface); }
+  .sw { display:flex; gap:6px; flex-wrap:wrap; }
+  .sw button { width:34px; height:34px; border-radius:50%; border:3px solid transparent; cursor:pointer; }
+  .sw button.on { border-color:var(--ink); }
+  .kids-only, .adult-only { display:none; }
+  body.kids .kids-only, body.adult .adult-only { display:block; }
+  .prompt { min-height:100px; font-size:13px; background:var(--accent-soft); border:0; }
+
+  /* ── 미리 보기: A5 네 쪽 ── */
+  .pv { position:sticky; top:12px; }
+  .pv .cap { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .pages { display:grid; grid-template-columns:repeat(2, 1fr); gap:14px; }
+  .sc { position:relative; width:100%; aspect-ratio:148/210; overflow:hidden; box-shadow:0 3px 14px rgba(0,0,0,.12); background:#fff; border-radius:2px; }
+  .sc > .pg { position:absolute; left:0; top:0; transform-origin:0 0; }
+  .sc i.no { position:absolute; right:8px; bottom:6px; font-style:normal; font-size:11px; color:#999; z-index:2; }
+
+  /* 한 쪽 = A5 (148×210mm) */
+  .pg { width:148mm; height:210mm; padding:13mm 12mm; display:flex; flex-direction:column; overflow:hidden; position:relative; background:#fff; color:#2b2b33;
+        font-family:'Gowun Dodum',sans-serif; font-size:10.5pt; line-height:1.6; --c:#E9E1F7; --c2:#FBE3EA; --d:#6B5AA6; }
+  .pg h3 { margin:0 0 4mm; font-size:13pt; color:var(--d); }
+  .pg .mute { color:#777; }
+  /* 표지 */
+  .cover { align-items:center; text-align:center; justify-content:center; gap:4mm; }
+  .cover .church { font-size:11pt; letter-spacing:.3em; color:var(--d); }
+  .cover .wname { font-family:'Gowun Batang',serif; font-weight:700; font-size:26pt; line-height:1.25; }
+  .cover .date { font-size:11pt; }
+  .cover .sermon { margin-top:5mm; padding:5mm 7mm; border-radius:6mm; background:var(--c); }
+  .cover .sermon b { display:block; font-family:'Gowun Batang',serif; font-size:16pt; color:var(--d); }
+  .cover .verse { margin-top:auto; font-family:'Gowun Batang',serif; font-size:10pt; line-height:1.8; white-space:pre-line; }
+  .cover .art { width:62mm; height:46mm; border-radius:6mm; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+  .cover .art img { width:100%; height:100%; object-fit:cover; }
+  /* 순서 */
+  table.ord { width:100%; border-collapse:collapse; font-size:10.5pt; }
+  table.ord td { padding:2.1mm 1.5mm; vertical-align:middle; }
+  table.ord td.k { width:24mm; font-weight:700; color:var(--d); white-space:nowrap; }
+  table.ord td.v { text-align:center; }
+  table.ord td.w { width:30mm; text-align:right; color:#555; white-space:nowrap; }
+  .stand { font-size:8.5pt; color:#999; margin-top:3mm; text-align:right; }
+  /* 소식·말씀 정리 */
+  .news li { margin:0 0 2.5mm; } .news { padding-left:5mm; margin:0; }
+  .fill { line-height:2.4; white-space:pre-line; }
+  .fill u { display:inline-block; min-width:16mm; border-bottom:1.3px solid #555; text-decoration:none; color:transparent; }
+  .memo { flex:1; border-radius:4mm; margin-top:4mm; background-image:repeating-linear-gradient(transparent 0 8.5mm, #ddd 8.5mm 8.8mm); }
+  .serve { width:100%; border-collapse:collapse; font-size:9.5pt; margin-top:2mm; } .serve td { padding:1.5mm 2mm; border-bottom:1px solid #eee; } .serve td:first-child { width:28mm; color:var(--d); font-weight:700; }
+  .back-img { flex:1; display:flex; align-items:center; justify-content:center; min-height:0; }
+  .back-img img { max-width:100%; max-height:100%; object-fit:contain; }
+  .back-img .empty { color:#bbb; border:2px dashed #ddd; border-radius:6mm; padding:30mm 8mm; text-align:center; width:100%; }
+
+  /* 사 온 컬러 주보 1쪽: 글자만 (배경·테두리 없음) */
+  .pg.bought { background:none !important; border:0 !important; }
+  .pg.bought .sermon { background:none !important; border:0 !important; box-shadow:none; }
+  .pg.bought.at-top { justify-content:flex-start; } .pg.bought.at-bottom { justify-content:flex-end; }
+  .pg.bought .verse { margin-top:4mm; }
+  .sc .paper { position:absolute; inset:0; background:repeating-linear-gradient(135deg, #f6f0e4 0 10px, #fbf7ef 10px 20px); }
+  .sc .paper span { position:absolute; left:8px; top:6px; font-size:11px; color:#a99; }
+  /* ── 디자인 ── */
+  /* A 파스텔: 위쪽 색 띠, 둥근 칸 */
+  .s-a { background:linear-gradient(180deg, var(--c) 0 30mm, #fff 30mm); }
+  .s-a.cover { background:linear-gradient(165deg, var(--c), var(--c2)); }
+  .s-a h3 { display:inline-block; background:#fff; padding:1.5mm 5mm; border-radius:99px; box-shadow:0 1mm 3mm rgba(0,0,0,.05); }
+  .s-a .inner { background:#fff; border-radius:5mm; padding:5mm; box-shadow:0 1mm 4mm rgba(0,0,0,.05); flex:1; display:flex; flex-direction:column; }
+  .s-a table.ord tr:nth-child(odd) td { background:color-mix(in srgb, var(--c) 45%, #fff); }
+  .s-a table.ord tr td:first-child { border-radius:3mm 0 0 3mm; } .s-a table.ord tr td:last-child { border-radius:0 3mm 3mm 0; }
+  .s-a .cover .sermon, .s-a.cover .sermon { background:#fff; }
+  /* B 단정: 명조, 가는 선 */
+  .s-b { font-family:'Nanum Myeongjo',serif; }
+  .s-b h3 { font-family:'Nanum Myeongjo',serif; font-weight:800; letter-spacing:.15em; border-bottom:.4mm solid var(--d); padding-bottom:2mm; display:block; text-align:center; }
+  .s-b.cover { border:1.2mm double var(--d); margin:0; }
+  .s-b.cover .wname { font-family:'Nanum Myeongjo',serif; font-weight:800; }
+  .s-b.cover .sermon { background:none; border-top:.3mm solid var(--d); border-bottom:.3mm solid var(--d); border-radius:0; }
+  .s-b table.ord td { border-bottom:.2mm dotted #bbb; }
+  .s-b .inner { flex:1; display:flex; flex-direction:column; }
+  /* C 스케치북: 손글씨, 점선 테두리 */
+  .s-c { font-family:'Gaegu',cursive; font-size:12pt; }
+  .s-c h3, .s-c .wname { font-family:'Jua',sans-serif !important; font-weight:400 !important; }
+  .s-c h3 { background:var(--c); display:inline-block; padding:1mm 5mm; border-radius:2mm; transform:rotate(-1.5deg); }
+  .s-c .inner { flex:1; display:flex; flex-direction:column; border:.6mm dashed var(--d); border-radius:6mm; padding:5mm; }
+  .s-c.cover { background:radial-gradient(circle at 15% 12%, var(--c) 0 14mm, transparent 14.3mm), radial-gradient(circle at 88% 85%, var(--c2) 0 20mm, transparent 20.3mm), #fff; }
+  .s-c table.ord td { border-bottom:.4mm dashed color-mix(in srgb, var(--d) 35%, #fff); }
+
+  /* D 리본: 제목 리본, 점 구분 */
+  .s-d h3 { display:block; text-align:center; background:var(--d); color:#fff; margin:0 6mm 5mm; padding:2mm 0; position:relative; letter-spacing:.2em; }
+  .s-d h3:before, .s-d h3:after { content:''; position:absolute; top:0; border:4.4mm solid var(--d); border-color:var(--d) transparent; }
+  .s-d h3:before { left:-5mm; border-left-color:transparent; } .s-d h3:after { right:-5mm; border-right-color:transparent; }
+  .s-d .inner { flex:1; display:flex; flex-direction:column; }
+  .s-d table.ord td { border-bottom:1.2mm dotted var(--c); }
+  .s-d.cover .sermon { border:.5mm solid var(--d); background:#fff; }
+  /* E 공책: 줄 공책, 빨간 여백 선 */
+  .s-e { font-family:'Gaegu',cursive; font-size:12pt; background:repeating-linear-gradient(#fff 0 8.2mm, color-mix(in srgb, var(--d) 25%, #fff) 8.2mm 8.4mm); background-position:0 4mm; }
+  .s-e:before { content:''; position:absolute; left:10mm; top:0; bottom:0; border-left:.5mm solid #f2a5a5; }
+  .s-e h3 { font-family:'Jua',sans-serif; font-weight:400; padding-left:4mm; } .s-e .inner { flex:1; display:flex; flex-direction:column; padding-left:4mm; }
+  .s-e.cover:before { display:none; }
+  /* F 모서리: 네 모서리 꽃잎, 명조 */
+  .s-f { font-family:'Gowun Batang',serif; background:
+      radial-gradient(circle at 0 0, var(--c) 0 16mm, transparent 16.3mm), radial-gradient(circle at 100% 0, var(--c2) 0 11mm, transparent 11.3mm),
+      radial-gradient(circle at 0 100%, var(--c2) 0 11mm, transparent 11.3mm), radial-gradient(circle at 100% 100%, var(--c) 0 16mm, transparent 16.3mm), #fff; }
+  .s-f h3 { text-align:center; display:block; font-family:'Gowun Batang',serif; font-size:15pt; }
+  .s-f h3:after { content:'✦'; display:block; font-size:8pt; color:var(--d); opacity:.6; }
+  .s-f .inner { flex:1; display:flex; flex-direction:column; padding:0 4mm; }
+  .s-f table.ord td { border-bottom:.2mm solid color-mix(in srgb, var(--d) 20%, #fff); }
+  /* G 이름표: 왼쪽 칸을 색 알약으로 */
+  .s-g h3 { font-size:15pt; } .s-g h3:before { content:''; display:inline-block; width:3mm; height:3mm; border-radius:50%; background:var(--d); margin-right:2mm; vertical-align:middle; }
+  .s-g .inner { flex:1; display:flex; flex-direction:column; }
+  .s-g table.ord { border-collapse:separate; border-spacing:0 1.6mm; }
+  .s-g table.ord td.k span { display:inline-block; background:var(--c); color:var(--d); border-radius:99px; padding:.6mm 3.5mm; min-width:20mm; text-align:center; }
+  .s-g table.ord td { padding-top:.6mm; padding-bottom:.6mm; }
+  /* H 타임라인: 세로선과 점 */
+  .s-h h3 { font-size:15pt; border-left:2mm solid var(--d); padding-left:3mm; }
+  .s-h .inner { flex:1; display:flex; flex-direction:column; }
+  .s-h table.ord td.k { position:relative; padding-left:8mm; }
+  .s-h table.ord td.k:before { content:''; position:absolute; left:2mm; top:0; bottom:0; border-left:.6mm solid var(--c); }
+  .s-h table.ord td.k:after { content:''; position:absolute; left:.9mm; top:50%; width:2.8mm; height:2.8mm; margin-top:-1.4mm; border-radius:50%; background:#fff; border:.6mm solid var(--d); }
+  /* I 큰 숫자: 01 02 … */
+  .s-i h3 { font-size:22pt; font-family:'Gowun Batang',serif; font-weight:700; color:var(--d); margin-bottom:3mm; }
+  .s-i .inner { flex:1; display:flex; flex-direction:column; counter-reset:n; }
+  .s-i table.ord tr { counter-increment:n; } .s-i table.ord td.k:before { content:counter(n, decimal-leading-zero); font-family:'Gowun Batang',serif; color:var(--c); -webkit-text-stroke:.25mm var(--d); font-size:13pt; margin-right:2.5mm; }
+  .s-i table.ord td { border-bottom:.2mm solid #eee; }
+  /* J 세로 띠: 왼쪽 색 띠에 세로 제목 */
+  .s-j { padding-left:22mm; } .s-j:before { content:''; position:absolute; left:0; top:0; bottom:0; width:15mm; background:linear-gradient(180deg, var(--c), var(--c2)); }
+  .s-j h3 { position:absolute; left:0; top:13mm; width:15mm; writing-mode:vertical-rl; text-align:center; letter-spacing:.35em; font-size:13pt; color:var(--d); margin:0; }
+  .s-j .inner { flex:1; display:flex; flex-direction:column; }
+  .s-j table.ord td { border-bottom:.2mm dashed #ddd; }
+  .s-j.cover { padding-left:12mm; } .s-j.cover:before { width:6mm; }
+  .s-g td.k, .s-i td.k, .s-h td.k { width:30mm !important; }
+
+  /* ── 인쇄: A4 가로 두 장(앞: 4|1, 뒤: 2|3) ── */
+  #print { display:none; }
+  @media print {
+    @page { size:A4 landscape; margin:0; }
+    body { background:#fff; } .top, .wrap { display:none !important; }
+    #print { display:block; }
+    .sheet { width:297mm; height:210mm; display:flex; page-break-after:always; overflow:hidden; }
+    .sheet .pg { flex:none; }
+  }
+</style>
+</head>
+<body class="kids">
+<div class="top">
+  <h1>주보 만들기</h1>
+  <p class="lead">A4 한 장 앞뒤로 인쇄해 반으로 접는 4쪽 주보예요. 칸을 채우면 오른쪽이 바로 바뀌고, 이름·순서는 이 브라우저가 기억해요.</p>
+  <div class="mode"><button data-mode="kids" class="on">어린이 예배</button><button data-mode="adult">어른 예배</button></div>
+</div>
+<div class="wrap">
+  <div>
+    <div class="card">
+      <h2>디자인</h2>
+      <div class="chips" id="style"><button data-s="a" class="on">파스텔</button><button data-s="b">단정</button><button data-s="c">스케치북</button><button data-s="d">리본</button><button data-s="e">공책</button><button data-s="f">꽃잎 모서리</button><button data-s="g">이름표</button><button data-s="h">타임라인</button><button data-s="i">큰 숫자</button><button data-s="j">세로 띠</button></div>
+      <label>색</label><div class="sw" id="pal"></div>
+    </div>
+    <div class="card">
+      <h2>1쪽 표지</h2>
+      <div class="two">
+        <div><label for="church">교회 이름</label><input id="church" value="능력교회"></div>
+        <div><label for="date">주일 날짜</label><input id="date" type="date"></div>
+      </div>
+      <div class="kids-only" style="background:var(--accent-soft);border-radius:10px;padding:8px 10px;margin:8px 0 2px">
+        <label style="margin:0;display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="bought" style="width:auto"> 사 온 컬러 주보에 인쇄 (1쪽은 글자만)</label>
+        <label for="pos">1쪽 글자 위치</label><select id="pos"><option value="mid">가운데</option><option value="top">위</option><option value="bottom">아래</option></select>
+      </div>
+      <label for="wname">예배 이름</label><input id="wname">
+      <label for="ref">말씀 본문 <span class="hint">예) 왕하 5:1~14</span></label><input id="ref">
+      <div class="two">
+        <div><label for="stitle">말씀 제목</label><input id="stitle"></div>
+        <div><label for="preacher">말씀 전하는 분</label><input id="preacher"></div>
+      </div>
+      <label for="verse">이번 주 말씀(요절) <span class="hint"><a href="#" id="verseFill">본문 첫 절로 채우기</a></span></label><textarea id="verse" rows="3"></textarea>
+    </div>
+    <div class="card">
+      <h2>2쪽 예배 순서 <span class="hint">{본문} {제목} {설교자} {찬양1} {찬양2}는 위 칸으로 바뀌어요</span></h2>
+      <div class="two"><div><label for="hymn1">첫 찬양</label><input id="hymn1"></div><div><label for="hymn2">마지막 찬양</label><input id="hymn2"></div></div>
+      <table class="ed" style="margin-top:8px"><tbody id="rows"></tbody></table>
+      <div class="acts"><button class="btn" id="addRow">＋ 순서 더하기</button><button class="btn" id="resetRows">처음 순서로</button></div>
+    </div>
+    <div class="card kids-only">
+      <h2>3쪽 말씀 정리</h2>
+      <label for="fill">빈칸 문장 <span class="hint">[ ]로 감싼 말이 빈칸이 돼요. 예) 나아만은 요단강에 [일곱] 번 몸을 담갔어요.</span></label>
+      <textarea id="fill" rows="5"></textarea>
+    </div>
+    <div class="card adult-only">
+      <h2>3쪽 교회 소식</h2>
+      <label for="news">한 줄에 소식 하나</label><textarea id="news" rows="6"></textarea>
+    </div>
+    <div class="card adult-only">
+      <h2>4쪽 기도와 섬김</h2>
+      <label for="pray">기도 제목 (한 줄에 하나)</label><textarea id="pray" rows="4"></textarea>
+      <label for="serve">섬기는 분들 <span class="hint">"역할: 이름"을 한 줄에 하나</span></label><textarea id="serve" rows="4"></textarea>
+    </div>
+    <div class="card kids-only">
+      <h2>4쪽 활동 그림</h2>
+      <p class="hint" style="margin:0 0 6px">아래 글을 복사해 챗GPT에 붙여 넣으면 이번 주 말씀에 맞는 활동지를 그려 줘요. 받은 그림을 [그림 넣기]로 넣으세요.</p>
+      <div class="chips" id="kind"><button data-k="color" class="on">색칠하기</button><button data-k="maze">미로 찾기</button><button data-k="diff">다른 그림 찾기</button><button data-k="hidden">숨은 그림 찾기</button></div>
+      <textarea class="prompt" id="prompt" readonly style="margin-top:8px"></textarea>
+      <div class="acts">
+        <button class="btn" id="copyPrompt">글 복사</button>
+        <a class="btn" href="https://chatgpt.com/" target="_blank" rel="noopener">챗GPT 열기 ↗</a>
+        <label class="btn" style="margin:0;color:var(--ink)">그림 넣기<input id="img" type="file" accept="image/*" hidden></label>
+        <button class="btn" id="imgClear">그림 빼기</button>
+      </div>
+      <span class="hint" id="copied"></span>
+    </div>
+    <div class="acts"><button class="btn main" id="print-btn">인쇄하기 (A4 앞뒤)</button><span class="hint">인쇄 창에서 '양면 · 짧은 쪽으로 넘기기'를 고르세요</span></div>
+  </div>
+  <div class="pv">
+    <div class="cap"><b>미리 보기</b><span class="hint">1 표지 · 2 예배 순서 · 3 <span id="p3name">말씀 정리</span> · 4 <span id="p4name">활동</span></span></div>
+    <div class="pages" id="pages"></div>
+  </div>
+</div>
+<div id="print"></div>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var KEY = 'church-jubo-v2';
+var PAL = [['라벤더', '#E9E1F7', '#FBE3EA', '#6B5AA6'], ['민트', '#DDF2EA', '#E0ECFA', '#2F7D62'], ['복숭아', '#FDE8D8', '#FBE3EA', '#A8633A'], ['하늘', '#E0ECFA', '#E9E1F7', '#356DAA'], ['벚꽃', '#FCE5EE', '#FDE8D8', '#B0466D'], ['레몬', '#FBF2CC', '#DDF2EA', '#86690E']];
+var DEF = {
+  kids: { wname: '어린이 주일 예배', preacher: '김주연 선생님', rows: [['묵도', '예배의 부름', '다 같이'], ['신앙고백', '사도신경', '다 같이'], ['찬양', '{찬양1}', '다 같이'], ['기도', '', ''], ['말씀', '{본문}', '사회자'], ['설교', '{제목}', '{설교자}'], ['헌금', '', ''], ['헌금 기도', '', '신미숙 선생님'], ['광고', '', '사회자'], ['찬양', '{찬양2}', '다 같이'], ['축복 기도', '', '다 같이']],
+    fill: '나아만은 아람 나라의 [군대 장관]이었어요.\n엘리사는 요단강에 [일곱] 번 몸을 씻으라고 했어요.\n하나님 말씀에 [순종]하니 깨끗해졌어요.' },
+  adult: { wname: '주일 낮 예배', preacher: '담임목사', rows: [['묵도', '', '다 같이'], ['찬송', '{찬양1}', '다 같이'], ['신앙고백', '사도신경', '다 같이'], ['대표 기도', '', ''], ['성경 봉독', '{본문}', '인도자'], ['찬양', '', '찬양대'], ['설교', '{제목}', '{설교자}'], ['헌금', '', ''], ['교회 소식', '', '인도자'], ['찬송', '{찬양2}', '다 같이'], ['축도', '', '{설교자}']],
+    news: '오늘 예배 후 점심 식사가 있습니다.\n다음 주일은 성찬 주일입니다.\n새로 오신 분들을 환영합니다.', pray: '나라와 민족을 위하여\n아픈 성도들의 회복을 위하여\n다음 세대를 위하여', serve: '대표 기도: \n안내: \n헌금 위원: ' }
+};
+var FIELDS = ['church', 'date', 'wname', 'ref', 'stitle', 'preacher', 'verse', 'hymn1', 'hymn2', 'fill', 'news', 'pray', 'serve'];
+var all = { mode: 'kids', style: 'a', pal: 0, kind: 'color', church: '능력교회', bought: true, pos: 'mid', kids: {}, adult: {} }, img = '';
+function cur() { return all[all.mode]; }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function nextSunday() { var d = new Date(); d.setDate(d.getDate() + ((7 - d.getDay()) % 7)); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function ensure(m) { var o = all[m], D = DEF[m]; Object.keys(D).forEach(function (k) { if (o[k] == null) o[k] = Array.isArray(D[k]) ? D[k].map(function (r) { return r.slice(); }) : D[k]; }); }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) {} try { img ? sessionStorage.setItem(KEY + 'img', img) : sessionStorage.removeItem(KEY + 'img'); } catch (e) {} }
+function load() {
+  try { var o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o) all = Object.assign(all, o); } catch (e) {}
+  try { img = sessionStorage.getItem(KEY + 'img') || ''; } catch (e) {}
+  ensure('kids'); ensure('adult');
+  if (!all.date || all.date < nextSunday()) all.date = nextSunday();
+}
+function toForm() {
+  var o = cur();
+  FIELDS.forEach(function (f) { $(f).value = (f === 'church' || f === 'date') ? (all[f] || '') : (o[f] || ''); });
+  document.body.className = all.mode;
+  document.querySelectorAll('.mode button').forEach(function (b) { b.classList.toggle('on', b.dataset.mode === all.mode); });
+  document.querySelectorAll('#style button').forEach(function (b) { b.classList.toggle('on', b.dataset.s === all.style); });
+  document.querySelectorAll('#kind button').forEach(function (b) { b.classList.toggle('on', b.dataset.k === all.kind); });
+  $('pal').innerHTML = PAL.map(function (p, i) { return '<button title="' + p[0] + '" data-p="' + i + '" class="' + (i === all.pal ? 'on' : '') + '" style="background:linear-gradient(135deg,' + p[1] + ',' + p[2] + ')"></button>'; }).join('');
+  $('p3name').textContent = all.mode === 'kids' ? '말씀 정리' : '교회 소식';
+  $('p4name').textContent = all.mode === 'kids' ? '활동 그림' : '기도와 섬김';
+  $('bought').checked = !!all.bought; $('pos').value = all.pos || 'mid'; $('pos').disabled = !all.bought;
+  drawRows();
+}
+FIELDS.forEach(function (f) { $(f).addEventListener('input', function () { if (f === 'church' || f === 'date') all[f] = $(f).value; else cur()[f] = $(f).value; render(); save(); }); });
+document.querySelectorAll('.mode button').forEach(function (b) { b.onclick = function () { all.mode = b.dataset.mode; toForm(); render(); save(); }; });
+document.querySelectorAll('#style button').forEach(function (b) { b.onclick = function () { all.style = b.dataset.s; toForm(); render(); save(); }; });
+document.querySelectorAll('#kind button').forEach(function (b) { b.onclick = function () { all.kind = b.dataset.k; toForm(); render(); save(); }; });
+$('bought').onchange = function () { all.bought = this.checked; toForm(); render(); save(); };
+$('pos').onchange = function () { all.pos = this.value; render(); save(); };
+$('pal').onclick = function (e) { var b = e.target.closest('[data-p]'); if (!b) return; all.pal = +b.dataset.p; toForm(); render(); save(); };
+
+// 순서 편집
+function drawRows() {
+  $('rows').innerHTML = cur().rows.map(function (r, i) {
+    return '<tr>' + [0, 1, 2].map(function (c) { return '<td><input data-i="' + i + '" data-c="' + c + '" value="' + esc(r[c]) + '"' + (c === 1 ? ' placeholder="(비움)"' : '') + '></td>'; }).join('') + '<td><button class="x" data-del="' + i + '" title="빼기">×</button></td></tr>';
+  }).join('');
+}
+$('rows').addEventListener('input', function (e) { var t = e.target; if (t.dataset.i == null) return; cur().rows[+t.dataset.i][+t.dataset.c] = t.value; render(); save(); });
+$('rows').addEventListener('click', function (e) { var b = e.target.closest('[data-del]'); if (!b) return; cur().rows.splice(+b.dataset.del, 1); drawRows(); render(); save(); });
+$('addRow').onclick = function () { cur().rows.push(['', '', '']); drawRows(); render(); save(); };
+$('resetRows').onclick = function () { cur().rows = DEF[all.mode].rows.map(function (r) { return r.slice(); }); drawRows(); render(); save(); };
+
+// 요절: 본문 첫 절
+var bibleCache = {};
+$('verseFill').onclick = function (e) {
+  e.preventDefault();
+  var C = window.WorshipCore, m = /^(.*?\d+)\s*[:장]\s*(\d+)/.exec($('ref').value.trim()), ref = m && C && C.parseRef(m[1] + ':' + m[2]);
+  if (!ref) { $('verse').placeholder = '본문을 먼저 넣어 주세요 (예: 왕하 5:1~14)'; return; }
+  var k = ref.file.slice(0, 4);
+  if (!bibleCache[k]) bibleCache[k] = fetch('ppt/bible/' + k + '.txt').then(function (r) { return r.text(); });
+  bibleCache[k].then(function (t) {
+    var l = C.pickVerses(t, ref); if (!l.length) return;
+    cur().verse = l[0].text + ' (' + ref.abbr + ref.c1 + ':' + ref.v1 + ')'; $('verse').value = cur().verse; render(); save();
+  });
+};
+
+// 챗GPT 부탁 글
+var KIND = { color: '어린이가 색칠할 수 있는 흑백 선 그림(색칠 공부)', maze: '어린이용 미로 찾기. 출발과 도착에 말씀 속 인물과 물건을 그리고 길은 하나만 이어지게', diff: '같은 장면 두 개를 위아래로 놓고 다른 곳 5군데를 찾는 다른 그림 찾기', hidden: '말씀 장면 속에 작은 물건 6개를 숨긴 숨은 그림 찾기, 찾을 물건은 아래에 작은 그림으로' };
+function prompt() {
+  var o = cur(), t = (o.stitle || '').trim();
+  return ['초등부 어린이 주보 뒷면(A5 세로)에 넣을 활동지 그림을 그려 줘.', '이번 주 말씀: ' + (o.ref || '(본문)') + (t ? ' — "' + t + '"' : ''), '종류: ' + KIND[all.kind],
+    '- A5 세로 비율(1:1.414), 흰 바탕에 굵고 깔끔한 검은 선만 써서 흑백 인쇄해도 잘 보이게.', '- 어린이 성경처럼 귀엽고 따뜻한 그림체, 인물은 성경 시대 옷차림.', '- 위쪽에 큰 글씨로 "' + (t || '이번 주 말씀') + '" 한 줄만 넣고 다른 글자는 넣지 마.', '- 무섭거나 폭력적인 장면은 빼 줘.'].join('\n');
+}
+$('copyPrompt').onclick = function () { var t = $('prompt').value, ok = function () { $('copied').textContent = '복사했어요. 챗GPT에 붙여 넣어 주세요.'; }; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(ok, function () { $('prompt').select(); document.execCommand('copy'); ok(); }); };
+$('img').onchange = function () { var f = this.files[0]; if (!f) return; var rd = new FileReader(); rd.onload = function () { img = rd.result; render(); save(); }; rd.readAsDataURL(f); this.value = ''; };
+$('imgClear').onclick = function () { img = ''; render(); save(); };
+
+// 네 쪽 그리기
+function pages() {
+  var o = cur(), s = 's-' + all.style, d = all.date.split('-'), dt = d.length === 3 ? d[0] + '년 ' + (+d[1]) + '월 ' + (+d[2]) + '일 주일' : '';
+  var sub = { '{본문}': o.ref || '', '{제목}': o.stitle || '', '{설교자}': o.preacher || '', '{찬양1}': o.hymn1 || '', '{찬양2}': o.hymn2 || '' };
+  var fill = function (x) { return String(x || '').replace(/\{[^}]+\}/g, function (k) { return sub[k] != null ? sub[k] : k; }); };
+  var lines = function (x) { return String(x || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean); };
+  var bought = all.mode === 'kids' && all.bought;
+  var p1 = '<div class="pg cover ' + (bought ? 'bought at-' + (all.pos || 'mid') + ' ' : '') + s + '"><div class="church">' + esc(all.church) + '</div><div class="wname">' + esc(o.wname) + '</div><div class="date">' + esc(dt) + '</div>' +
+    (all.mode === 'kids' && img && all.style !== 'b' ? '' : '') +
+    '<div class="sermon"><span class="mute">' + esc(o.ref) + '</span><b>' + esc(o.stitle || '말씀 제목') + '</b><span class="mute">' + esc(o.preacher) + '</span></div>' +
+    '<div class="verse">' + esc(o.verse) + '</div></div>';
+  var p2 = '<div class="pg ' + s + '"><h3>예배 순서</h3><div class="inner"><table class="ord">' + o.rows.map(function (r) {
+    return '<tr><td class="k">' + (all.style === 'g' ? '<span>' + esc(r[0]) + '</span>' : esc(r[0])) + '</td><td class="v">' + esc(fill(r[1])) + '</td><td class="w">' + esc(fill(r[2])) + '</td></tr>';
+  }).join('') + '</table></div></div>';
+  var p3, p4;
+  if (all.mode === 'kids') {
+    p3 = '<div class="pg ' + s + '"><h3>말씀 정리</h3><div class="inner"><div class="mute" style="margin-bottom:2mm">' + esc(o.ref) + ' · ' + esc(o.stitle) + '</div><div class="fill">' +
+      esc(o.fill).replace(/\[([^\]]*)\]/g, function (m, w) { return '<u>' + w + '</u>'; }) + '</div>' +
+      '<div style="margin-top:5mm;font-weight:700;color:var(--d)">이번 주 외울 말씀</div><div style="white-space:pre-line">' + esc(o.verse) + '</div>' +
+      '<div style="margin-top:5mm;font-weight:700;color:var(--d)">오늘 말씀을 듣고 느낀 점</div><div class="memo"></div></div></div>';
+    p4 = '<div class="pg ' + s + '"><div class="back-img">' + (img ? '<img src="' + img + '" alt="">' : '<div class="empty">활동 그림 자리<br><small>챗GPT 그림을 넣으면 여기에 나와요</small></div>') + '</div></div>';
+  } else {
+    p3 = '<div class="pg ' + s + '"><h3>교회 소식</h3><div class="inner"><ol class="news">' + lines(o.news).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ol><div class="memo"></div></div></div>';
+    p4 = '<div class="pg ' + s + '"><h3>기도와 섬김</h3><div class="inner"><div style="font-weight:700;color:var(--d)">함께 기도해요</div><ul class="news">' + lines(o.pray).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' +
+      '<div style="margin-top:4mm;font-weight:700;color:var(--d)">섬기는 분들</div><table class="serve">' + lines(o.serve).map(function (l) { var m = l.split(/[:：]/); return '<tr><td>' + esc(m[0]) + '</td><td>' + esc(m.slice(1).join(':').trim()) + '</td></tr>'; }).join('') + '</table>' +
+      '<div class="memo"></div><div class="mute" style="text-align:center;font-size:9pt;margin-top:3mm">' + esc(all.church) + '</div></div></div>';
+  }
+  return [p1, p2, p3, p4];
+}
+function colorize(html) { var p = PAL[all.pal]; return html.replace(/class="pg /g, 'style="--c:' + p[1] + ';--c2:' + p[2] + ';--d:' + p[3] + '" class="pg '); }
+function render() {
+  var P = pages().map(colorize);
+  var paper = all.mode === 'kids' && all.bought;
+  $('pages').innerHTML = P.map(function (h, i) { return '<div class="sc">' + (i === 0 && paper ? '<div class="paper"><span>사 온 컬러 표지 자리</span></div>' : '') + h + '<i class="no">' + (i + 1) + '쪽</i></div>'; }).join('');
+  fit();
+  $('print').innerHTML = '<div class="sheet">' + P[3] + P[0] + '</div><div class="sheet">' + P[1] + P[2] + '</div>';
+  $('prompt').value = prompt();
+}
+function fit() { document.querySelectorAll('.sc').forEach(function (b) { var pg = b.querySelector('.pg'); pg.style.transform = 'scale(' + (b.clientWidth / pg.offsetWidth) + ')'; }); }
+window.addEventListener('resize', fit);
+$('print-btn').onclick = function () { save(); window.print(); };
+
+load(); toForm(); render();
+</script>
+</body>
+</html>
