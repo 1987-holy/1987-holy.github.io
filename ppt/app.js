@@ -687,13 +687,16 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
     };
   }
   var zipCache = {};
-  function zipOf(p) {
-    if (!zipCache[p]) zipCache[p] = get(p, 'arrayBuffer').then(function (buf) { return JSZip.loadAsync(buf); }).then(function (z) {
+  function unzipMap(buf) {
+    return JSZip.loadAsync(buf).then(function (z) {
       var names = Object.keys(z.files).filter(function (n) { return !z.files[n].dir; });
       return Promise.all(names.map(function (n) { return z.files[n].async('uint8array'); })).then(function (arr) {
         var m = {}; names.forEach(function (n, i) { m[n] = arr[i]; }); return m;
       });
     });
+  }
+  function zipOf(p) {
+    if (!zipCache[p]) zipCache[p] = get(p, 'arrayBuffer').then(unzipMap);
     zipCache[p].catch(function () { delete zipCache[p]; });
     return zipCache[p].then(function (m) { var c = {}; Object.keys(m).forEach(function (n) { c[n] = m[n]; }); return adapter(c); });   // 매번 새 사본
   }
@@ -727,7 +730,9 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
     if (order && order.action === 'lessons') return Promise.resolve({ lessons: [], error: '' });
     if (order && order.action === 'lessonInfo') return Promise.resolve(null);
     var started = Date.now();
-    order.lessonId = ''; order.quizCount = 0;
+    var lessonBuf = order.lessonFile && window.WORSHIP_LESSON ? window.WORSHIP_LESSON.buf : null;
+    order.lessonId = lessonBuf ? 'file' : ''; order.quizCount = 0;
+    order.quiz = (order.quiz || []).filter(function (x) { return x && String(x.q || '').trim() && String(x.a || '').trim(); });
     (order.items || []).forEach(function (it) {
       if (it.type === '찬송' && it.no && !String(it.title || '').trim() && window.HYMN_TITLES) it.title = HYMN_TITLES[+it.no - 1] || '';
     });
@@ -736,7 +741,8 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
       hymn: function (no) { want.hymn[no] = 1; return have.hymn[no] || null; },
       reading: function (no) { want.reading[no] = 1; return have.reading[no] || null; },
       bible: function (file) { want.bible[file] = 1; return have.bible[file] || null; },
-      readingText: function (no) { return readings[no] || null; }
+      readingText: function (no) { return readings[no] || null; },
+      lesson: function () { return have.lesson || null; }
     };
     var themeName = '';
     return Promise.all([
@@ -749,6 +755,7 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
       Object.keys(want.reading).forEach(function (no) { jobs.push(zipOf('reading/' + no + '.pptx').then(function (z) { have.reading[no] = z; }, function () {})); });
       Object.keys(want.bible).forEach(function (f) { jobs.push(get('bible/' + f.slice(0, 4) + '.txt', 'text').then(function (t) { have.bible[f] = t; }, function () {})); });
       jobs.push(zipOf('themes/' + order.themeId + '.pptx').then(function (z) { have.theme = z; }));
+      if (lessonBuf) jobs.push(unzipMap(lessonBuf).then(function (m) { have.lesson = adapter(m); }, function () {}));
       return Promise.all(jobs);
     }).then(function () {
       var out = have.theme;
@@ -758,13 +765,103 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
       WorshipCore.applyFonts(out, kids ? { title: { face: 'Jua', bold: false } } : null);   // 김정철 명조·고딕, 찬송가 HY헤드라인M (어린이 제목은 주아체)
       var base = order.fileName || 'PPT';
       return out.toBase64().then(function (b64) {
-        return { name: base, slides: n, problems: r.problems, quiz: null, seconds: Math.round((Date.now() - started) / 1000), pptx: b64, pdf: '', pdfError: '' };
+        return { name: base, slides: n, problems: r.problems, quiz: order.quiz.length ? order.quiz : null, seconds: Math.round((Date.now() - started) / 1000), pptx: b64, pdf: '', pdfError: '' };
       });
     });
   }
 
+  // ---------- 파이디온 설교 PPT: 내 컴퓨터에서 고른 파일 ----------
+  // 슬라이드 순서대로 글자를 모으고, '읽을 말씀 ○○ 1:2-3'을 찾아 본문으로 쓴다
+  function slideTexts(z) {
+    var pres = z.text('ppt/presentation.xml'), rels = z.text('ppt/_rels/presentation.xml.rels'), re = /<p:sldId\b[^>]*r:id="([^"]+)"/g, m, out = [];
+    while ((m = re.exec(pres))) {
+      var t = (new RegExp('Id="' + m[1] + '"[^>]*Target="([^"]+)"').exec(rels) || new RegExp('Target="([^"]+)"[^>]*Id="' + m[1] + '"').exec(rels) || [])[1];
+      if (!t) continue;
+      var path = t.charAt(0) === '/' ? t.slice(1) : 'ppt/' + t;
+      var x = z.has(path) ? z.text(path) : '';
+      var paras = (x.match(/<a:p>[\s\S]*?<\/a:p>/g) || []).map(function (p) {
+        return (p.match(/<a:t>[^<]*<\/a:t>/g) || []).map(function (s) { return s.slice(5, -6); }).join('');
+      }).filter(function (s) { return s.trim(); });
+      out.push(paras.join('\n').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&'));
+    }
+    return out;
+  }
+  function lessonInfo(buf) {
+    return unzipMap(buf).then(function (m) {
+      var texts = slideTexts(adapter(m)), ref = '';
+      for (var i = 0; i < texts.length && !ref; i++) {
+        var r = /읽을\s*말씀\s*([가-힣]+\s*\d+\s*(?:장|편)?\s*:?\s*\d+(?:\s*[-~]\s*\d+)?\s*절?)/.exec(texts[i].replace(/\n/g, ' '));
+        if (r) { var pr = WorshipCore.parseRef(r[1].trim()); ref = pr ? WorshipCore.refLabel(pr) : r[1].trim(); }
+      }
+      return { ref: ref, slides: texts.length, text: texts.join('\n\n').slice(0, 30000) };
+    });
+  }
+
+  // ---------- 퀴즈 타임: 제미나이로 문제 만들기 (키는 이 브라우저에만 저장) ----------
+  var QUIZ_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-4-hydrogen'];
+  function makeQuiz(o) {
+    var key = String(o.key || '').trim(), count = Math.max(1, Math.min(15, parseInt(o.count, 10) || 5));
+    if (!key) return Promise.reject(new Error('제미나이 API 키를 먼저 넣어 주세요.'));
+    var items = o.items || [];
+    var sermon = items.filter(function (it) { return it.type === '설교'; })[0] || {};
+    var refText = sermon.ref || (items.filter(function (it) { return it.type === '성경봉독'; })[0] || {}).ref || '';
+    var pr = refText ? WorshipCore.parseRef(refText) : null;
+    var passageP = pr ? get('bible/' + pr.file.slice(0, 4) + '.txt', 'text').then(function (bt) {
+      return WorshipCore.refLabel(pr) + '\n' + WorshipCore.pickVerses(bt, pr).map(function (v) { return v.v + ' ' + v.text; }).join('\n');
+    }, function () { return ''; }) : Promise.resolve('');
+    var lessonP = window.WORSHIP_LESSON ? lessonInfo(window.WORSHIP_LESSON.buf).then(function (i) { return i.text; }, function () { return ''; }) : Promise.resolve('');
+    return Promise.all([passageP, lessonP]).then(function (got) {
+      var passage = got[0], lessonText = got[1], script = o.script || null;   // script: {mime, b64} 설교 대본 PDF
+      if (!passage && !lessonText && !script) throw new Error('퀴즈를 만들 성경 본문이나 설교 PPT가 없어요. 설교 본문을 적거나 설교 PPT를 골라 주세요.');
+      var parts = [];
+      if (script) parts.push({ inline_data: { mime_type: script.mime || 'application/pdf', data: script.b64 } });
+      parts.push({ text: [
+        '초등학교 5~6학년 어린이 예배 마지막 "퀴즈 타임"에 낼 문제를 ' + count + '개 만들어 줘.',
+        '설교 제목: ' + (sermon.title || ''),
+        passage ? '성경 본문 (개역개정):\n' + passage : '',
+        lessonText ? '이번 주 설교 PPT에 적힌 글:\n' + lessonText : '',
+        script ? '첨부한 파일은 이번 주 설교 대본이야.' : '',
+        '규칙:',
+        '- 모두 단답형. 정답은 한 단어나 짧은 말(1~6글자 정도, 길어도 한 구절).',
+        '- 설교 내용과 성경 본문 내용을 섞어서 내.',
+        '- 1번은 아주 쉬운 문제부터 시작해서 뒤로 갈수록 어렵게. 마지막 두세 문제는 본문을 잘 들어야 맞힐 수 있는 문제.',
+        '- 어린이가 읽기 쉬운 말로, 한 문제는 한두 문장. "~은 무엇일까요?", "~은 누구일까요?"처럼 끝내.',
+        '- 설교나 성경에 없는 내용은 묻지 마. 정답이 여러 개로 갈리는 문제는 피해.',
+        '- 숫자, 사람 이름, 장소, 핵심 단어를 골고루.',
+        'JSON으로만 답해: {"quiz":[{"q":"문제","a":"정답"}]}'
+      ].filter(Boolean).join('\n') });
+      var body = JSON.stringify({ contents: [{ role: 'user', parts: parts }], generationConfig: { temperature: 0.7, maxOutputTokens: 12000, responseMimeType: 'application/json' } });
+      var lastErr = '';
+      function attempt(i, t) {
+        if (i >= QUIZ_MODELS.length) return Promise.reject(new Error('퀴즈를 만들지 못했어요: ' + lastErr));
+        return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + QUIZ_MODELS[i] + ':generateContent', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: body
+        }).then(function (res) {
+          return res.text().then(function (raw) {
+            if (res.ok) {
+              var cand = ((JSON.parse(raw).candidates) || [])[0];
+              var text = cand && cand.content ? (cand.content.parts || []).filter(function (p) { return p.text && !p.thought; }).map(function (p) { return p.text; }).join('') : '';
+              try {
+                var a = text.indexOf('{'), b = text.lastIndexOf('}'), q = JSON.parse(text.slice(a, b + 1)).quiz || [];
+                q = q.filter(function (x) { return x && x.q && x.a; }).slice(0, count).map(function (x) { return { q: String(x.q).trim(), a: String(x.a).trim() }; });
+                if (q.length) return q;
+              } catch (e) {}
+              lastErr = '답을 읽지 못했어요'; return attempt(i + 1, 0);
+            }
+            var msg = ''; try { msg = JSON.parse(raw).error.message; } catch (e) { msg = raw.slice(0, 150); }
+            lastErr = res.status + ' ' + msg;
+            if (res.status === 400 && /API key/i.test(msg) || res.status === 403) throw new Error('제미나이 API 키가 맞지 않아요.');
+            if ((res.status === 429 || res.status >= 500) && t < 1) return new Promise(function (ok) { setTimeout(ok, 3000); }).then(function () { return attempt(i, t + 1); });
+            return attempt(i + 1, 0);
+          });
+        }, function (e) { lastErr = String(e && e.message || e); return attempt(i + 1, 0); });
+      }
+      return attempt(0, 0);
+    });
+  }
+
   // 원래 화면 코드가 부르던 google.script.run 모양을 그대로 흉내 낸다
-  var API = { getSetup: getSetup, hymnTitle: hymnTitle, buildDeck: buildDeck };
+  var API = { getSetup: getSetup, hymnTitle: hymnTitle, buildDeck: buildDeck, lessonInfo: lessonInfo, makeQuiz: makeQuiz };
   function runner(ok, fail) {
     var r = { withSuccessHandler: function (f) { return runner(f, fail); }, withFailureHandler: function (f) { return runner(ok, f); } };
     Object.keys(API).forEach(function (k) {

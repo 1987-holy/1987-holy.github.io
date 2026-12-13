@@ -131,15 +131,22 @@ button.find:disabled{opacity:.5}
 
   <section class="panel kids-only" hidden>
     <h2>파이디온 설교 PPT</h2>
-    <p class="hint">교재와 과를 고르면 설교 제목과 본문(성경 봉독·설교)이 자동으로 채워지고, 그 과의 설교 PPT가 설교 제목 장 바로 뒤에 그대로 들어가요.</p>
-    <div class="grid2">
-      <label class="f">교재<select id="series"><option value="">불러오는 중…</option></select></label>
-      <label class="f">과<select id="lesson"><option value="">넣지 않음</option></select></label>
-    </div>
+    <p class="hint">내 컴퓨터에 있는 그 주 설교 PPT 파일을 고르면, 설교 제목 장 바로 뒤에 원래 모습 그대로 들어가요. 파일은 이 브라우저 안에서만 쓰이고 어디에도 올라가지 않아요.</p>
+    <div class="row"><input type="file" id="lessonFile" accept=".pptx"><button type="button" id="lessonClear">빼기</button></div>
     <p class="hint small" id="lessonHint"></p>
-    <label class="f" style="margin-top:10px">퀴즈 타임 (맨 뒤에 단답형 문제, 정답은 문제 다 끝난 뒤에)<select id="quizCount">
-      <option value="0">넣지 않음</option><option value="3">3문제</option><option value="5">5문제</option><option value="7">7문제</option><option value="10">10문제</option></select></label>
-    <p class="hint small">설교 대본과 성경 본문으로 쉬운 문제부터 어려운 문제까지 자동으로 만들어요 (초등 5~6학년). 1분쯤 더 걸려요.</p>
+
+    <h2 style="margin-top:18px">퀴즈 타임</h2>
+    <p class="hint">맨 뒤에 문제들이 먼저 나오고, '정답 확인' 장 뒤에 정답이 한꺼번에 나와요. 한 줄에 한 문제씩 <b>문제 / 정답</b>으로 적어 주세요. 비워 두면 퀴즈 타임은 빠져요.</p>
+    <textarea id="quizText" rows="6" style="width:100%;box-sizing:border-box" placeholder="예수님이 태어나신 마을은 어디일까요? / 베들레헴"></textarea>
+    <details style="margin-top:8px"><summary>제미나이로 문제 자동으로 만들기</summary>
+      <p class="hint small">설교 본문과 고른 설교 PPT로 쉬운 문제부터 어려운 문제까지 만들어 위 칸에 채워 줘요 (초등 5~6학년). 만든 뒤 고쳐 써도 돼요.</p>
+      <label class="f">제미나이 API 키 (이 컴퓨터 브라우저에만 저장돼요)<input type="password" id="geminiKey" autocomplete="off" placeholder="AIza…"></label>
+      <p class="hint small">키는 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>에서 무료로 받을 수 있어요.</p>
+      <label class="f">설교 대본 PDF (있으면 더 잘 만들어요)<input type="file" id="scriptFile" accept=".pdf"></label>
+      <div class="row"><label class="f">문제 수<select id="quizCount"><option value="3">3문제</option><option value="5" selected>5문제</option><option value="7">7문제</option><option value="10">10문제</option></select></label>
+      <button type="button" id="quizMake">문제 만들기</button></div>
+      <p class="hint small" id="quizHint"></p>
+    </details>
   </section>
 
   <section class="panel">
@@ -462,49 +469,65 @@ function showThemes(list) {
   pickSeason();
 }
 
-// 어린이 예배: 파이디온 과 목록 (고른 과는 이 컴퓨터에 기억)
-var LESSON_KEY = 'worshipLesson.v2', lessonGroups = [], lessonTitles = {};
+// 어린이 예배: 파이디온 설교 PPT (내 컴퓨터에서 고른 파일) · 퀴즈 타임
+var LESSON_KEY = 'worshipLesson.v3', lessonTitle = '';
 function lessonPrefs() { try { return JSON.parse(localStorage.getItem(LESSON_KEY) || '{}') || {}; } catch (e) { return {}; } }
-var lessonErr = '';
-function showLessons(groups, err) {
-  lessonErr = err || '';
-  lessonGroups = groups || [];
-  var ss = $('series'); ss.innerHTML = '';
-  lessonGroups.forEach(function (g) { var o = document.createElement('option'); o.value = g.name; o.textContent = g.name + (g.lessons.length ? '' : ' (PPT 없음)'); ss.appendChild(o); g.lessons.forEach(function (l) { lessonTitles[l.id] = l.title; }); });
-  var pf = lessonPrefs(), firstFull = lessonGroups.filter(function (g) { return g.lessons.length; })[0];
-  var known = lessonGroups.some(function (g) { return g.name === pf.series; });
-  ss.value = known ? pf.series : (firstFull ? firstFull.name : (lessonGroups[0] ? lessonGroups[0].name : ''));
-  fillLessonList(pf.lesson || '');
-  if (!lessonGroups.length) $('lessonHint').textContent = '교재 목록을 불러오지 못했어요' + (lessonErr ? ' (' + lessonErr + ')' : '') + '. 새로고침해 보세요.';
-}
-function fillLessonList(pick) {
-  var g = lessonGroups.filter(function (x) { return x.name === $('series').value; })[0], sel = $('lesson');
-  sel.innerHTML = '<option value="">넣지 않음</option>';
-  (g ? g.lessons : []).forEach(function (l) { var o = document.createElement('option'); o.value = l.id; o.textContent = (l.no < 999 ? l.no + '과 ' : '') + l.title; sel.appendChild(o); });
-  sel.value = pick || ''; if (!sel.value) sel.value = '';
-  $('lessonHint').textContent = g && !g.lessons.length ? '아직 이 교재의 설교 PPT가 없어요. 구글 드라이브 \'' + g.folder + '\' 폴더에 \'1과 제목.pptx\'처럼 넣으면 목록에 생겨요.' : '';
-}
-function saveLessonPrefs() { try { localStorage.setItem(LESSON_KEY, JSON.stringify({ series: $('series').value, lesson: $('lesson').value, quiz: $('quizCount').value })); } catch (e) {} }
-$('quizCount').value = lessonPrefs().quiz || '0';
+function saveLessonPrefs() { try { localStorage.setItem(LESSON_KEY, JSON.stringify({ quiz: $('quizText').value, count: $('quizCount').value })); } catch (e) {} }
+(function () { var pf = lessonPrefs(); if (pf.quiz) $('quizText').value = pf.quiz; if (pf.count) $('quizCount').value = pf.count; try { $('geminiKey').value = localStorage.getItem('worshipGeminiKey') || ''; } catch (e) {} })();
+$('quizText').addEventListener('input', saveLessonPrefs);
 $('quizCount').addEventListener('change', saveLessonPrefs);
-$('series').addEventListener('change', function () { fillLessonList(''); saveLessonPrefs(); });
-// 과를 고르면 설교 제목·본문을 채운다 (직접 고쳐 쓴 칸은 덮어쓰지 않는다: 비어 있거나 지난번 자동값일 때만)
+$('geminiKey').addEventListener('change', function () { try { localStorage.setItem('worshipGeminiKey', $('geminiKey').value.trim()); } catch (e) {} });
+// 설교 PPT를 고르면 설교 제목·본문을 채운다 (직접 고쳐 쓴 칸은 덮어쓰지 않는다: 비어 있거나 지난번 자동값일 때만)
 var autoFilled = { title: '', ref: '' };
-$('lesson').addEventListener('change', function () {
-  saveLessonPrefs();
-  var id = $('lesson').value; if (!id) return;
-  var hint = $('lessonHint'); hint.textContent = '과 정보를 불러오는 중…';
-  google.script.run.withSuccessHandler(function (info) {
-    if (!info || $('lesson').value !== id) return;
-    var title = info.title || lessonTitles[id] || '', ref = info.ref || '';
-    items.forEach(function (it) {
-      if (it.type === '설교' && title && (!String(it.title || '').trim() || it.title === autoFilled.title)) it.title = title;
-      if (ref && (it.type === '설교' || it.type === '성경봉독') && (!String(it.ref || '').trim() || it.ref === autoFilled.ref)) it.ref = ref;
-    });
-    autoFilled = { title: title, ref: ref };
-    render(); saveLocal();
-    hint.textContent = '채웠어요: ' + title + (ref ? ' · ' + ref : ' (본문은 PPT에서 찾지 못했어요. 직접 적어 주세요)');
-  }).withFailureHandler(function (e) { hint.textContent = '과 정보를 불러오지 못했어요: ' + (e && e.message || e); }).buildDeck({ action: 'lessonInfo', id: id });
+$('lessonFile').addEventListener('change', function () {
+  var f = this.files[0], hint = $('lessonHint');
+  window.WORSHIP_LESSON = null; lessonTitle = '';
+  if (!f) { hint.textContent = ''; return; }
+  hint.textContent = '설교 PPT를 읽는 중…';
+  f.arrayBuffer().then(function (buf) {
+    window.WORSHIP_LESSON = { name: f.name, buf: buf };
+    // '3과 예수님의 탄생.pptx' → '예수님의 탄생'
+    lessonTitle = f.name.replace(/\.pptx$/i, '').replace(/^\s*\d+\s*과[\s._-]*/, '').trim();
+    google.script.run.withSuccessHandler(function (info) {
+      if (!window.WORSHIP_LESSON || window.WORSHIP_LESSON.buf !== buf) return;
+      var title = lessonTitle, ref = info.ref || '';
+      items.forEach(function (it) {
+        if (it.type === '설교' && title && (!String(it.title || '').trim() || it.title === autoFilled.title)) it.title = title;
+        if (ref && (it.type === '설교' || it.type === '성경봉독') && (!String(it.ref || '').trim() || it.ref === autoFilled.ref)) it.ref = ref;
+      });
+      autoFilled = { title: title, ref: ref };
+      render(); saveLocal();
+      hint.textContent = '넣을게요: ' + f.name + ' (' + info.slides + '장)' + (ref ? ' · 본문 ' + ref : ' · 본문은 PPT에서 찾지 못했어요. 직접 적어 주세요');
+    }).withFailureHandler(function (e) { window.WORSHIP_LESSON = null; hint.textContent = 'PPT 파일을 읽지 못했어요: ' + (e && e.message || e); }).lessonInfo(buf);
+  });
+});
+$('lessonClear').addEventListener('click', function () { $('lessonFile').value = ''; window.WORSHIP_LESSON = null; lessonTitle = ''; $('lessonHint').textContent = ''; });
+function readQuiz() {
+  return $('quizText').value.split('\n').map(function (l) {
+    var k = l.lastIndexOf('/'); if (k < 0) return null;
+    var q = l.slice(0, k).replace(/^\s*\d+\s*[.)]\s*/, '').trim(), a = l.slice(k + 1).trim();
+    return q && a ? { q: q, a: a } : null;
+  }).filter(Boolean);
+}
+$('quizMake').addEventListener('click', function () {
+  var key = $('geminiKey').value.trim(), hint = $('quizHint'), btn = this;
+  if (!key) { hint.textContent = '제미나이 API 키를 먼저 넣어 주세요.'; return; }
+  try { localStorage.setItem('worshipGeminiKey', key); } catch (e) {}
+  if ($('quizText').value.trim() && !confirm('적어 둔 문제를 새 문제로 바꿀까요?')) return;
+  btn.disabled = true; hint.textContent = '문제를 만들고 있어요. 1분쯤 걸려요…';
+  var sf = $('scriptFile').files[0];
+  var scriptP = sf ? sf.arrayBuffer().then(function (b) {
+    var u = new Uint8Array(b), s = ''; for (var i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768));
+    return { mime: 'application/pdf', b64: btoa(s) };
+  }) : Promise.resolve(null);
+  scriptP.then(function (script) {
+    google.script.run.withSuccessHandler(function (q) {
+      btn.disabled = false;
+      $('quizText').value = q.map(function (x) { return x.q + ' / ' + x.a; }).join('\n'); saveLessonPrefs();
+      hint.textContent = q.length + '문제를 만들었어요. 위 칸에서 고쳐 써도 돼요.';
+    }).withFailureHandler(function (e) { btn.disabled = false; hint.textContent = (e && e.message || e); })
+      .makeQuiz({ key: key, count: $('quizCount').value, items: sendItems(), script: script });
+  });
 });
 
 // 맨 위 탭: 어른 예배 / 어린이 예배. 순서·글꼴은 탭마다 따로 기억한다
@@ -537,7 +560,7 @@ function message(kind, html) { $('result').innerHTML = '<div class="msg ' + kind
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
 function sendItems() {   // 어린이 예배에서 설교 제목을 비워 두면 고른 과 제목으로
-  var lt = mode === 'kids' ? lessonTitles[$('lesson').value] : '';
+  var lt = mode === 'kids' && window.WORSHIP_LESSON ? lessonTitle : '';
   return items.map(function (it) { return it.type === '설교' && lt && !String(it.title || '').trim() ? Object.assign({}, it, { title: lt }) : it; });
 }
 $('make').onclick = function () {
@@ -547,7 +570,7 @@ $('make').onclick = function () {
   var p = d.split('-');
   var order = { themeId: themeId, coverRef: $('coverRef').value.trim(), dateLabel: (+p[0]) + '년 ' + (+p[1]) + '월 ' + (+p[2]) + '일',
     fileName: p[0] + '.' + p[1] + '.' + p[2] + '.' + (mode === 'kids' ? ' 어린이' : ''), items: sendItems(),
-    lessonId: mode === 'kids' ? $('lesson').value : '', quizCount: mode === 'kids' ? +$('quizCount').value : 0, pdfFonts: getFonts(), church: $('church').value.trim(), bible: $('bible').value };
+    lessonFile: mode === 'kids' && !!window.WORSHIP_LESSON, quiz: mode === 'kids' ? readQuiz() : [], pdfFonts: getFonts(), church: $('church').value.trim(), bible: $('bible').value };
   var btn = $('make'); btn.disabled = true; btn.textContent = '만드는 중…';
   message('ok', 'PPT를 만들고 있어요. 이 창을 닫지 말아 주세요.');
   google.script.run.withSuccessHandler(function (r) {
@@ -584,9 +607,6 @@ if (local) {
   if (local.coverRef) $('coverRef').value = local.coverRef;
   hintLoaded('이 컴퓨터에 저장된 순서를 불러왔어요. 고치면 바로 저장돼요.');
 }
-// 교재 목록은 테마(오래 걸림)를 기다리지 않고 먼저 받는다
-google.script.run.withSuccessHandler(function (r) { showLessons(r && r.lessons, r && r.error); })
-  .withFailureHandler(function (e) { showLessons([], e && e.message || String(e)); }).buildDeck({ action: 'lessons' });
 google.script.run.withSuccessHandler(function (s) {
   showThemes(s.themes);
   showBibles(s.bibles);
