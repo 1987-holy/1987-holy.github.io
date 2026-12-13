@@ -206,6 +206,9 @@ var $ = function (id) { return document.getElementById(id); };
 // 순서는 쓰는 컴퓨터(브라우저)마다 따로 저장한다. 고칠 때마다 바로 저장돼서, 교회마다 다른 순서·설교자를 그대로 이어 쓴다
 var MODE_KEY = 'worshipMode.v1', mode = 'adult';
 try { mode = localStorage.getItem(MODE_KEY) === 'kids' ? 'kids' : 'adult'; } catch (e) {}
+// 주소에 ?mode=adult / ?mode=kids가 있으면 그 예배만 (어른·어린이 버튼 숨김)
+var FIXED_MODE = (/[?&]mode=(adult|kids)/.exec(location.search) || [])[1] || '';
+if (FIXED_MODE) mode = FIXED_MODE;
 var SAVE_KEY = mode === 'kids' ? 'worshipOrder.kids.v1' : 'worshipOrder.v1';
 document.body.classList.toggle('kids', mode === 'kids');
 function saveLocal() {
@@ -548,7 +551,7 @@ function showMode() {
 function setMode(m) {
   if (m === mode) return;
   saveLocal();
-  mode = m; try { localStorage.setItem(MODE_KEY, m); } catch (e) {}
+  mode = m; if (!FIXED_MODE) try { localStorage.setItem(MODE_KEY, m); } catch (e) {}
   SAVE_KEY = m === 'kids' ? 'worshipOrder.kids.v1' : 'worshipOrder.v1';
   showMode();
   var v = loadLocal(); items = v ? v.items : JSON.parse(JSON.stringify(DEFAULT)); $('coverRef').value = v && v.coverRef || '';
@@ -556,6 +559,7 @@ function setMode(m) {
   render();
 }
 (function () { var b = document.querySelectorAll('#modeTabs button'); for (var i = 0; i < b.length; i++) b[i].onclick = function () { setMode(this.dataset.m); }; })();
+if (FIXED_MODE) $('modeTabs').style.display = 'none';
 showMode();
 
 function message(kind, html) { $('result').innerHTML = '<div class="msg ' + kind + '">' + html + '</div>'; }
