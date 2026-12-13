@@ -38,7 +38,7 @@
   <h1>어린이 찬양</h1>
   <p class="lead">어린이 예배에서 부르는 찬양이에요. 제목을 누르면 유튜브 영상이 열려요. 설교 주제나 키워드로도 찾을 수 있어요.</p>
   <div class="card">
-    <div class="views" id="views"><button data-v="all" class="on">전체</button><button data-v="topic">설교 주제별</button><button data-v="verse">요절송</button><button data-v="book">찬양집 순서</button><button data-v="sung">2020년 부른 기록</button></div>
+    <div class="views" id="views"><button data-v="all" class="on">전체</button><button data-v="topic">설교 주제별</button><button data-v="verse">요절송</button><button data-v="book">찬양집 순서</button></div>
     <input id="q" type="search" placeholder="제목, 설교 주제, 키워드로 찾기 (예: 믿음, 아브라함)" autocomplete="off">
     <p class="info" id="info"></p>
   </div>
@@ -86,7 +86,7 @@
     var q = $('q').value.trim(), h = function () { return hit(q).apply(null, arguments); }, out = '', n = 0;
     if (view === 'all') {
       all.forEach(function (g) { if (!h(g.t, g.s.join(' '), g.k.join(' '))) return; n++;
-        out += '<div class="song"><div class="no">' + (g.p ? g.p + '쪽' : '') + '</div><div><div class="t">' + yt(g.t, g.y, q) + '</div>' + (g.s.length ? '<div class="sub">설교 주제: ' + hl(g.s.join(' · '), q) + '</div>' : '') + sungLine(g) + tags(g.k.join(',')) + '</div></div>'; });
+        out += '<div class="song"><div class="no">' + (g.p ? g.p + '쪽' : '') + '</div><div><div class="t">' + yt(g.t, g.y, q) + '</div>' + (g.s.length ? '<div class="sub">설교 주제: ' + hl(g.s.join(' · '), q) + '</div>' : '') + tags(g.k.join(',')) + '</div></div>'; });
     } else if (view === 'topic') {
       var last = '';
       DATA.topic.forEach(function (g) { if (!h(g.t, g.s, g.k, g.g)) return; n++;
