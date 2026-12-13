@@ -1,0 +1,779 @@
+// 주일예배 PPT 만들기 — 브라우저에서 PPT를 조립하는 코드 (구글 서버 없이 이 사이트 안에서 만든다)
+// 예배 PPT 조립 핵심 코드. 구글 앱스 스크립트(core.gs)와 브라우저 시험 페이지에서 같은 코드를 쓴다.
+// 압축 파일은 어댑터로 다룬다: { names(), has(n), text(n), data(n), putText(n, s), putData(n, d), del(n) }
+var WorshipCore = (function () {
+  'use strict';
+
+  var NS_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  var T = { slide: NS_REL + '/slide', layout: NS_REL + '/slideLayout', notes: NS_REL + '/notesSlide', image: NS_REL + '/image',
+    master: NS_REL + '/slideMaster', theme: NS_REL + '/theme', font: NS_REL + '/font' };
+  var CT_SLIDE = 'application/vnd.openxmlformats-officedocument.presentationml.slide+xml';
+  var MEDIA_CT = { png: 'image/png', jpeg: 'image/jpeg', jpg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp',
+    emf: 'image/x-emf', wmf: 'image/x-wmf', tif: 'image/tiff', tiff: 'image/tiff', svg: 'image/svg+xml', wdp: 'image/vnd.ms-photo',
+    mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', wmv: 'video/x-ms-wmv', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', fntdata: 'application/x-fontdata' };
+
+  // 메모에 "역할: …"이 없는 테마는 슬라이드 순서로 역할을 정한다
+  var ROLE_ORDER = ['표지', '강조', '순서', '말씀', '설교', '신앙고백', '빈배경'];
+  var ROLE_FALLBACK = { 순서단독: '순서', 말씀제목: '순서', 강조: '순서', 교독제목: '순서', 찬송제목: '순서', 축도: '강조', 교독인도: '말씀', 교독회중: '교독인도' };
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function unesc(s) { return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&'); }
+  function dir(p) { return p.slice(0, p.lastIndexOf('/') + 1); }
+  function resolve(base, target) {
+    if (target.charAt(0) === '/') return target.slice(1);
+    var parts = (dir(base) + target).split('/'), out = [];
+    parts.forEach(function (p) { if (p === '..') out.pop(); else if (p !== '.') out.push(p); });
+    return out.join('/');
+  }
+  function relPath(fromDir, to) {
+    var a = fromDir.split('/').filter(Boolean), b = to.split('/'), i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    return new Array(a.length - i + 1).join('../') + b.slice(i).join('/');
+  }
+  function relsPathOf(p) { return dir(p) + '_rels/' + p.slice(p.lastIndexOf('/') + 1) + '.rels'; }
+  function parseRels(xml) {
+    var rels = [], re = /<Relationship\b([^>]*)\/?>/g, m;
+    while ((m = re.exec(xml))) {
+      var a = m[1];
+      var g = function (k) { var r = new RegExp('\\b' + k + '="([^"]*)"').exec(a); return r ? unesc(r[1]) : null; };
+      rels.push({ id: g('Id'), type: g('Type'), target: g('Target'), mode: g('TargetMode') });
+    }
+    return rels;
+  }
+  function relsXml(rels) {
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      rels.map(function (r) { return '<Relationship Id="' + r.id + '" Type="' + r.type + '" Target="' + esc(r.target) + '"' + (r.mode ? ' TargetMode="' + r.mode + '"' : '') + '/>'; }).join('') +
+      '</Relationships>';
+  }
+  function readRels(z, path) { var p = relsPathOf(path); return z.has(p) ? parseRels(z.text(p)) : []; }
+  function readPres(z) {
+    var pres = z.text('ppt/presentation.xml');
+    var prels = parseRels(z.text('ppt/_rels/presentation.xml.rels'));
+    var sz = /<p:sldSz\b[^>]*\bcx="(\d+)"[^>]*\bcy="(\d+)"/.exec(pres);
+    var slides = [], re = /<p:sldId\b[^>]*r:id="([^"]+)"/g, m;
+    while ((m = re.exec(pres))) {
+      var id = m[1];
+      var rel = prels.filter(function (r) { return r.id === id; })[0];
+      slides.push(resolve('ppt/presentation.xml', rel.target));
+    }
+    return { pres: pres, prels: prels, cx: +sz[1], cy: +sz[2], slides: slides };
+  }
+  function notesText(z, path) {
+    var nrel = readRels(z, path).filter(function (r) { return r.type === T.notes; })[0];
+    if (!nrel) return '';
+    var np = resolve(path, nrel.target); if (!z.has(np)) return '';
+    var out = [], re = /<a:t>([\s\S]*?)<\/a:t>/g, m, x = z.text(np);
+    while ((m = re.exec(x))) out.push(unesc(m[1]));
+    return out.join('');
+  }
+  function roleOf(z, path, i) {
+    var m = /역할\s*[:：]\s*([가-힣0-9]+)/.exec(notesText(z, path));
+    return m ? m[1] : ROLE_ORDER[i];
+  }
+
+  // ---------- 글자 채우기 ----------
+  // 문단 단위로 run 글자를 합쳐 {{토큰}}을 찾는다. 토큰만 있는 문단에 여러 줄 값이 들어가면 줄마다 문단을 복제한다.
+  // 한 줄에 들어가야 하는 값(제목 등)이 상자보다 길면 글자 크기를 줄인다
+  var ONE_LINE = { 장: 1, 라벨: 1, 제목: 1, 부제: 1, 구절: 1, 설교자: 1, 구절표시: 1, 표지구절표시: 1, 날짜: 1 };
+  function textWidthEm(s) {
+    var w = 0;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      w += c === 32 ? 0.3 : (c >= 0x1100 ? 1.0 : (/[A-Z0-9]/.test(s[i]) ? 0.62 : 0.5));
+    }
+    return w;
+  }
+  function shrinkToFit(p, text, boxCx) {
+    var m = /\bsz="(\d+)"/.exec(p);
+    if (!m || !boxCx) return p;
+    var sz = +m[1], widthEmu = textWidthEm(text) * sz / 100 * 12700, room = boxCx * 0.92;
+    if (widthEmu <= room) return p;
+    var nsz = Math.max(Math.round(sz * 0.45 / 100) * 100, Math.floor(sz * room / widthEmu / 100) * 100);
+    return p.replace(/\bsz="\d+"/g, 'sz="' + nsz + '"');
+  }
+  var AREA_FIT = { 본문: 1, 말씀: 1, 표지말씀: 1 };
+  // 상자 넓이·높이 안에 들어가도록 글자 크기를 정한다 (줄바꿈 포함)
+  function fitArea(p, text, boxCx, boxCy) {
+    var m = /\bsz="(\d+)"/.exec(p);
+    if (!m || !boxCx || !boxCy) return p;
+    var sz = +m[1], minSz = Math.round(sz * 0.5);
+    var need = function (z) {
+      var em = z / 100 * 12700, perLine = Math.max(1, Math.floor(boxCx * 0.94 / em));
+      var lines = 0; text.split('\n').forEach(function (l) { lines += Math.max(1, Math.ceil(textWidthEm(l) / perLine)); });
+      return lines * em * 1.3;
+    };
+    var z = sz; while (z > minSz && need(z) > boxCy * 0.95) z -= 100;
+    return z === sz ? p : p.replace(/\bsz="\d+"/g, 'sz="' + z + '"');
+  }
+  function fillParagraphs(xml, values, boxCx, boxCy) {
+    return xml.replace(/<a:p>[\s\S]*?<\/a:p>|<a:p [\s\S]*?<\/a:p>/g, function (p) {
+      var runs = p.match(/<a:r>[\s\S]*?<\/a:r>/g);
+      if (!runs) return p;
+      var joined = runs.map(function (r) { var t = /<a:t>([\s\S]*?)<\/a:t>/.exec(r); return t ? unesc(t[1]) : ''; }).join('');
+      if (!/\{\{[^}]+\}\}/.test(joined)) return p;
+      var valueOf = function (k) { var v = values[k.trim()]; return v == null ? '' : String(v); };
+      var setText = function (text) {
+        var first = true;
+        return p.replace(/<a:r>[\s\S]*?<\/a:r>/g, function (r) {
+          if (!first) return '';
+          first = false;
+          return r.replace(/<a:t>[\s\S]*?<\/a:t>|<a:t\/>/, '<a:t>' + esc(text) + '</a:t>');
+        });
+      };
+      var only = /^\s*\{\{([^}]+)\}\}\s*$/.exec(joined);
+      if (only) {
+        var key = only[1].trim(), whole = valueOf(key);
+        return whole.split('\n').map(function (line) {
+          var q = setText(line);
+          if (ONE_LINE[key]) return shrinkToFit(q, line, boxCx);
+          if (AREA_FIT[key]) return fitArea(q, whole, boxCx, boxCy);
+          return q;
+        }).join('');
+      }
+      var text = joined.replace(/\{\{([^}]+)\}\}/g, function (_, k) { return valueOf(k).replace(/\n/g, ' '); });
+      return shrinkToFit(setText(text), text, boxCx);
+    });
+  }
+  function fillTokens(xml, values) {
+    return xml.replace(/<p:sp>[\s\S]*?<\/p:sp>/g, function (sp) {
+      if (sp.indexOf('{{') < 0) return sp;
+      var ext = /<a:xfrm\b[\s\S]*?<a:ext\b[^>]*\bcx="(\d+)"[^>]*\bcy="(\d+)"/.exec(sp);
+      return fillParagraphs(sp, values, ext ? +ext[1] : 0, ext ? +ext[2] : 0);
+    });
+  }
+
+  // ---------- 가져온 슬라이드를 테마 크기에 맞추기 ----------
+  function scaleSlide(xml, k, dx, dy) {
+    var num = function (v) { return Math.round(+v * k); };
+    // <a:off .../> 와 <a:off ...></a:off> 두 모양 모두 (파이디온 PPT는 뒤쪽 모양을 섞어 쓴다)
+    xml = xml.replace(/<a:(off|chOff)\b([^>]*?)(\/>|><\/a:(?:off|chOff)>)/g, function (m, tag, a, end) {
+      return '<a:' + tag + a.replace(/\bx="(-?\d+)"/, function (_, v) { return 'x="' + Math.round(+v * k + dx) + '"'; })
+        .replace(/\by="(-?\d+)"/, function (_, v) { return 'y="' + Math.round(+v * k + dy) + '"'; }) + end;
+    });
+    xml = xml.replace(/<a:(ext|chExt)\b([^>]*\bcx="[^"]*"[^>]*?)(\/>|><\/a:(?:ext|chExt)>)/g, function (m, tag, a, end) {
+      return '<a:' + tag + a.replace(/\bcx="(\d+)"/, function (_, v) { return 'cx="' + num(v) + '"'; })
+        .replace(/\bcy="(\d+)"/, function (_, v) { return 'cy="' + num(v) + '"'; }) + end;
+    });
+    xml = xml.replace(/<a:(rPr|defRPr|endParaRPr)\b([^>]*)\bsz="(\d+)"/g, function (m, tag, a, v) {
+      return '<a:' + tag + a + 'sz="' + Math.max(100, Math.round(+v * k / 100) * 100) + '"';
+    });
+    xml = xml.replace(/<a:ln\b([^>]*)\bw="(\d+)"/g, function (m, a, v) { return '<a:ln' + a + 'w="' + num(v) + '"'; });
+    return xml;
+  }
+
+  // 버린 연결(다른 슬라이드로 가는 링크, 개체 등)을 가리키는 요소를 지운다
+  function dropRefs(xml, ids) {
+    ids.forEach(function (id) {
+      var ref = 'r:(?:id|embed|link|pict)="' + id + '"';
+      xml = xml.replace(new RegExp('<a:hlink(?:Click|Hover)\\b[^>]*' + ref + '[^>]*?(?:/>|>[\\s\\S]*?</a:hlink(?:Click|Hover)>)', 'g'), '');
+      xml = xml.replace(new RegExp('<p:graphicFrame>(?:(?!</p:graphicFrame>)[\\s\\S])*?' + ref + '[\\s\\S]*?</p:graphicFrame>', 'g'), '');
+      xml = xml.replace(new RegExp('\\s' + ref, 'g'), '');
+    });
+    return xml.replace(/<p:custDataLst>[\s\S]*?<\/p:custDataLst>/g, '').replace(/<p:custDataLst\/>/g, '');
+  }
+
+  // ---------- 다른 PPT를 원래 모습 그대로 옮기기 (파이디온 설교 PPT) ----------
+  // 레이아웃·마스터는 우리 테마의 빈 장으로 바뀌므로, 원래 테마의 색·글꼴·배경을 슬라이드 안에 직접 적어 둔다
+  var CLR_NAMES = ['dk1', 'lt1', 'dk2', 'lt2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6', 'hlink', 'folHlink'];
+  function relOf(z, path, type) { var r = readRels(z, path).filter(function (x) { return x.type === type; })[0]; return r ? resolve(path, r.target) : null; }
+  function clrMapOf(xml, tag) {
+    var m = new RegExp('<' + tag + '\\b([^>]*)').exec(xml || ''), map = null;
+    if (m) { map = {}; m[1].replace(/(\w+)="(\w+)"/g, function (_, k, v) { map[k] = v; }); }
+    return map;
+  }
+  function srcLook(src, path) {
+    src._look = src._look || {};
+    var lp = relOf(src, path, T.layout), mp = lp ? relOf(src, lp, T.master) : null, key = (lp || '') + '|' + (mp || '');
+    if (src._look[key]) return src._look[key];
+    var tp = mp ? relOf(src, mp, T.theme) : null, th = tp && src.has(tp) ? src.text(tp) : '', colors = {};
+    CLR_NAMES.forEach(function (n) {
+      var m = new RegExp('<a:' + n + '>\\s*<a:(?:srgbClr val="([0-9A-Fa-f]{6})"|sysClr\\b[^>]*lastClr="([0-9A-Fa-f]{6})")').exec(th);
+      if (m) colors[n] = (m[1] || m[2]).toUpperCase();
+    });
+    var font = function (kind, script) {
+      var blk = (new RegExp('<a:' + kind + 'Font>([\\s\\S]*?)</a:' + kind + 'Font>').exec(th) || [, ''])[1];
+      var f = (new RegExp('<a:' + script + ' typeface="([^"]*)"').exec(blk) || [, ''])[1];
+      if (!f && script === 'ea') f = (/<a:font script="Hang" typeface="([^"]*)"/.exec(blk) || [, ''])[1];
+      return f;
+    };
+    var fonts = { '+mn-lt': font('minor', 'latin'), '+mn-ea': font('minor', 'ea'), '+mn-cs': font('minor', 'cs'), '+mj-lt': font('major', 'latin'), '+mj-ea': font('major', 'ea'), '+mj-cs': font('major', 'cs') };
+    var lx = lp && src.has(lp) ? src.text(lp) : '', mx = mp && src.has(mp) ? src.text(mp) : '';
+    var clrMap = clrMapOf(lx, 'a:overrideClrMapping') || clrMapOf(mx, 'p:clrMap') || { bg1: 'lt1', tx1: 'dk1', bg2: 'lt2', tx2: 'dk2' };
+    return (src._look[key] = { colors: colors, fonts: fonts, clrMap: clrMap, layout: lp, master: mp, layoutXml: lx, masterXml: mx });
+  }
+  function hexOf(look, name) { var n = look.clrMap[name] || name; return look.colors[n] || null; }
+  function solidColors(xml, look) {
+    return xml.replace(/<a:schemeClr val="(\w+)"\s*(?:\/>|>([\s\S]*?)<\/a:schemeClr>)/g, function (m, name, inner) {
+      var hex = hexOf(look, name); if (!hex) return m;
+      return inner ? '<a:srgbClr val="' + hex + '">' + inner + '</a:srgbClr>' : '<a:srgbClr val="' + hex + '"/>';
+    });
+  }
+  // 글꼴·글자색을 적지 않은 글자는 원래 마스터(테마 본문 글꼴, tx1 색)를 따랐으므로 그 값을 적어 준다
+  function explicitText(xml, look) {
+    var lt = look.fonts['+mn-lt'], ea = look.fonts['+mn-ea'] || lt, tx = hexOf(look, 'tx1');
+    xml = xml.replace(/typeface="(\+m[nj]-(?:lt|ea|cs))"/g, function (m, k) { return look.fonts[k] ? 'typeface="' + esc(look.fonts[k]) + '"' : m; });
+    if (!lt && !ea && !tx) return xml;
+    return xml.replace(/<p:sp>[\s\S]*?<\/p:sp>/g, function (sp) {
+      var styled = /<a:fontRef\b/.test(sp);   // 도형 스타일 글자색을 쓰는 도형은 색을 건드리지 않는다
+      sp = sp.replace(/<a:r>(\s*)<a:t>/g, '<a:r>$1<a:rPr/><a:t>');
+      return sp.replace(/<a:rPr\b([^>]*?)\/>|<a:rPr\b([^>]*)>([\s\S]*?)<\/a:rPr>/g, function (m, a1, a2, inner) {
+        var attrs = a1 != null ? a1 : a2; inner = inner || '';
+        var add = '';
+        if (!styled && tx && !/Fill>|<a:noFill/.test(inner)) inner = (/^\s*<a:ln\b/.test(inner) ? inner.replace(/(<a:ln\b[\s\S]*?(?:\/>|<\/a:ln>))/, '$1<a:solidFill><a:srgbClr val="' + tx + '"/></a:solidFill>') : '<a:solidFill><a:srgbClr val="' + tx + '"/></a:solidFill>' + inner);
+        if (lt && !/<a:latin\b/.test(inner)) add += '<a:latin typeface="' + esc(lt) + '"/>';
+        if (ea && !/<a:ea\b/.test(inner)) add += '<a:ea typeface="' + esc(ea) + '"/>';
+        if (add) {
+          var at = /<a:latin\b[^>]*?(?:\/>|>[\s\S]*?<\/a:latin>)/.exec(inner);
+          if (at && add.indexOf('<a:latin') < 0) inner = inner.slice(0, at.index + at[0].length) + add + inner.slice(at.index + at[0].length);
+          else {
+            var cut = inner.search(/<a:(?:ea|cs|sym|hlinkClick|hlinkMouseOver|rtl|extLst)\b/);
+            inner = cut < 0 ? inner + add : inner.slice(0, cut) + add + inner.slice(cut);
+          }
+        }
+        return '<a:rPr' + attrs + '>' + inner + '</a:rPr>';
+      });
+    });
+  }
+
+  // ---------- 조립 ----------
+  // out: 테마 파일 어댑터 (여기에 결과를 쓴다)
+  // plan: [{template: '역할', values: {...}} | {source: 어댑터, skipFirst: bool}]
+  function build(out, plan, fonts) {
+    var P = readPres(out);
+    var ct = out.text('[Content_Types].xml');
+
+    var templates = {};
+    P.slides.forEach(function (path, i) {
+      var role = roleOf(out, path, i);
+      if (role && !templates[role]) templates[role] = { path: path, xml: out.text(path), rels: readRels(out, path) };
+    });
+    var pick = function (role) { return templates[role] || templates[ROLE_FALLBACK[role]] || templates['순서']; };
+    var blank = templates['빈배경'] || templates['순서'];
+    var blankLayout = blank.rels.filter(function (r) { return r.type === T.layout; })[0];
+    var blankBg = (/<p:bg>[\s\S]*?<\/p:bg>/.exec(blank.xml) || [''])[0];
+
+    // 원래 슬라이드는 모두 뺀다 (틀은 위에서 읽어 둠)
+    var pres = P.pres.replace(/<p:sldIdLst>[\s\S]*?<\/p:sldIdLst>|<p:sldIdLst\/>/, '<p:sldIdLst></p:sldIdLst>');
+    var prels = P.prels.filter(function (r) { return r.type !== T.slide; });
+    var dropOverride = function (path) { ct = ct.replace(new RegExp('<Override PartName="/' + path.replace(/[.]/g, '\\.') + '"[^>]*/>'), ''); };
+    P.slides.forEach(function (path) {
+      readRels(out, path).forEach(function (r) {
+        if (r.type !== T.notes) return;
+        var np = resolve(path, r.target);
+        out.del(np); out.del(relsPathOf(np)); dropOverride(np);
+      });
+      out.del(path); out.del(relsPathOf(path)); dropOverride(path);
+    });
+
+    var n = 0, mediaN = 0, nextId = 256;
+    var ridN = 1000;
+    var sldIds = [];
+    var seenExt = {};
+    (ct.match(/<Default Extension="[^"]+"/g) || []).forEach(function (m) { seenExt[/"([^"]+)"/.exec(m)[1].toLowerCase()] = true; });
+    var addSlide = function (xml, rels) {
+      n++;
+      var path = 'ppt/slides/slide' + n + '.xml';
+      out.putText(path, xml);
+      out.putText(relsPathOf(path), relsXml(rels));
+      ct = ct.replace('</Types>', '<Override PartName="/' + path + '" ContentType="' + CT_SLIDE + '"/></Types>');
+      var rid = 'rId' + (++ridN);
+      prels.push({ id: rid, type: T.slide, target: 'slides/slide' + n + '.xml' });
+      sldIds.push('<p:sldId id="' + (nextId++) + '" r:id="' + rid + '"/>');
+    };
+
+    // 원래 PPT에 심어 둔 글꼴(나눔고딕 등)을 같이 심는다. 교회 PC에 글꼴이 없어도 그대로 보이게
+    var fontEntries = [], fontSeen = {}, fontN = 0;
+    (pres.match(/<p:font typeface="([^"]*)"/g) || []).forEach(function (m) { fontSeen[/"([^"]*)"/.exec(m)[1]] = true; });
+    var embedFonts = function (src) {
+      var sp = src.text('ppt/presentation.xml'), lst = /<p:embeddedFontLst>([\s\S]*?)<\/p:embeddedFontLst>/.exec(sp);
+      if (!lst) return;
+      var srels = parseRels(src.text('ppt/_rels/presentation.xml.rels'));
+      (lst[1].match(/<p:embeddedFont>[\s\S]*?<\/p:embeddedFont>/g) || []).forEach(function (ef) {
+        var face = (/<p:font typeface="([^"]*)"/.exec(ef) || [])[1];
+        if (!face || fontSeen[face]) return;
+        var ok = true;
+        ef = ef.replace(/r:id="([^"]+)"/g, function (m, id) {
+          var r = srels.filter(function (x) { return x.id === id; })[0], from = r ? resolve('ppt/presentation.xml', r.target) : null;
+          if (!from || !src.has(from)) { ok = false; return m; }
+          var to = 'ppt/fonts/imp' + (++fontN) + '.fntdata', rid = 'rId' + (++ridN);
+          out.putData(to, src.data(from));
+          prels.push({ id: rid, type: T.font, target: 'fonts/imp' + fontN + '.fntdata' });
+          return 'r:id="' + rid + '"';
+        });
+        if (!ok) return;
+        fontSeen[face] = true; fontEntries.push(ef);
+        if (!seenExt.fntdata) { ct = ct.replace('</Types>', '<Default Extension="fntdata" ContentType="application/x-fontdata"/></Types>'); seenExt.fntdata = true; }
+      });
+    };
+
+    plan.forEach(function (step) {
+      if (step.template) {
+        var t = step.optional ? templates[step.template] : pick(step.template);
+        if (!t) return;
+        var rels = t.rels.filter(function (r) { return r.type !== T.notes; }).map(function (r) {
+          return r.mode === 'External' ? r : { id: r.id, type: r.type, target: relPath('ppt/slides/', resolve(t.path, r.target)) };
+        });
+        var sx = fillTokens(t.xml, step.values || {});
+        if (/^교독(인도|회중)$/.test(step.template)) sx = whiteText(sx);
+        if (step.template === '표지') sx = sx.replace(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?Sunday\s*Worship[\s\S]*?<\/p:sp>/gi, '');   // 표지의 Sunday Worship 글귀는 뺀다
+        addSlide(sx, rels);
+        return;
+      }
+      if (!step.source) return;
+      var src = step.source, S = readPres(src), copied = {};
+      var copyPart = function (from) {   // 같은 그림은 한 번만 옮긴다
+        if (copied[from]) return copied[from];
+        var ext = from.slice(from.lastIndexOf('.') + 1).toLowerCase();
+        var to = 'ppt/media/imp' + (++mediaN) + '.' + ext;
+        out.putData(to, src.data(from));
+        if (!seenExt[ext] && MEDIA_CT[ext]) { ct = ct.replace('</Types>', '<Default Extension="' + ext + '" ContentType="' + MEDIA_CT[ext] + '"/></Types>'); seenExt[ext] = true; }
+        return (copied[from] = to);
+      };
+      if (step.keep) embedFonts(src);
+      var k = Math.min(P.cx / S.cx, P.cy / S.cy);
+      var dx = Math.round((P.cx - S.cx * k) / 2), dy = Math.round((P.cy - S.cy * k) / 2);
+      for (var i = step.skipFirst ? 1 : 0; i < S.slides.length; i++) {
+        var path = S.slides[i];
+        var xml = src.text(path);
+        var srels = readRels(src, path), rels = [], dropped = [];
+        srels.forEach(function (r) {
+          if (r.type === T.notes) return;
+          if (r.type === T.layout) { rels.push({ id: r.id, type: T.layout, target: relPath('ppt/slides/', resolve(blank.path, blankLayout.target)) }); return; }
+          if (r.mode === 'External') { rels.push(r); return; }
+          var from = resolve(path, r.target);
+          if (r.type === T.image || (step.keep && /^ppt\/media\//.test(from))) {   // 그림 (원래 모습 옮기기면 동영상·소리·HD 사진도)
+            if (!src.has(from)) { dropped.push(r.id); return; }
+            rels.push({ id: r.id, type: r.type, target: relPath('ppt/slides/', copyPart(from)) });
+            return;
+          }
+          dropped.push(r.id);
+        });
+        xml = dropRefs(xml, dropped);
+        if (step.keep) {
+          var look = srcLook(src, path);
+          if (!/<p:bg>/.test(xml)) {   // 배경을 레이아웃·마스터에서 가져온다
+            var owner = /<p:bg>/.test(look.layoutXml) ? look.layout : /<p:bg>/.test(look.masterXml) ? look.master : null;
+            var bg = owner ? /<p:bg>[\s\S]*?<\/p:bg>/.exec(owner === look.layout ? look.layoutXml : look.masterXml)[0] : '<p:bg><p:bgPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>';
+            bg = bg.replace(/r:embed="([^"]+)"/g, function (m, id) {
+              var br = readRels(src, owner).filter(function (x) { return x.id === id; })[0], bf = br ? resolve(owner, br.target) : null;
+              if (!bf || !src.has(bf)) return '';
+              var nid = 'rIdBg' + (rels.length + 1);
+              rels.push({ id: nid, type: br.type, target: relPath('ppt/slides/', copyPart(bf)) });
+              return 'r:embed="' + nid + '"';
+            });
+            bg = bg.replace(/<p:bgRef\b[^>]*>([\s\S]*?)<\/p:bgRef>/, '<p:bgPr><a:solidFill>$1</a:solidFill><a:effectLst/></p:bgPr>');
+            xml = xml.replace(/<p:cSld\b([^>]*)>/, '<p:cSld$1>' + bg);
+          }
+          xml = explicitText(solidColors(xml, look), look);
+          xml = xml.replace(/<p:clrMapOvr>[\s\S]*?<\/p:clrMapOvr>/, '');
+          if (dx > 0 || dy > 0) {   // 화면 비율이 다르면: 원래 배경은 슬라이드 크기 그림으로 깔고, 남는 위아래(양옆)는 검게
+            var bgx = /<p:bg>[\s\S]*?<\/p:bg>/.exec(xml)[0];
+            var fill = (/<p:bgPr>([\s\S]*?)(?:<a:effectLst\/>|<a:effectLst>[\s\S]*?<\/a:effectLst>|<a:effectLst><\/a:effectLst>)?\s*<\/p:bgPr>/.exec(bgx) || [, '<a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill>'])[1];
+            var sp = '<p:sp><p:nvSpPr><p:cNvPr id="31999" name="원래 배경"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + S.cx + '" cy="' + S.cy + '"/></a:xfrm>' +
+              '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>' + fill + '<a:ln><a:noFill/></a:ln></p:spPr></p:sp>';
+            xml = xml.replace(bgx, '<p:bg><p:bgPr><a:solidFill><a:srgbClr val="000000"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>');
+            xml = xml.replace(/(<p:spTree>[\s\S]*?(?:<\/p:grpSpPr>|<p:grpSpPr\/>))/, '$1' + sp);
+          }
+        }
+        xml = scaleSlide(xml, k, dx, dy);
+        if (!/<p:bg>/.test(xml) && blankBg) xml = xml.replace(/<p:cSld\b([^>]*)>/, '<p:cSld$1>' + blankBg);
+        addSlide(xml, rels);
+        if (step.keep) { out._keep = out._keep || {}; out._keep['ppt/slides/slide' + n + '.xml'] = 1; }
+      }
+    });
+
+    pres = pres.replace('<p:sldIdLst></p:sldIdLst>', '<p:sldIdLst>' + sldIds.join('') + '</p:sldIdLst>');
+    if (fontEntries.length) {
+      if (/<\/p:embeddedFontLst>/.test(pres)) pres = pres.replace('</p:embeddedFontLst>', fontEntries.join('') + '</p:embeddedFontLst>');
+      else pres = pres.replace(/(<p:notesSz\b[^>]*?(?:\/>|>[\s\S]*?<\/p:notesSz>))/, '$1<p:embeddedFontLst>' + fontEntries.join('') + '</p:embeddedFontLst>');
+      var ptag = /<p:presentation\b[^>]*>/.exec(pres)[0], ntag = ptag.replace(/\s(embedTrueTypeFonts|saveSubsetFonts)="[^"]*"/g, '');
+      pres = pres.replace(ptag, ntag.replace(/<p:presentation\b/, '<p:presentation embedTrueTypeFonts="1" saveSubsetFonts="1"'));
+    }
+    out.putText('ppt/presentation.xml', pres);
+    out.putText('ppt/_rels/presentation.xml.rels', relsXml(prels));
+    out.putText('[Content_Types].xml', ct);
+    if (out.has('docProps/app.xml')) out.putText('docProps/app.xml', out.text('docProps/app.xml').replace(/<Slides>\d+<\/Slides>/, '<Slides>' + n + '</Slides>'));
+    if (fonts !== 'none') useGoogleFonts(out, fonts);
+    return n;
+  }
+
+  // 글꼴은 사이트에서 고른 세 가지로 바꾼다: 제목(테마의 고운바탕 자리), 본문(테마의 나눔고딕 자리), 악보(찬송가·교독문 파일의 나머지 한글 글꼴)
+  // 기본값은 김정철 명조·고딕 Bold, HY헤드라인M. 고른 글꼴은 PPT를 띄울 컴퓨터에 설치되어 있어야 한다
+  // 윈도우 PowerPoint는 김정철체를 굵기마다 따로 된 이름('... Bold')으로만 찾는다. 'Kim jung chul Gothic'이라고 쓰면 맑은 고딕으로 바뀐다
+  var KEEP_FONTS = /^(\+m[nj]-(lt|ea|cs)|Arial|Arial Black|Calibri|Cambria|Times New Roman|Symbol|Wingdings.*|Great Vibes)$/i;
+  var HYMN_FONT = 'HY헤드라인M';
+  var KJC_MYUNGJO = 'Kim jung chul Myungjo Bold', KJC_GOTHIC = 'Kim jung chul Gothic Bold';
+  // PDF는 구글 슬라이드를 거쳐 만들어서 구글 글꼴만 쓸 수 있다: 제목 나눔명조, 본문·악보 나눔고딕, 모두 굵게
+  var PDF_FONTS = { title: { face: 'Nanum Myeongjo', bold: true }, body: { face: 'Nanum Gothic', bold: true }, hymn: { face: 'Nanum Gothic', bold: true } };
+  var DEFAULT_FONTS = { title: { face: KJC_MYUNGJO, bold: false }, body: { face: KJC_GOTHIC, bold: false }, hymn: { face: HYMN_FONT, bold: false } };
+  function fontSlot(name) {
+    if (/^(Gowun Batang|Kim ?jung ?chul ?Myungjo.*)$/i.test(name)) return 'title';
+    if (/^(Nanum Gothic|Gowun Dodum|Kim ?jung ?chul ?Gothic.*)$/i.test(name)) return 'body';
+    if (KEEP_FONTS.test(name)) return null;
+    return 'hymn';
+  }
+  function useGoogleFonts(z, fonts) {
+    var F = {};
+    ['title', 'body', 'hymn'].forEach(function (k) {
+      var c = fonts && fonts[k], face = c && String(c.face || '').replace(/["<>&]/g, '').trim().slice(0, 64);
+      F[k] = face ? { face: face, bold: !!c.bold } : DEFAULT_FONTS[k];
+    });
+    var swap = function (f) { var k = fontSlot(f); return k ? F[k].face : f; };
+    z.names().forEach(function (n) {
+      if (!/^ppt\/(slides|slideLayouts|slideMasters|theme)\/[^/]+\.xml$/.test(n)) return;
+      if (z._keep && z._keep[n]) return;   // 원래 모습대로 옮긴 슬라이드(파이디온)는 글꼴을 그대로 둔다
+      var x = z.text(n);
+      // 글자 묶음(rPr)마다 글꼴을 바꾸고 굵게를 맞춘다. 묶음 밖(테마 글꼴 목록 등)은 이름만 바꾼다
+      var y = x.replace(/<a:(rPr|defRPr|endParaRPr)\b([^>]*)(?<!\/)>([\s\S]*?)<\/a:\1>|\btypeface="([^"]*)"/g, function (m, tag, attrs, inner, tf) {
+        if (!tag) return tf ? 'typeface="' + esc(swap(unesc(tf))) + '"' : m;
+        var slot = null;
+        inner = inner.replace(/\btypeface="([^"]*)"/g, function (mm, f) {
+          if (!f) return mm;
+          var k = fontSlot(unesc(f)); if (k && !slot) slot = k;
+          return 'typeface="' + esc(swap(unesc(f))) + '"';
+        });
+        if (slot && (slot !== 'hymn' || F.hymn.bold)) attrs = ' b="' + (F[slot].bold ? 1 : 0) + '"' + attrs.replace(/\sb="[^"]*"/, '');
+        return '<a:' + tag + attrs + '>' + inner + '</a:' + tag + '>';
+      });
+      if (y !== x) z.putText(n, y);
+    });
+  }
+
+  // 교독문 글자는 인도·회중 모두 흰색으로
+  function whiteText(xml) {
+    return xml.replace(/<a:(rPr|defRPr|endParaRPr)\b[^>]*(?<!\/)>[\s\S]*?<\/a:\1>/g, function (m) {
+      return m.replace(/<a:srgbClr val="[0-9A-Fa-f]{6}"/g, '<a:srgbClr val="FFFFFF"');
+    });
+  }
+
+  function themeRoles(z) {
+    var P = readPres(z);
+    return P.slides.map(function (path, i) { return roleOf(z, path, i); });
+  }
+
+  // 찬송 파일 첫 장에서 1절 첫 줄을 뽑는다 (제목 후보)
+  function hymnFirstLine(z) {
+    var P = readPres(z), xml = z.text(P.slides[0]);
+    var paras = (xml.match(/<a:p>[\s\S]*?<\/a:p>/g) || []).map(function (p) {
+      return (p.match(/<a:t>[\s\S]*?<\/a:t>/g) || []).map(function (t) { return unesc(t.slice(5, -6)); }).join('');
+    });
+    var line = paras.filter(function (t) { return /^\s*1\s*[.．]/.test(t); })[0] || '';
+    return line.replace(/^\s*1\s*[.．]\s*/, '').replace(/[-–~]/g, '').replace(/\s+/g, ' ').trim();
+  }
+
+  // ---------- 성경 ----------
+  var BOOKS = [
+    ['창세기', '창'], ['출애굽기', '출'], ['레위기', '레'], ['민수기', '민'], ['신명기', '신'], ['여호수아', '수'], ['사사기', '삿'], ['룻기', '룻'],
+    ['사무엘상', '삼상'], ['사무엘하', '삼하'], ['열왕기상', '왕상'], ['열왕기하', '왕하'], ['역대상', '대상'], ['역대하', '대하'], ['에스라', '스'],
+    ['느헤미야', '느'], ['에스더', '에'], ['욥기', '욥'], ['시편', '시'], ['잠언', '잠'], ['전도서', '전'], ['아가', '아'], ['이사야', '사'],
+    ['예레미야', '렘'], ['예레미야애가', '애'], ['에스겔', '겔'], ['다니엘', '단'], ['호세아', '호'], ['요엘', '욜'], ['아모스', '암'], ['오바댜', '옵'],
+    ['요나', '욘'], ['미가', '미'], ['나훔', '나'], ['하박국', '합'], ['스바냐', '습'], ['학개', '학'], ['스가랴', '슥'], ['말라기', '말'],
+    ['마태복음', '마'], ['마가복음', '막'], ['누가복음', '눅'], ['요한복음', '요'], ['사도행전', '행'], ['로마서', '롬'], ['고린도전서', '고전'],
+    ['고린도후서', '고후'], ['갈라디아서', '갈'], ['에베소서', '엡'], ['빌립보서', '빌'], ['골로새서', '골'], ['데살로니가전서', '살전'],
+    ['데살로니가후서', '살후'], ['디모데전서', '딤전'], ['디모데후서', '딤후'], ['디도서', '딛'], ['빌레몬서', '몬'], ['히브리서', '히'],
+    ['야고보서', '약'], ['베드로전서', '벧전'], ['베드로후서', '벧후'], ['요한일서', '요일'], ['요한이서', '요이'], ['요한삼서', '요삼'],
+    ['유다서', '유'], ['요한계시록', '계']
+  ];
+  // "사도행전 10장 44~48절", "행 10:44-48", "시편 23편", "요 3:16" → {book, abbr, file, c1, v1, c2, v2}
+  // "행 13:12~15, 22~28"처럼 중간을 건너뛴 구절: 쉼표(,·;)로 나눠 앞 장을 이어받는다
+  function parseRef(s) {
+    var segs = String(s || '').replace(/[，､、]/g, ',').replace(/；/g, ';').split(/[,;]/), first = parseOne_(segs[0]);
+    if (!first || segs.length < 2) return first;
+    var parts = [{ c1: first.c1, v1: first.v1, c2: first.c2, v2: first.v2 }], lastC = first.c2;
+    for (var i = 1; i < segs.length; i++) {
+      var t = segs[i].replace(/[∼～〜]/g, '~').replace(/[：]/g, ':').replace(/[‐‑–—−]/g, '-').replace(/\s+/g, '').replace(/[.．]$/, '');
+      if (!t) continue;
+      var m = /^(?:(\d+)(?:장|편|:))?(\d+)절?(?:[-~](?:(\d+)(?:장|편|:))?(\d+)절?)?$/.exec(t);
+      if (!m) return null;
+      var c1 = m[1] ? +m[1] : lastC, v1 = +m[2], c2 = m[3] ? +m[3] : c1, v2 = m[4] ? +m[4] : v1;
+      parts.push({ c1: c1, v1: v1, c2: c2, v2: v2 }); lastC = c2;
+    }
+    first.parts = parts; first.c2 = parts[parts.length - 1].c2; first.v2 = parts[parts.length - 1].v2;
+    return first;
+  }
+  function parseOne_(s) {
+    s = String(s || '').replace(/[∼～〜]/g, '~').replace(/[：]/g, ':').replace(/[‐‑–—−]/g, '-').replace(/[.．]\s*$/, '').replace(/\s+/g, ' ').trim();
+    var m = /^([가-힣]+(?:\s?[0-9]서)?)\s*(\d+)\s*(?:장|편|:)?\s*(?:(\d+)\s*절?)?\s*(?:[-~–]\s*(?:(\d+)\s*(?:장|편|:)\s*)?(\d+)\s*절?)?$/.exec(s);
+    if (!m) return null;
+    var name = m[1].replace(/\s/g, ''), idx = -1;
+    for (var i = 0; i < BOOKS.length; i++) if (BOOKS[i][0] === name || BOOKS[i][1] === name) { idx = i; break; }
+    if (idx < 0) for (var j = 0; j < BOOKS.length; j++) if (BOOKS[j][0].indexOf(name) === 0) { idx = j; break; }
+    if (idx < 0) return null;
+    var c1 = +m[2], v1 = m[3] ? +m[3] : null, c2 = m[4] ? +m[4] : c1, v2 = m[5] ? +m[5] : v1;
+    var file = (idx < 39 ? '1-' + ('0' + (idx + 1)).slice(-2) : '2-' + ('0' + (idx - 38)).slice(-2)) + BOOKS[idx][0] + '.txt';
+    return { book: BOOKS[idx][0], abbr: BOOKS[idx][1], file: file, c1: c1, v1: v1, c2: c2, v2: v2 };
+  }
+  // 개역개정 txt("행10:44 <소제목> 본문") → [{c, v, text}]
+  function pickVerses(txt, ref) {
+    var out = [], re = /^(\S+?)(\d+):(\d+)\s+(.*)$/;
+    txt.split(/\r?\n/).forEach(function (line) {
+      var m = re.exec(line.trim()); if (!m) return;
+      var c = +m[2], v = +m[3];
+      if (ref.parts) { if (ref.parts.some(function (p) { return (c > p.c1 || (c === p.c1 && v >= p.v1)) && (c < p.c2 || (c === p.c2 && v <= p.v2)); })) out.push({ c: c, v: v, text: m[4].replace(/^<[^>]*>\s*/, '').trim() }); return; }
+      var after = c > ref.c1 || (c === ref.c1 && (ref.v1 == null || v >= ref.v1));
+      var before = c < ref.c2 || (c === ref.c2 && (ref.v2 == null || v <= ref.v2));
+      if (after && before) out.push({ c: c, v: v, text: m[4].replace(/^<[^>]*>\s*/, '').trim() });
+    });
+    return out;
+  }
+  function refLabel(ref) {
+    if (!ref) return '';
+    if (ref.parts) {   // 사도행전 13장 12~15절, 22~28절 / 다른 장으로 넘어가면 14장 1~3절
+      var prevC = null;
+      return ref.book + ' ' + ref.parts.map(function (p) {
+        var r = (p.c1 !== prevC ? p.c1 + (ref.book === '시편' ? '편 ' : '장 ') : '') + p.v1 + (p.c2 !== p.c1 ? '절~' + p.c2 + '장 ' + p.v2 : p.v2 !== p.v1 ? '~' + p.v2 : '') + '절';
+        prevC = p.c2; return r;
+      }).join(', ');
+    }
+    if (ref.v1 == null) return ref.book + ' ' + ref.c1 + (ref.book === '시편' ? '편' : '장');
+    if (ref.c1 === ref.c2) return ref.book + ' ' + ref.c1 + '장 ' + ref.v1 + (ref.v2 !== ref.v1 ? '~' + ref.v2 : '') + '절';
+    return ref.book + ' ' + ref.c1 + '장 ' + ref.v1 + '절~' + ref.c2 + '장 ' + ref.v2 + '절';
+  }
+
+  // 교독문.txt ("[81] 에베소서 4장" / "인도: …" / "회중: …" / "다같이: …") → {번호: {title, lines}}
+  function parseReadings(txt) {
+    var out = {}, cur = null;
+    String(txt || '').split(/\r?\n/).forEach(function (line) {
+      var h = /^\s*\[(\d+)\]\s*(.*)$/.exec(line);
+      if (h) { cur = out[+h[1]] = { title: h[2].trim(), lines: [] }; return; }
+      var m = /^\s*(인도|회중|다같이)\s*[:：]\s*(.+)$/.exec(line);
+      if (m && cur) cur.lines.push({ who: m[1], text: m[2].trim() });
+    });
+    return out;
+  }
+
+  // ---------- 예배 순서 → 조립 계획 ----------
+  // lib: { hymn(no) → 어댑터|null, reading(no) → 어댑터|null, bible(file) → 문자열|null }
+  // 반환: { plan, problems: [문장…] }
+  function planFromOrder(order, lib) {
+    var plan = [], problems = [];
+    var bibleCache = {};
+    var lesson = null, lessonDone = false;
+    if (order.lessonId && lib.lesson) { lesson = lib.lesson(order.lessonId); if (!lesson) problems.push('고른 파이디온 설교 PPT를 찾지 못했어요. 빼고 만들었어요.'); }
+    var verses = function (refText) {
+      var ref = parseRef(refText);
+      if (!ref) { problems.push('성경 구절을 알아볼 수 없어요: ' + refText); return { ref: null, list: [] }; }
+      if (!(ref.file in bibleCache)) bibleCache[ref.file] = lib.bible(ref.file);
+      var txt = bibleCache[ref.file];
+      if (!txt) { problems.push(ref.book + ' 본문 파일을 찾지 못했어요.'); return { ref: ref, list: [] }; }
+      var list = pickVerses(txt, ref);
+      if (!list.length) problems.push(refLabel(ref) + ' 본문을 찾지 못했어요.');
+      return { ref: ref, list: list };
+    };
+    var bracket = function (s) { return s ? '[' + s + ']' : ''; };
+    var shortRef = function (ref) { if (ref && ref.parts) { var pc = null; return ref.abbr + ' ' + ref.parts.map(function (p) { var r = (p.c1 !== pc ? p.c1 + ':' : '') + p.v1 + (p.c2 !== p.c1 ? '~' + p.c2 + ':' + p.v2 : p.v2 !== p.v1 ? '~' + p.v2 : ''); pc = p.c2; return r; }).join(', '); } return ref ? ref.abbr + ' ' + ref.c1 + (ref.v1 != null ? ':' + ref.v1 + (ref.v2 !== ref.v1 || ref.c2 !== ref.c1 ? '~' + (ref.c2 !== ref.c1 ? ref.c2 + ':' : '') + ref.v2 : '') : '') : ''; };
+
+    if (order.cover !== false) {
+      var cv = order.coverRef ? verses(order.coverRef) : { list: [] };
+      plan.push({ template: '표지', values: {
+        날짜: (order.church ? order.church + '  ·  ' : '') + (order.dateLabel || ''), 표지말씀: cv.list.map(function (v) { return v.text; }).join(' '),
+        표지구절: shortRef(cv.ref), 표지구절표시: bracket(shortRef(cv.ref)) } });
+    }
+    (order.items || []).forEach(function (it) {
+      switch (it.type) {
+        case '묵도': plan.push({ template: '순서단독', values: { 제목: '묵도', 부제: '' } }); break;   // 묵도는 제목만
+        case '축도': {
+          var mv = it.ref ? verses(it.ref) : { list: [] };
+          plan.push({ template: it.type === '축도' ? '축도' : '강조', values: { 제목: it.type,
+            말씀: mv.list.map(function (v) { return v.text; }).join(' '), 구절: shortRef(mv.ref), 구절표시: bracket(shortRef(mv.ref)) } });
+          break;
+        }
+        case '찬송': {
+          var label = it.label || '찬송';
+          var withNo = label === '찬송' ? { 제목: '찬송 ' + it.no + '장', 부제: it.title || '' } : { 제목: label, 부제: it.no + '장 | ' + (it.title || '') };
+          withNo.라벨 = label; withNo.장 = it.no ? it.no + '장' : ''; if (label !== '찬송') withNo.부제 = it.title || '';
+          plan.push({ template: '찬송제목', values: withNo });
+          var h = it.no ? lib.hymn(+it.no) : null;
+          if (h) plan.push({ source: h }); else problems.push('찬송 ' + it.no + '장 파일을 찾지 못했어요. 제목 장만 넣었어요.');
+          break;
+        }
+        case '교독문': {
+          plan.push({ template: '교독제목', values: { 제목: '교독문 ' + it.no + '번', 부제: it.title || '' } });
+          var rt = it.no && lib.readingText ? lib.readingText(+it.no) : null;
+          if (rt && rt.lines.length) {
+            var head = '교독문 ' + it.no + '번' + ((it.title || rt.title) ? ' · ' + (it.title || rt.title) : '');
+            rt.lines.forEach(function (ln) {
+              plan.push({ template: ln.who === '인도' ? '교독인도' : '교독회중', values: { 구절: head, 누구: ln.who === '인도' ? '인도자' : ln.who, 본문: ln.text } });
+            });
+          } else {
+            var r = it.no ? lib.reading(+it.no) : null;
+            if (r) plan.push({ source: r, skipFirst: true }); else problems.push('교독문 ' + it.no + '번 파일을 찾지 못했어요.');
+          }
+          break;
+        }
+        case '신앙고백': plan.push({ template: '신앙고백', values: {} }); plan.push({ template: '신앙고백2', values: {}, optional: true }); plan.push({ template: '신앙고백3', values: {}, optional: true }); break;
+        case '기도': plan.push({ template: '순서', values: { 제목: it.label || '대표 기도', 부제: it.name || '' } }); break;
+        case '찬양대': plan.push({ template: '순서', values: { 제목: it.name || '찬양대', 부제: it.song || '' } }); break;
+        case '성경봉독': {
+          var sv = verses(it.ref);
+          var lbl = refLabel(sv.ref) || it.ref;
+          plan.push({ template: '말씀제목', values: { 제목: '성경 봉독', 부제: lbl } });
+          var per = Math.max(1, +it.perSlide || 2);
+          var multi = sv.list.length && sv.list[0].c !== sv.list[sv.list.length - 1].c;
+          for (var i = 0; i < sv.list.length; i += per) {
+            plan.push({ template: '말씀', values: { 구절: lbl, 본문: sv.list.slice(i, i + per).map(function (v) {
+              return (multi ? v.c + ':' : '') + v.v + ' ' + v.text; }).join('\n') } });
+          }
+          break;
+        }
+        case '설교': {
+          var pr = parseRef(it.ref);
+          plan.push({ template: '설교', values: { 제목: it.title || '', 설교제목: it.title || '', 구절: pr ? refLabel(pr) : (it.ref || ''), 설교자: it.preacher || '' } });
+          if (lesson && !lessonDone) { plan.push({ source: lesson, keep: true }); lessonDone = true; }   // 파이디온 설교 PPT는 설교 제목 장 바로 뒤에
+          break;
+        }
+        case '제목': plan.push({ template: '순서단독', values: { 제목: it.text || '', 부제: '' } }); break;
+        case '예식': {
+          plan.push({ template: '순서', values: { 제목: it.name || '', 부제: it.sub || '' } });
+          if (it.ref) {
+            var ev = verses(it.ref), el = refLabel(ev.ref) || it.ref;
+            for (var ei = 0; ei < ev.list.length; ei += 2) {
+              plan.push({ template: '말씀', values: { 구절: el, 본문: ev.list.slice(ei, ei + 2).map(function (v) { return v.v + ' ' + v.text; }).join('\n') } });
+            }
+          }
+          break;
+        }
+        case '광고': {
+          plan.push({ template: '순서단독', values: { 제목: it.title || '교회 소식', 부제: '' } });
+          String(it.body || '').split(/\n\s*\n/).map(function (b) { return b.trim(); }).filter(Boolean).forEach(function (b) {
+            plan.push({ template: '말씀', values: { 구절: it.title || '교회 소식', 본문: b } });
+          });
+          break;
+        }
+      }
+    });
+    if (lesson && !lessonDone) { plan.push({ source: lesson, keep: true }); problems.push('예배 순서에 설교가 없어서 파이디온 설교 PPT를 맨 뒤에 붙였어요.'); }
+    // 퀴즈 타임: 맨 뒤에. 문제를 모두 낸 다음, 정답은 '정답 확인' 장 뒤에 한꺼번에
+    if (order.quiz && order.quiz.length) {
+      plan.push({ template: '순서단독', values: { 제목: '퀴즈 타임', 부제: order.quiz.length + '문제' } });
+      order.quiz.forEach(function (x, i) { plan.push({ template: '말씀', values: { 구절: (i + 1) + '번 문제', 본문: x.q } }); });
+      plan.push({ template: '순서단독', values: { 제목: '정답 확인', 부제: '' } });
+      order.quiz.forEach(function (x, i) { plan.push({ template: '말씀', values: { 구절: (i + 1) + '번 정답', 본문: x.a } }); });
+    }
+    return { plan: plan, problems: problems };
+  }
+
+  return { build: build, themeRoles: themeRoles, hymnFirstLine: hymnFirstLine, fillTokens: fillTokens,
+    parseRef: parseRef, pickVerses: pickVerses, refLabel: refLabel, planFromOrder: planFromOrder, parseReadings: parseReadings, BOOKS: BOOKS, PDF_FONTS: PDF_FONTS, applyFonts: useGoogleFonts };
+})();
+if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
+
+
+
+// ---------- 브라우저용 서버 대신 ----------
+// 자료는 이 폴더에 있다: themes/tNN.pptx, hymn/020.pptx, reading/81.pptx, bible/2-05.txt, reading.txt
+(function () {
+  var BASE = new URL('.', document.currentScript.src).href;
+  var PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+  function get(p, kind) {
+    return fetch(BASE + p).then(function (r) { if (!r.ok) { var e = new Error(p + ' 파일이 없어요'); e.missing = r.status === 404; throw e; } return r[kind](); });
+  }
+  function adapter(m) {
+    var td = new TextDecoder('utf-8');
+    return {
+      names: function () { return Object.keys(m); },
+      has: function (n) { return Object.prototype.hasOwnProperty.call(m, n); },
+      text: function (n) { var v = m[n]; return typeof v === 'string' ? v : td.decode(v); },
+      data: function (n) { return m[n]; },
+      putText: function (n, s) { m[n] = s; },
+      putData: function (n, d) { m[n] = d; },
+      del: function (n) { delete m[n]; },
+      toBase64: function () {
+        var z = new JSZip(), ct = '[Content_Types].xml';
+        if (m[ct] != null) z.file(ct, m[ct]);
+        Object.keys(m).forEach(function (n) { if (n !== ct) z.file(n, m[n]); });
+        return z.generateAsync({ type: 'base64', compression: 'DEFLATE', compressionOptions: { level: 6 }, mimeType: PPTX });
+      }
+    };
+  }
+  var zipCache = {};
+  function zipOf(p) {
+    if (!zipCache[p]) zipCache[p] = get(p, 'arrayBuffer').then(function (buf) { return JSZip.loadAsync(buf); }).then(function (z) {
+      var names = Object.keys(z.files).filter(function (n) { return !z.files[n].dir; });
+      return Promise.all(names.map(function (n) { return z.files[n].async('uint8array'); })).then(function (arr) {
+        var m = {}; names.forEach(function (n, i) { m[n] = arr[i]; }); return m;
+      });
+    });
+    zipCache[p].catch(function () { delete zipCache[p]; });
+    return zipCache[p].then(function (m) { var c = {}; Object.keys(m).forEach(function (n) { c[n] = m[n]; }); return adapter(c); });   // 매번 새 사본
+  }
+  function pad3(n) { return ('00' + n).slice(-3); }
+  var themesP = null;
+  function themes() { return themesP || (themesP = get('themes.json', 'json')); }
+
+  function getSetup() {
+    return themes().then(function (list) {
+      var ORDER = ['신년주일', '봄', '부활절', '여름', '가을', '추수감사절', '겨울', '성탄절'];
+      var rank = function (n) { for (var i = 0; i < ORDER.length; i++) if (n.indexOf(ORDER[i]) === 0) return i; return 99; };
+      var key = function (n) { return n.replace(/\((\d+)\)/, function (m, d) { return '(' + ('000' + d).slice(-3) + ')'; }); };
+      var out = list.map(function (t) {
+        var th = (window.THEME_THUMBS || {})[t.name];
+        return { id: t.id, name: t.name, preview: th ? '' : BASE + 'themes/' + t.id + '.jpg', cover: t.cover || null };
+      });
+      out.sort(function (a, b) { return rank(a.name) - rank(b.name) || (key(a.name) < key(b.name) ? -1 : 1); });
+      return { themes: out, bibles: ['개역개정'], lastOrder: null };
+    });
+  }
+  function hymnTitle(no) {
+    no = parseInt(no, 10); if (!no) return Promise.resolve('');
+    if (window.HYMN_TITLES && HYMN_TITLES[no - 1]) return Promise.resolve(HYMN_TITLES[no - 1]);
+    return zipOf('hymn/' + pad3(no) + '.pptx').then(function (z) { return WorshipCore.hymnFirstLine(z); }, function () { return ''; });
+  }
+
+  function buildDeck(order) {
+    if (order && order.action === 'coverBg') return themes().then(function (list) {
+      var t = list.filter(function (x) { return x.name === order.name; })[0]; return t && t.hasCover ? BASE + 'themes/' + t.id + '_cover.jpg' : '';
+    });
+    if (order && order.action === 'lessons') return Promise.resolve({ lessons: [], error: '' });
+    if (order && order.action === 'lessonInfo') return Promise.resolve(null);
+    var started = Date.now();
+    order.lessonId = ''; order.quizCount = 0;
+    (order.items || []).forEach(function (it) {
+      if (it.type === '찬송' && it.no && !String(it.title || '').trim() && window.HYMN_TITLES) it.title = HYMN_TITLES[+it.no - 1] || '';
+    });
+    var have = { hymn: {}, reading: {}, bible: {} }, want = { hymn: {}, reading: {}, bible: {} }, readings = {};
+    var lib = {
+      hymn: function (no) { want.hymn[no] = 1; return have.hymn[no] || null; },
+      reading: function (no) { want.reading[no] = 1; return have.reading[no] || null; },
+      bible: function (file) { want.bible[file] = 1; return have.bible[file] || null; },
+      readingText: function (no) { return readings[no] || null; }
+    };
+    var themeName = '';
+    return Promise.all([
+      themes().then(function (list) { var t = list.filter(function (x) { return x.id === order.themeId; })[0]; if (!t) throw new Error('테마를 찾지 못했어요.'); themeName = t.name; }),
+      get('reading.txt', 'text').then(function (t) { readings = WorshipCore.parseReadings(t); }, function () {})
+    ]).then(function () {
+      WorshipCore.planFromOrder(JSON.parse(JSON.stringify(order)), lib);   // 1차: 어떤 파일이 필요한지만 알아본다
+      var jobs = [];
+      Object.keys(want.hymn).forEach(function (no) { jobs.push(zipOf('hymn/' + pad3(no) + '.pptx').then(function (z) { have.hymn[no] = z; }, function () {})); });
+      Object.keys(want.reading).forEach(function (no) { jobs.push(zipOf('reading/' + no + '.pptx').then(function (z) { have.reading[no] = z; }, function () {})); });
+      Object.keys(want.bible).forEach(function (f) { jobs.push(get('bible/' + f.slice(0, 4) + '.txt', 'text').then(function (t) { have.bible[f] = t; }, function () {})); });
+      jobs.push(zipOf('themes/' + order.themeId + '.pptx').then(function (z) { have.theme = z; }));
+      return Promise.all(jobs);
+    }).then(function () {
+      var out = have.theme;
+      var r = WorshipCore.planFromOrder(order, lib);
+      var n = WorshipCore.build(out, r.plan, 'none');
+      var kids = /^어린이/.test(themeName);
+      WorshipCore.applyFonts(out, kids ? { title: { face: 'Jua', bold: false } } : null);   // 김정철 명조·고딕, 찬송가 HY헤드라인M (어린이 제목은 주아체)
+      var base = order.fileName || 'PPT';
+      return out.toBase64().then(function (b64) {
+        return { name: base, slides: n, problems: r.problems, quiz: null, seconds: Math.round((Date.now() - started) / 1000), pptx: b64, pdf: '', pdfError: '' };
+      });
+    });
+  }
+
+  // 원래 화면 코드가 부르던 google.script.run 모양을 그대로 흉내 낸다
+  var API = { getSetup: getSetup, hymnTitle: hymnTitle, buildDeck: buildDeck };
+  function runner(ok, fail) {
+    var r = { withSuccessHandler: function (f) { return runner(f, fail); }, withFailureHandler: function (f) { return runner(ok, f); } };
+    Object.keys(API).forEach(function (k) {
+      r[k] = function (arg) {
+        Promise.resolve().then(function () { return API[k](arg); })
+          .then(function (v) { if (ok) ok(v); }, function (e) { console.error(e); if (fail) fail(e); });
+      };
+    });
+    return r;
+  }
+  window.google = window.google || {}; window.google.script = { run: runner(null, null) };
+})();
