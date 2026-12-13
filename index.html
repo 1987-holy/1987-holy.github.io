@@ -104,9 +104,11 @@
 <script>
 (function () {
   var TABS = [
-    { id: 'ppt', name: '예배 PPT', src: 'ppt/', ic: '📽️', c: 'c1', tag: '매주', desc: '테마를 고르고 찬송·교독문·성경을 넣으면 주일 예배 PPT가 바로 나와요. 어린이 예배 설교 PPT와 퀴즈 타임도.' },
-    { id: 'jubo', name: '주보', src: 'jubo.html', ic: '📄', c: 'c3', tag: '매주', desc: '어린이·어른 예배 4쪽 주보를 A4 한 장 앞뒤로 인쇄해요. 사 온 컬러 표지에도 글자만 맞춰 찍어요.' },
+    { id: 'ppt', name: '예배 PPT', src: 'ppt/?mode=adult', ic: '📽️', c: 'c1', tag: '매주', desc: '테마를 고르고 찬송·교독문·성경을 넣으면 주일 예배 PPT가 바로 나와요. 찬송 악보와 말씀까지 들어가고, PDF로도 저장해요.' },
+    { id: 'jubo', name: '주보', src: 'jubo.html?mode=adult', ic: '📄', c: 'c3', tag: '매주', desc: '어른 예배 주보를 A4 한 장 앞뒤로 인쇄해요.' },
     { id: 'sermon', name: '설교 초안', src: 'sermon.html', ic: '✍️', c: 'c2', desc: '본문을 넣으면 설교 개요와 초안을 같이 써 봐요.' },
+    { id: 'kppt', name: '어린이 예배 PPT', src: 'ppt/?mode=kids', ic: '🌈', c: 'c4', tag: '매주', desc: '어린이 테마로 예배 PPT를 만들어요. 설교 PPT를 넣고 퀴즈 타임 문제도 같이 들어가요.' },
+    { id: 'kjubo', name: '어린이 주보', src: 'jubo.html?mode=kids', ic: '📄', c: 'c3', desc: '사 온 컬러 표지에 맞춰 찍는 어린이 예배 4쪽 주보예요.' },
     { id: 'quiz', name: '성경 퀴즈', src: 'quiz.html', ic: '🏆', c: 'c4', desc: '본문을 넣으면 퀴즈 문제가 나오고, 퀴즈 대회·카드 뒤집기·다섯고개·초성 퀴즈로 바로 열어요.' },
     { id: 'news', name: '신문 사설', src: 'news.html', ic: '📰', c: 'c3', desc: '사설을 골라 담으면 요약·어휘·의견 활동지가 붙은 노트 한 권이 돼요.' },
     { id: 'choir', name: '성가대 찬양', src: 'choir.html', ic: '🎵', c: 'c4', desc: '2012년부터 부른 곡을 찾고, 오래 안 부른 곡을 골라 봐요.' },
@@ -117,7 +119,7 @@
   var GROUPS = [
     { id: 'worship', name: '주일 예배', ic: '⛪', desc: '매주 예배 준비', tabs: ['ppt', 'jubo', 'sermon', 'news'] },
     { id: 'praise', name: '찬양', ic: '🎵', desc: '곡 찾고 영상 듣기', tabs: ['choir', 'kids'] },
-    { id: 'school', name: '교회학교', ic: '🐑', desc: '아이들 활동과 준비물', tabs: ['quiz', 'name'] },
+    { id: 'school', name: '교회학교', ic: '🐑', desc: '어린이 예배와 아이들 활동', tabs: ['kppt', 'kjubo', 'quiz', 'name'] },
     { id: 'event', name: '절기 행사', ic: '🎄', desc: '절기 때 순서지·가랜드·대본', tabs: ['event'] }
   ];
   function tabOf(id) { return TABS.filter(function (x) { return x.id === id; })[0]; }
