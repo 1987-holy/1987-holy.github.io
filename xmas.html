@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="look.js"></script>
 <title>성탄 순서지 만들기</title>
 <script src="fonts.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10,16 +11,16 @@
 <style>
   :root { --ink:#2b2622; --sub:#7a7068; --line:#e6dfd6; --bg:#faf7f2; --accent:#a23b34; }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font-family:'Nanum Gothic',sans-serif; font-size:15px; line-height:1.55; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--lk-body,'Nanum Gothic'),sans-serif; font-size:15px; line-height:1.55; }
   .wrap { max-width:1180px; margin:0 auto; padding:24px 18px 80px; }
-  h1 { font-family:'Gowun Batang',serif; font-size:26px; margin:0 0 2px; }
+  h1 { font-family:var(--lk-title,'Gowun Batang'),serif; font-size:26px; margin:0 0 2px; }
   .lead { color:var(--sub); margin:0 0 18px; }
   .grid { display:grid; grid-template-columns: 420px 1fr; gap:22px; align-items:start; }
   @media (max-width:900px){ .grid { grid-template-columns:1fr; } }
-  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:16px; }
+  .card { background:var(--surface,#fff); border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:16px; }
   .card h2 { font-size:16px; margin:0 0 12px; }
   label { display:block; font-weight:700; font-size:13px; margin:10px 0 4px; }
-  input, textarea, select { width:100%; font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--ink); }
+  input, textarea, select { width:100%; font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:9px; background:var(--surface,#fff); color:var(--ink); }
   .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   table.rows { width:100%; border-collapse:collapse; }
   table.rows td { padding:3px 2px; vertical-align:top; }
@@ -27,7 +28,7 @@
   table.rows td.k { width:20%; } table.rows td.w { width:24%; } table.rows td.x { width:28px; }
   .rm, .mv { background:none; border:0; color:var(--sub); cursor:pointer; font-size:16px; padding:4px; }
   button.main { font:inherit; font-weight:700; border:0; border-radius:10px; padding:10px 16px; cursor:pointer; background:var(--accent); color:#fff; }
-  button.ghost { font:inherit; border:1px solid var(--line); border-radius:10px; padding:8px 12px; cursor:pointer; background:#fff; color:var(--ink); }
+  button.ghost { font:inherit; border:1px solid var(--line); border-radius:10px; padding:8px 12px; cursor:pointer; background:var(--surface,#fff); color:var(--ink); }
   .row-actions { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
   .hint { color:var(--sub); font-size:12.5px; }
   .check { display:flex; align-items:center; gap:8px; margin-top:10px; font-weight:400; font-size:14px; }

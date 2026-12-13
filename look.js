@@ -1,5 +1,5 @@
 // 꾸미기: 머리줄의 '🎨 꾸미기' 단추 → 파스텔 색과 제목·본문 글꼴을 고른다. 고른 것은 이 브라우저에만 기억한다(서버 저장 없음).
-// 색은 html[data-theme], 글꼴은 html의 --f-title(제목)·--f-body(본문)를 바꾼다. 화면에만 적용하고, 만드는 PPT·노트에는 영향 없음.
+// 색은 html[data-theme]과 --bg·--accent 같은 변수, 글꼴은 html의 --lk-title(제목)·--lk-body(본문)를 바꾼다. 화면에만 적용하고, 만드는 PPT·노트에는 영향 없음.
 // 이 파일을 넣은 페이지(메인, 성가대, 신문 사설, 성탄 순서지)는 같은 저장값을 읽어서 함께 바뀐다.
 (function () {
   // [키, 이름, 바탕, 강조색, 강조 옅은색, 글자, 흐린 글자, 선]
@@ -31,7 +31,10 @@
     root.dataset.theme = t[0];
     st.setProperty('--bg', t[2]); st.setProperty('--accent', t[3]); st.setProperty('--accent-soft', t[4]);
     st.setProperty('--ink', t[5]); st.setProperty('--muted', t[6]); st.setProperty('--sub', t[6]); st.setProperty('--line', t[7]);
-    st.setProperty('--surface', t[0] === 'nightsea' ? '#282D3E' : '#FFFFFF');
+    var surf = t[0] === 'nightsea' ? '#282D3E' : '#FFFFFF';
+    st.setProperty('--surface', surf);
+    // 예배 PPT 화면이 쓰는 이름도 같이
+    st.setProperty('--fg', t[5]); st.setProperty('--soft', t[4]); st.setProperty('--accent-fg', surf);
     root.style.colorScheme = t[0] === 'nightsea' ? 'dark' : 'light';
   }
   function fontOf(name) { for (var i = 0; i < ALL.length; i++) if (ALL[i][0] === name) return ALL[i]; return null; }
@@ -51,8 +54,9 @@
   }
   function applyLook(L, save) {
     var tf = fontOf(L.title), bf = fontOf(L.body), st = root.style, isDef = L.title === DEF.title && L.body === DEF.body;
-    st.setProperty('--f-title', '"' + tf[1] + '"' + FALLBACK.title);
-    st.setProperty('--f-body', '"' + bf[1] + '"' + FALLBACK.body);
+    var tv = '"' + tf[1] + '"' + FALLBACK.title, bv = '"' + bf[1] + '"' + FALLBACK.body;
+    st.setProperty('--lk-title', tv); st.setProperty('--lk-body', bv);
+    st.setProperty('--display', tv); st.setProperty('--body', bv);   // 예배 PPT 화면이 쓰는 이름
     var url = fontURL(L), link = document.getElementById('look-font');
     if (url) {
       if (!link) { link = document.createElement('link'); link.rel = 'stylesheet'; link.id = 'look-font'; }
@@ -79,11 +83,11 @@
     var lf = document.getElementById('look-font'); if (lf) document.head.appendChild(lf);
   }
 
-  var CSS = '.look-dlg{width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px);margin:auto;padding:0;box-sizing:border-box;background:var(--surface,#fff);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 48px rgba(0,0,0,.25);font-family:var(--f-body);font-size:16px;overflow:hidden}' +
+  var CSS = '.look-dlg{width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px);margin:auto;padding:0;box-sizing:border-box;background:var(--surface,#fff);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 48px rgba(0,0,0,.25);font-family:var(--lk-body);font-size:16px;overflow:hidden}' +
     '.look-dlg[open]{display:flex;flex-direction:column}@supports (height:100dvh){.look-dlg{max-height:calc(100dvh - 24px)}}.look-dlg::backdrop{background:rgba(10,14,24,.45)}' +
     '.look-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}.look-head b{font-size:1.05rem}' +
     '.look-dlg button{font:inherit;color:var(--ink);cursor:pointer}.look-x{border:0;background:none;font-size:1.1rem;padding:2px 8px;border-radius:8px;color:var(--muted)!important}' +
-    '.look-dlg h3{margin:12px 16px 6px;font-size:.85rem;color:var(--muted);font-family:var(--f-body)}' +
+    '.look-dlg h3{margin:12px 16px 6px;font-size:.85rem;color:var(--muted);font-family:var(--lk-body)}' +
     '.look-sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:4px;padding:0 12px}' +
     '.look-sw button{display:flex;align-items:center;gap:8px;border:1px solid transparent;background:none;border-radius:8px;padding:6px;font-size:.86rem;text-align:left}' +
     '.look-sw button.on{border-color:var(--accent);background:var(--accent-soft)}' +
@@ -94,7 +98,7 @@
     '.look-msg{margin:0 16px;font-size:.82rem;color:#c0392b;min-height:0}' +
     '.look-fonts{flex:1 1 auto;min-height:120px;overflow-y:auto;display:grid;gap:6px;align-content:start;padding:2px 16px 8px}' +
     '.look-fonts button{border:2px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);text-align:left;font-size:1.05rem;line-height:1.4;overflow-wrap:anywhere}' +
-    '.look-fonts button.on{border-color:var(--accent)}.look-fonts button:disabled{opacity:.4;cursor:default}.look-fonts small{display:block;margin-top:2px;font-family:var(--f-body);font-size:.74rem;color:var(--muted)}' +
+    '.look-fonts button.on{border-color:var(--accent)}.look-fonts button:disabled{opacity:.4;cursor:default}.look-fonts small{display:block;margin-top:2px;font-family:var(--lk-body);font-size:.74rem;color:var(--muted)}' +
     '.look-acts{display:flex;justify-content:flex-end;gap:8px;padding:10px 16px 12px;border-top:1px solid var(--line)}' +
     '.look-acts button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 14px;font-size:.9rem}.look-acts .look-close{background:var(--accent);border-color:var(--accent);color:var(--surface,#fff)}' +
     '@media (max-width:480px){.look-sw{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:0 10px}.look-sw button{padding:4px;gap:5px;font-size:.78rem}.look-sw .sw{width:18px;height:18px}.look-fonts{min-height:180px}}';

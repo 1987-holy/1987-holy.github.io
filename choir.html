@@ -8,11 +8,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script src="look.js"></script>
 <style>
-  :root { --ink:#342E44; --muted:#6C6581; --line:#E6DDF5; --bg:#F7F4FC; --surface:#fff; --accent:#6B56B0; --accent-soft:#ECE5FA; --f-title:'Gowun Batang',serif; --f-body:'Gowun Dodum',sans-serif; }
+  :root { --ink:#342E44; --muted:#6C6581; --line:#E6DDF5; --bg:#F7F4FC; --surface:#fff; --accent:#6B56B0; --accent-soft:#ECE5FA; --lk-title:'Gowun Batang',serif; --lk-body:'Gowun Dodum',sans-serif; }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--f-body); font-size:15px; line-height:1.55; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--lk-body); font-size:15px; line-height:1.55; }
   .wrap { max-width:980px; margin:0 auto; padding:24px 18px 80px; }
-  h1 { font-family:var(--f-title); font-size:26px; margin:0 0 2px; }
+  h1 { font-family:var(--lk-title); font-size:26px; margin:0 0 2px; }
   .lead { color:var(--muted); margin:0 0 18px; }
   .card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px 20px; margin-bottom:16px; }
   .views { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
@@ -23,6 +23,10 @@
   .tools input { flex:1; min-width:200px; }
   .add { margin-left:auto; text-decoration:none; font-weight:700; background:var(--accent); color:var(--surface); border-radius:10px; padding:10px 16px; white-space:nowrap; }
   .info { color:var(--muted); font-size:13px; margin:10px 0 0; }
+  .caps { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+  .caps button { font:inherit; font-size:14px; border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:999px; padding:6px 14px; cursor:pointer; }
+  .caps button:hover { border-color:var(--accent); color:var(--accent); }
+  .caps button.on { background:var(--accent); border-color:var(--accent); color:var(--surface); }
   table { width:100%; border-collapse:collapse; }
   th { text-align:left; font-size:12.5px; color:var(--muted); font-weight:700; padding:8px 8px; border-bottom:2px solid var(--line); white-space:nowrap; }
   td { padding:9px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
@@ -36,8 +40,8 @@
   .ago { white-space:nowrap; color:var(--accent); font-weight:700; }
   .msg { color:var(--muted); text-align:center; padding:30px 0; }
   .msg.err { color:#b3261e; }
-  h2.yr { font:700 20px var(--f-title); margin:22px 0 4px; }
-  h2.yr small { font:400 13px var(--f-body); color:var(--muted); margin-left:8px; }
+  h2.yr { font:700 20px var(--lk-title); margin:22px 0 4px; }
+  h2.yr small { font:400 13px var(--lk-body); color:var(--muted); margin-left:8px; }
   mark { background:#fbe3a6; color:inherit; border-radius:3px; }
   @media (max-width:640px){ .add { margin-left:0; width:100%; text-align:center; } td.s.hide { display:none; } }
 </style>
@@ -59,6 +63,7 @@
       <select id="gap" hidden><option value="3">3년 넘게 안 부른 곡</option><option value="5" selected>5년 넘게 안 부른 곡</option><option value="8">8년 넘게 안 부른 곡</option></select>
       <a class="add" id="addLink" href="#" target="_blank" rel="noopener">＋ 시트에 곡 추가하기</a>
     </div>
+    <div class="caps" id="caps" hidden></div>
     <p class="info" id="info">시트를 불러오는 중이에요…</p>
   </div>
 
@@ -131,7 +136,7 @@
   for (var i = 0; i < vs.length; i++) vs[i].onclick = function () {
     view = this.dataset.v;
     for (var j = 0; j < vs.length; j++) vs[j].className = vs[j] === this ? 'on' : '';
-    $('gap').hidden = view !== 'old'; $('year').hidden = view === 'old';
+    $('gap').hidden = view !== 'old'; $('year').hidden = view !== 'find'; $('caps').hidden = view !== 'year';
     draw();
   };
   $('q').oninput = draw; $('year').onchange = draw; $('gap').onchange = draw;
@@ -151,8 +156,14 @@
     var i = text.toLowerCase().indexOf(q.toLowerCase());
     return i < 0 ? esc(text) : esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length));
   }
+  function drawCaps() {   // 년도별 목록: 연도 캡슐을 누르면 그 해만
+    var cur = $('year').value, ys = Array.prototype.map.call($('year').options, function (o) { return o.value; });
+    $('caps').innerHTML = ys.map(function (y) { return '<button type="button" data-y="' + y + '" class="' + (y === cur ? 'on' : '') + '">' + (y ? y + '년' : '전체') + '</button>'; }).join('');
+  }
+  $('caps').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; $('year').value = b.dataset.y; draw(); };
   function draw() {
     if (!rows.length) return;
+    drawCaps();
     var q = $('q').value.trim(), yr = $('year').value, out = $('out');
     if (view === 'year') {
       var by = {};
