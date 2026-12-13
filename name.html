@@ -53,11 +53,55 @@
   /* 3. 그림 스티커 */
   .s-pic { outline:none; }
   .s-pic img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
-  .s-pic .nm { position:absolute; left:20%; right:20%; top:56%; height:20%; display:flex; align-items:center; justify-content:center; }
+  .s-pic .nm { position:absolute; left:14%; right:14%; top:60%; height:21%; display:flex; align-items:center; justify-content:center; }
   /* 4. 깔끔 */
   .s-clean { background:#fff; }
   .s-clean .frame { position:absolute; inset:7%; border:2.5px solid var(--c); border-radius:14px; }
   .s-clean .top { font-family:'Gowun Dodum',sans-serif; color:var(--d); letter-spacing:.08em; }
+  .tag > * { position:relative; z-index:1; }
+  /* 성경 그림 카드 10가지 */
+  .s-moon.d1::before { content:''; position:absolute; inset:6%; border:2px solid var(--c); border-radius:12px; }
+  .s-moon.d2 { background:#fff !important; }
+  .s-moon.d2::before { content:''; position:absolute; left:9%; right:9%; top:5%; bottom:5%; background:var(--c2); border:2px solid var(--c); border-radius:50% 50% 8px 8px / 28% 28% 8px 8px; }
+  .s-moon.d3::before, .s-moon.d3::after { content:''; position:absolute; left:0; right:0; height:8%; background:var(--c); }
+  .s-moon.d3::before { top:0; } .s-moon.d3::after { bottom:0; }
+  .s-moon.d4 { background:#fff !important; } .s-moon.d4 .ic { background:var(--c2); border:2px solid var(--c); border-radius:50%; padding:.14em; }
+  .s-moon.d5 { background:#FBF4E4 !important; }
+  .s-moon.d5::before, .s-moon.d5::after { content:''; position:absolute; left:3%; right:3%; height:6%; background:#E7D5AE; border-radius:999px; box-shadow:inset 0 -2px 0 rgba(0,0,0,.08); }
+  .s-moon.d5::before { top:3%; } .s-moon.d5::after { bottom:3%; }
+  .s-moon.d6 { background:#2B3352 !important; } .s-moon.d6 .nm { color:#fff; } .s-moon.d6 .st, .s-moon.d6 .vs, .s-moon.d6 .sb { color:#E4DEFF; }
+  .s-moon.d7 { background:#fff !important; }
+  .s-moon.d7::before { content:''; position:absolute; inset:4%; border-radius:14px; padding:4px; background:linear-gradient(135deg,#FFB3B3,#FFD9A0,#FFF2A0,#BDEBC0,#B5D8FF,#D7C2FF); -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; }
+  .s-moon.d8 { background:#fff !important; } .s-moon.d8::before { content:''; position:absolute; inset:5%; background:var(--c2); border:3px dotted var(--d); border-radius:4px; }
+  .s-moon.d9 { display:grid; grid-template-columns:42% 1fr; align-content:center; align-items:center; text-align:left; }
+  .s-moon.d9 .ic { grid-row:1 / span 3; text-align:center; } .s-moon.d9 .st { display:none; } .s-moon.d9 .nm, .s-moon.d9 .sb, .s-moon.d9 .vs { grid-column:2; padding:0; justify-self:start; }
+  /* 행사 명찰 10가지 */
+  .s-event.d1 { flex-direction:column-reverse; }
+  .s-event.d2 { flex-direction:row; } .s-event.d2 .band { width:24%; height:100% !important; writing-mode:vertical-rl; letter-spacing:.1em; }
+  .s-event.d3 .band { border-radius:0 0 50% 50% / 0 0 35% 35%; }
+  .s-event.d4 { background:#fff; } .s-event.d4 .band { width:86%; margin-top:6%; height:22% !important; border-radius:999px; }
+  .s-event.d5 { background:#fff; } .s-event.d5 .band { width:94%; margin-top:7%; height:22% !important; clip-path:polygon(0 0,100% 0,95% 50%,100% 100%,0 100%,5% 50%); }
+  .s-event.d6 { background:#fff; } .s-event.d6 .band { background:none; border-bottom:4px double var(--d); width:84%; }
+  .s-event.d6 .body { border-bottom:4px double var(--d); width:84%; margin-bottom:7%; }
+  .s-event.d7 { background:var(--c); } .s-event.d7 .band { background:none; height:24% !important; }
+  .s-event.d7 .body { background:#fff; width:86%; flex:none; height:64%; border-radius:12px; }
+  .s-event.d8 { background:linear-gradient(160deg, var(--c) 0 34%, var(--c2) 34%); } .s-event.d8 .band { background:none; justify-content:flex-start; padding-left:8%; }
+  .s-event.d9 { background:#fff; } .s-event.d9 .band { width:84%; margin-top:6%; border-radius:999px 999px 0 0; }
+  .s-event.d9 .body { background:var(--c2); width:84%; margin-bottom:6%; }
+  /* 깔끔한 이름표 10가지 */
+  .s-clean.d1 .frame { border-style:double; border-width:7px; }
+  .s-clean.d2 .frame { border:0; border-radius:0; background:
+    linear-gradient(var(--c),var(--c)) top left/22% 4px, linear-gradient(var(--c),var(--c)) top left/4px 22%,
+    linear-gradient(var(--c),var(--c)) top right/22% 4px, linear-gradient(var(--c),var(--c)) top right/4px 22%,
+    linear-gradient(var(--c),var(--c)) bottom left/22% 4px, linear-gradient(var(--c),var(--c)) bottom left/4px 22%,
+    linear-gradient(var(--c),var(--c)) bottom right/22% 4px, linear-gradient(var(--c),var(--c)) bottom right/4px 22%; background-repeat:no-repeat; }
+  .s-clean.d3 .frame { display:none; } .s-clean.d3 .nm { border-bottom:3px solid var(--c); padding:0 .3em .12em; }
+  .s-clean.d4 .frame { display:none; } .s-clean.d4 { box-shadow:inset calc(var(--u) * .07) 0 0 var(--c); }
+  .s-clean.d5 .frame { display:none; } .s-clean.d5 .nm { background:var(--c2); border:2px solid var(--c); border-radius:999px; padding:.12em .7em; }
+  .s-clean.d6 .frame { border-width:1.5px; } .s-clean.d6::after { content:'✝'; position:absolute; z-index:0; font-size:calc(var(--u) * .8); color:var(--c); opacity:.35; line-height:1; }
+  .s-clean.d7::before { content:'✝'; position:relative; z-index:1; width:1.7em; height:1.7em; line-height:1.7em; border-radius:50%; background:var(--c); color:var(--d); font-size:calc(var(--u) * .08); margin-bottom:2%; }
+  .s-clean.d8 { background:var(--c2); } .s-clean.d8 .frame { border:0; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.12); z-index:0; }
+  .s-clean.d9 .frame { border-style:dashed; }
   @media print {
     @page { size:A4; margin:0; }
     body { background:#fff; }
@@ -90,7 +134,8 @@
       <label>크기 (A4 한 장에)</label>
       <div class="chips" id="size"></div>
       <div id="optMoon"><label>성경 그림</label><div class="chips" id="emoji"></div><p class="hint">여러 개를 고르면 돌아가며 나와요. 그림 아래에 이야기 이름이 작게 나와요.</p></div>
-      <div id="optPic"><label>그림</label><div class="chips" id="pic"></div></div>
+      <div id="optDesign"><label>디자인</label><div class="chips" id="design"></div></div>
+      <div id="optPic"><label>성경 그림 <span class="hint">(여러 개 고르면 돌아가며 나와요)</span></label><div class="chips" id="pic"></div></div>
       <div id="optEvent">
         <div class="row2"><div><label for="event">위 띠 글</label><input id="event" value="여름성경학교"></div>
         <div><label for="evIcon">띠 그림</label><input id="evIcon" value="☀️"></div></div>
@@ -124,12 +169,19 @@
   var VERSES = [['여호와는 나의 목자시니', '시 23:1'], ['너는 내 것이라', '사 43:1'], ['네가 내 눈에 보배롭고 존귀하며', '사 43:4'], ['너희는 세상의 빛이라', '마 5:14'],
     ['나는 선한 목자라', '요 10:11'], ['하나님은 사랑이심이라', '요일 4:8'], ['내가 영원한 사랑으로 너를 사랑하기에', '렘 31:3'], ['내게 능력 주시는 자 안에서', '빌 4:13']];
   function verseFor(i) { if (st.verse === 'none') return ''; var v = st.verse === 'mix' ? VERSES[i % VERSES.length] : VERSES[+st.verse] || null; return v ? v[0] + ' (' + v[1] + ')' : ''; }
-  var PICS = [['name/001.png', '보라'], ['name/007.png', '초록']];
+  var PICS = [['ark', '노아의 방주'], ['lamb', '선한 목자'], ['david', '다윗과 물맷돌'], ['daniel', '다니엘과 사자'], ['jonah', '요나'],
+    ['loaves', '오병이어'], ['manger', '아기 예수'], ['moses', '홍해를 건넌 모세'], ['zacchaeus', '삭개오'], ['children', '어린이를 축복하신 예수님']];
+  var DESIGNS = {
+    moon: ['기본', '액자', '교회 창', '위아래 띠', '동그라미', '두루마리', '밤하늘', '무지개 테두리', '우표', '옆으로'],
+    event: ['위 띠', '아래 띠', '옆 띠', '물결 띠', '알약 띠', '리본', '두 줄', '색 바탕', '사선', '아치'],
+    clean: ['테두리', '두 줄 테두리', '모서리', '밑줄', '왼쪽 선', '알약', '큰 십자가', '작은 십자가', '카드', '점선']
+  };
   var COLORS = [['#FFE58A', '#FFFBEA', '#7A5B00'], ['#BFE3FF', '#F1F8FF', '#1F5C8F'], ['#C9EBD4', '#F2FBF5', '#2F7D52'],
     ['#FAD0DC', '#FFF4F7', '#A8456A'], ['#DCCEF7', '#F7F3FE', '#5B4A86'], ['#FFD3B5', '#FFF5EE', '#A0552A']];
   var FONTS = [['Jua', '주아'], ['Do Hyeon', '도현'], ['Black Han Sans', '검은고딕'], ['Gaegu', '개구'], ['Gowun Batang', '고운바탕']];
-  var st = { names: '', style: 'moon', size: { moon: '6', event: '6', pic: '6', clean: '8' }, emoji: ['🐑', '🕊️', '🌈', '⭐'], verse: '0', pic: 'name/001.png', event: '여름성경학교', evIcon: '✝️', sub: '', color: 0, font: 'Jua' };
+  var st = { names: '', style: 'moon', size: { moon: '6', event: '6', pic: '6', clean: '8' }, emoji: ['🐑', '🕊️', '🌈', '⭐'], verse: '0', pics: ['ark', 'lamb', 'david', 'daniel', 'jonah', 'loaves', 'manger', 'moses', 'zacchaeus', 'children'], design: { moon: 0, event: 0, clean: 0 }, event: '여름성경학교', evIcon: '✝️', sub: '', color: 0, font: 'Jua' };
   try { var sv = JSON.parse(localStorage.getItem(KEY) || 'null'); if (sv) for (var k in sv) st[k] = sv[k]; } catch (e) {}
+  if (!st.pics) st.pics = ['ark']; if (!st.design) st.design = { moon: 0, event: 0, clean: 0 };
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
@@ -144,7 +196,11 @@
       var i = st.emoji.indexOf(v); if (i >= 0) { if (st.emoji.length > 1) st.emoji.splice(i, 1); } else st.emoji.push(v);
     });
     chips($('verse'), [['none', '없음'], ['mix', '돌아가며']].concat(VERSES.map(function (v, i) { return [String(i), v[0] + ' (' + v[1] + ')']; })), function (v) { return v === String(st.verse); }, function (v) { st.verse = v; });
-    chips($('pic'), PICS, function (v) { return v === st.pic; }, function (v) { st.pic = v; });
+    chips($('pic'), PICS, function (v) { return st.pics.indexOf(v) >= 0; }, function (v) {
+      var i = st.pics.indexOf(v); if (i >= 0) { if (st.pics.length > 1) st.pics.splice(i, 1); } else st.pics.push(v);
+    });
+    if (DESIGNS[st.style]) chips($('design'), DESIGNS[st.style].map(function (d, i) { return [String(i), (i + 1) + '. ' + d]; }), function (v) { return +v === (st.design[st.style] || 0); }, function (v) { st.design[st.style] = +v; });
+    $('optDesign').hidden = !DESIGNS[st.style];
     chips($('font'), FONTS.map(function (f) { return [f[0], f[1], "font-family:'" + f[0] + "'"]; }), function (v) { return v === st.font; }, function (v) { st.font = v; });
     $('color').innerHTML = COLORS.map(function (c, i) { return '<button type="button" data-i="' + i + '" class="' + (i === st.color ? 'on' : '') + '" style="background:' + c[0] + '" aria-label="색 ' + (i + 1) + '"></button>'; }).join('');
     $('optMoon').hidden = st.style !== 'moon'; $('optPic').hidden = st.style !== 'pic'; $('optEvent').hidden = st.style !== 'event';
@@ -161,20 +217,20 @@
   }
   function fit(n, base) { var len = n.length; return len <= 3 ? base : base * 3 / Math.min(len, 8) * 1.05; }   // 긴 이름은 글자를 줄인다
   function tagHtml(p, i, w, h) {
-    var c = COLORS[st.color], u = Math.min(w, h), sub = p.s || st.sub, style = '--c:' + c[0] + ';--c2:' + c[1] + ';--d:' + c[2] + ";--tf:'" + st.font + "';width:" + w + 'mm;height:' + h + 'mm';
+    var c = COLORS[st.color], u = Math.min(w, h), sub = p.s || st.sub, dz = ' d' + (st.design[st.style] || 0), style = '--c:' + c[0] + ';--c2:' + c[1] + ';--d:' + c[2] + ";--tf:'" + st.font + "';--u:" + u + 'mm;width:' + w + 'mm;height:' + h + 'mm';
     if (st.style === 'moon') {
       var em = st.emoji[i % st.emoji.length];
-      return '<div class="tag s-moon" style="' + style + ';background:' + c[1] + '"><div class="ic" style="font-size:' + (u * .3) + 'mm">' + em + '</div><div class="st" style="font-size:' + (u * .055) + 'mm">' + esc(story(em)) + '</div>' +
+      return '<div class="tag s-moon' + dz + '" style="' + style + ';background:' + c[1] + '"><div class="ic" style="font-size:' + (u * .3) + 'mm">' + em + '</div><div class="st" style="font-size:' + (u * .055) + 'mm">' + esc(story(em)) + '</div>' +
         '<div class="nm" style="font-size:' + fit(p.n, u * .2) + 'mm;margin-top:' + (u * .04) + 'mm">' + esc(p.n) + '</div>' + (sub ? '<div class="sb" style="font-size:' + (u * .07) + 'mm">' + esc(sub) + '</div>' : '') + vs(i, u) + '</div>';
     }
     if (st.style === 'event') {
-      return '<div class="tag s-event" style="' + style + '"><div class="band" style="height:' + (h * .3) + 'mm;font-size:' + (u * .12) + 'mm">' + esc(st.evIcon) + ' ' + esc(st.event) + '</div>' +
+      return '<div class="tag s-event' + dz + '" style="' + style + '"><div class="band" style="height:' + (h * .3) + 'mm;font-size:' + (u * .12) + 'mm">' + esc(st.evIcon) + ' ' + esc(st.event) + '</div>' +
         '<div class="body"><div class="nm" style="font-size:' + fit(p.n, u * .24) + 'mm">' + esc(p.n) + '</div>' + (sub ? '<div class="sb" style="font-size:' + (u * .08) + 'mm;margin-top:' + (u * .03) + 'mm">' + esc(sub) + '</div>' : '') + vs(i, u) + '</div></div>';
     }
     if (st.style === 'pic') {
-      return '<div class="tag s-pic" style="' + style + '"><img src="' + st.pic + '" alt=""><div class="nm" style="font-size:' + fit(p.n, u * .12) + 'mm">' + esc(p.n) + '</div></div>';
+      return '<div class="tag s-pic" style="' + style + '"><img src="name/' + st.pics[i % st.pics.length] + '.jpg" alt=""><div class="nm" style="font-size:' + fit(p.n, u * .12) + 'mm">' + esc(p.n) + '</div></div>';
     }
-    return '<div class="tag s-clean" style="' + style + '"><div class="frame"></div>' + (st.sub && !p.s ? '<div class="top" style="font-size:' + (u * .075) + 'mm">' + esc(st.sub) + '</div>' : '') +
+    return '<div class="tag s-clean' + dz + '" style="' + style + '"><div class="frame"></div>' + (st.sub && !p.s ? '<div class="top" style="font-size:' + (u * .075) + 'mm">' + esc(st.sub) + '</div>' : '') +
       '<div class="nm" style="font-size:' + fit(p.n, u * .24) + 'mm;margin:' + (u * .03) + 'mm 0">' + esc(p.n) + '</div>' + (p.s ? '<div class="sb" style="font-size:' + (u * .08) + 'mm">' + esc(p.s) + '</div>' : '') + vs(i, u) + '</div>';
   }
   function vs(i, u) { var v = verseFor(i); return v ? '<div class="vs" style="font-size:' + (u * .058) + 'mm;margin-top:' + (u * .03) + 'mm">' + esc(v) + '</div>' : ''; }
