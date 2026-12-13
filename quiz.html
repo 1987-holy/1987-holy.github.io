@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>성경 퀴즈·게임</title>
+<script src="look.js"></script>
+<script src="ppt/app.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<style>
+  :root { --ink:#342E44; --muted:#6C6581; --line:#E6DDF5; --bg:#F7F4FC; --surface:#fff; --accent:#6B56B0; --accent-soft:#ECE5FA; --lk-title:'Gowun Batang',serif; --lk-body:'Gowun Dodum',sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--lk-body); font-size:15px; line-height:1.55; }
+  .wrap { max-width:1000px; margin:0 auto; padding:24px 18px 60px; }
+  h1 { font-family:var(--lk-title); font-size:26px; margin:0 0 2px; }
+  .lead { color:var(--muted); margin:0 0 16px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin-bottom:14px; }
+  .card h2 { font-size:16px; margin:0 0 10px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:8px 0 3px; }
+  input, select, textarea { width:100%; font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:9px; background:var(--surface); color:var(--ink); }
+  .row { display:grid; grid-template-columns:2fr 1fr 1fr; gap:10px; } @media (max-width:640px){ .row { grid-template-columns:1fr; } }
+  .btn { font:inherit; border:1px solid var(--line); border-radius:10px; padding:8px 14px; cursor:pointer; background:var(--surface); color:var(--ink); }
+  .btn.main { font-weight:700; background:var(--accent); border-color:var(--accent); color:var(--surface); }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; align-items:center; }
+  .hint { color:var(--muted); font-size:12.5px; }
+  .msg.err { color:#c0392b; }
+  table.qs { width:100%; border-collapse:collapse; font-size:14px; }
+  table.qs td { padding:3px; vertical-align:top; } table.qs td:first-child { width:28px; color:var(--muted); padding-top:10px; text-align:right; }
+  table.qs td:last-child { width:30px; } .x { border:0; background:none; color:var(--muted); cursor:pointer; font-size:16px; padding-top:8px; }
+  table.qs input.h { font-size:12.5px; padding:5px 8px; margin-top:3px; }
+  .games { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:12px; }
+  .game { text-align:left; border:1px solid var(--line); border-radius:14px; padding:16px; background:var(--surface); cursor:pointer; font:inherit; color:var(--ink); }
+  .game:hover { border-color:var(--accent); }
+  .game b { display:block; font-size:17px; margin:6px 0 4px; } .game span { font-size:28px; } .game p { margin:0; color:var(--muted); font-size:13px; }
+  details summary { cursor:pointer; font-weight:700; }
+
+  /* ── 무대(빔 프로젝터) ── */
+  #stage { position:fixed; inset:0; z-index:50; display:none; flex-direction:column; background:linear-gradient(160deg, var(--g1, #EDE6FB), var(--g2, #FCE7EF)); color:#2b2440; font-family:'Jua', sans-serif; user-select:none; }
+  #stage.on { display:flex; }
+  .sbar { display:flex; align-items:center; gap:10px; padding:12px 18px; }
+  .sbar .t { font-size:22px; color:#5b4a86; } .sbar .sp { flex:1; }
+  .sbar button { font:inherit; font-family:'Gowun Dodum',sans-serif; font-size:14px; border:0; background:rgba(255,255,255,.7); border-radius:99px; padding:7px 14px; cursor:pointer; color:#2b2440; }
+  .smain { flex:1; display:flex; align-items:center; justify-content:center; padding:2vh 4vw; min-height:0; }
+  .qbox { text-align:center; max-width:1100px; }
+  .qbox .no { font-size:3.2vh; color:#8a76c4; margin-bottom:2vh; }
+  .qbox .q { font-size:6.2vh; line-height:1.35; word-break:keep-all; }
+  .qbox .a { margin-top:4vh; font-size:8vh; color:#c0466d; min-height:10vh; }
+  .qbox .a.hide { visibility:hidden; }
+  .qbox .ini { font-size:13vh; letter-spacing:.15em; color:#5b4a86; }
+  .hints { display:flex; flex-direction:column; gap:1.6vh; align-items:center; }
+  .hints div { font-size:5vh; background:#fff; border-radius:2vh; padding:1vh 4vh; box-shadow:0 .6vh 2vh rgba(91,74,134,.12); }
+  .hints div.off { opacity:.0; }
+  .hints .n { color:#8a76c4; margin-right:2vh; }
+  .grid { display:grid; gap:1.6vh; width:min(92vw, 150vh); }
+  .grid button { aspect-ratio:4/3; border:0; border-radius:2.2vh; font-family:'Jua',sans-serif; font-size:7vh; color:#fff; cursor:pointer; box-shadow:0 .8vh 0 rgba(0,0,0,.12); transition:transform .15s; }
+  .grid button:hover { transform:translateY(-.5vh); }
+  .grid button.used { opacity:.25; box-shadow:none; }
+  .sfoot { display:flex; justify-content:center; gap:12px; padding:12px 18px 18px; flex-wrap:wrap; }
+  .team { display:flex; align-items:center; gap:8px; background:rgba(255,255,255,.75); border-radius:99px; padding:6px 8px 6px 16px; font-size:24px; }
+  .team b { min-width:46px; text-align:center; font-size:30px; color:#5b4a86; }
+  .team button { width:38px; height:38px; border-radius:50%; border:0; font-size:22px; cursor:pointer; background:#fff; }
+  .nav { display:flex; gap:10px; }
+  .nav button { font-family:'Gowun Dodum',sans-serif; font-size:17px; border:0; border-radius:12px; padding:12px 22px; cursor:pointer; background:#fff; color:#2b2440; }
+  .nav button.go { background:#6B56B0; color:#fff; }
+  #modal { position:absolute; inset:0; background:rgba(40,30,70,.35); display:none; align-items:center; justify-content:center; }
+  #modal.on { display:flex; }
+  #modal .in { background:#fff; border-radius:3vh; padding:5vh 6vh; width:min(90vw, 140vh); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>성경 퀴즈·게임</h1>
+  <p class="lead">본문을 넣으면 제미나이가 문제를 만들어 줘요. 문제를 확인하고 게임을 고르면 빔 프로젝터 화면처럼 크게 열려요.</p>
+
+  <div class="card">
+    <h2>1. 문제 만들기</h2>
+    <div class="row">
+      <div><label for="ref">본문 <span class="hint">예) 왕상 17~18장 · 왕하 5:1~14</span></label><input id="ref" placeholder="성경 범위"></div>
+      <div><label for="who">대상</label><select id="who"><option>유치부</option><option selected>초등부</option><option>청소년부</option><option>장년</option></select></div>
+      <div><label for="cnt">문제 수</label><select id="cnt"><option>10</option><option selected>12</option><option>15</option><option>20</option></select></div>
+    </div>
+    <label for="topic">더 넣을 말 <span class="hint">비워 둬도 돼요. 예) 여름성경학교 주제 "하나님의 보물"</span></label><input id="topic">
+    <div class="acts"><button class="btn main" id="make">제미나이로 문제 만들기</button><span class="msg hint" id="msg"></span></div>
+    <details style="margin-top:10px"><summary class="hint">제미나이 API 키 <span id="keyState"></span></summary>
+      <input id="gkey" type="password" placeholder="AIza…로 시작하는 키" autocomplete="off" style="margin-top:6px">
+      <p class="hint" style="margin:4px 0 0">이 브라우저에만 저장돼요. 예배 PPT·설교 초안과 같은 키를 써요.</p></details>
+  </div>
+
+  <div class="card">
+    <h2>2. 문제 확인 <span class="hint" id="qcount"></span></h2>
+    <p class="hint" style="margin:0 0 6px">고칠 곳은 바로 고치면 돼요. 아래 작은 칸은 다섯고개용 힌트(쉼표로 나눔)예요.</p>
+    <table class="qs"><tbody id="qs"></tbody></table>
+    <div class="acts"><button class="btn" id="addQ">＋ 문제 더하기</button><button class="btn" id="clearQ">모두 지우기</button>
+      <button class="btn" id="pasteQ">붙여 넣기로 넣기</button></div>
+    <textarea id="pasteBox" rows="5" style="display:none;margin-top:8px" placeholder="한 줄에 하나: 문제 / 정답"></textarea>
+  </div>
+
+  <div class="card">
+    <h2>3. 게임 고르기 <span class="hint">열린 화면에서 → 키나 스페이스로 넘겨요</span></h2>
+    <label for="teams">팀 수</label><select id="teams" style="max-width:140px"><option value="0">팀 없이</option><option>2</option><option selected>3</option><option>4</option></select>
+    <div class="games" style="margin-top:12px">
+      <button class="game" data-g="quiz"><span>🏆</span><b>퀴즈 대회</b><p>문제 → 정답 순서로 넘기며 팀 점수를 매겨요.</p></button>
+      <button class="game" data-g="card"><span>🃏</span><b>카드 뒤집기</b><p>번호 카드를 골라 나온 문제를 맞혀요.</p></button>
+      <button class="game" data-g="five"><span>🖐️</span><b>다섯고개</b><p>힌트를 하나씩 열어 정답을 맞혀요.</p></button>
+      <button class="game" data-g="ini"><span>ㄱ</span><b>초성 퀴즈</b><p>정답의 첫소리만 보고 맞혀요.</p></button>
+    </div>
+  </div>
+</div>
+
+<div id="stage">
+  <div class="sbar"><span class="t" id="stTitle"></span><span class="sp"></span><button id="fs">전체 화면</button><button id="close">닫기 ✕</button></div>
+  <div class="smain" id="smain"></div>
+  <div class="sfoot" id="sfoot"></div>
+  <div id="modal"><div class="in" id="modalIn"></div></div>
+</div>
+
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var KEY = 'church-quiz-v1', GKEY = 'worshipGeminiKey';
+var st = { qs: [], ref: '', who: '초등부', cnt: '12', topic: '' };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function save() { ['ref', 'who', 'cnt', 'topic'].forEach(function (k) { st[k] = $(k).value; }); try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+function load() { try { var o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o) st = Object.assign(st, o); } catch (e) {} ['ref', 'who', 'cnt', 'topic'].forEach(function (k) { if (st[k]) $(k).value = st[k]; }); }
+function gkey() { try { return (localStorage.getItem(GKEY) || '').trim(); } catch (e) { return ''; } }
+function keyUi() { $('gkey').value = gkey(); $('keyState').textContent = gkey() ? '· 넣어 두었어요' : '· 아직 없어요'; }
+$('gkey').onchange = function () { try { localStorage.setItem(GKEY, this.value.trim()); } catch (e) {} keyUi(); };
+['ref', 'who', 'cnt', 'topic'].forEach(function (k) { $(k).onchange = save; });
+
+// 문제 표
+function drawQs() {
+  $('qs').innerHTML = st.qs.map(function (q, i) {
+    return '<tr><td>' + (i + 1) + '</td><td><input data-i="' + i + '" data-k="q" value="' + esc(q.q) + '" placeholder="문제">' +
+      '<input class="h" data-i="' + i + '" data-k="hints" value="' + esc((q.hints || []).join(', ')) + '" placeholder="다섯고개 힌트 (쉼표로 5개)"></td>' +
+      '<td style="width:26%"><input data-i="' + i + '" data-k="a" value="' + esc(q.a) + '" placeholder="정답"></td><td><button class="x" data-del="' + i + '">×</button></td></tr>';
+  }).join('');
+  $('qcount').textContent = st.qs.length ? st.qs.length + '문제' : '아직 문제가 없어요';
+}
+$('qs').addEventListener('input', function (e) { var t = e.target, i = t.dataset.i; if (i == null) return; var q = st.qs[+i]; if (t.dataset.k === 'hints') q.hints = t.value.split(/[,，]/).map(function (s) { return s.trim(); }).filter(Boolean); else q[t.dataset.k] = t.value; save(); });
+$('qs').addEventListener('click', function (e) { var b = e.target.closest('[data-del]'); if (!b) return; st.qs.splice(+b.dataset.del, 1); drawQs(); save(); });
+$('addQ').onclick = function () { st.qs.push({ q: '', a: '', hints: [] }); drawQs(); save(); };
+$('clearQ').onclick = function () { if (!st.qs.length || confirm('문제를 모두 지울까요?')) { st.qs = []; drawQs(); save(); } };
+$('pasteQ').onclick = function () {
+  var b = $('pasteBox');
+  if (b.style.display === 'none') { b.style.display = 'block'; b.focus(); this.textContent = '이걸로 넣기'; return; }
+  b.value.split('\n').forEach(function (l) { var m = l.split(/\s*[\/|]\s*/); if (m[0] && m[0].trim()) st.qs.push({ q: m[0].trim(), a: (m[1] || '').trim(), hints: [] }); });
+  b.value = ''; b.style.display = 'none'; this.textContent = '붙여 넣기로 넣기'; drawQs(); save();
+};
+
+// 성경 본문 + 제미나이
+function bibleText(refText) {
+  var C = window.WorshipCore;
+  // "왕상 17~18장"처럼 장 범위만 쓴 것은 "17:1~18:999"로 바꿔 읽어요
+  var ref = C && C.parseRef(refText.trim().replace(/(\d+)\s*[~\-–]\s*(\d+)\s*장$/, '$1:1~$2:999'));
+  if (!ref) return Promise.reject(new Error('본문을 알아볼 수 없어요. 예) 왕하 5:1~14, 왕상 17~18장'));
+  return fetch('ppt/bible/' + ref.file.slice(0, 4) + '.txt').then(function (r) { return r.text(); }).then(function (t) {
+    var l = C.pickVerses(t, ref); if (!l.length) throw new Error('본문을 찾지 못했어요.');
+    return { label: C.refLabel(ref).replace(/장 1절~(\d+장) 999절/, '~$1'), text: l.map(function (v) { return v.c + ':' + v.v + ' ' + v.text; }).join('\n').slice(0, 30000) };
+  });
+}
+var MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-4-hydrogen'];
+function gemini(prompt) {
+  var key = gkey(), last = '';
+  if (!key) return Promise.reject(new Error('제미나이 API 키를 먼저 넣어 주세요. (아래 [제미나이 API 키]를 눌러요)'));
+  var body = JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.7, maxOutputTokens: 12000, responseMimeType: 'application/json' } });
+  function go(i, t) {
+    if (i >= MODELS.length) return Promise.reject(new Error('문제를 만들지 못했어요: ' + last));
+    return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODELS[i] + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: body })
+      .then(function (r) { return r.text().then(function (raw) {
+        if (r.ok) { var c = (JSON.parse(raw).candidates || [])[0]; var tx = c && c.content ? c.content.parts.filter(function (p) { return p.text && !p.thought; }).map(function (p) { return p.text; }).join('') : ''; if (tx) return tx; last = '빈 답'; return go(i + 1, 0); }
+        var msg = ''; try { msg = JSON.parse(raw).error.message; } catch (e) { msg = raw.slice(0, 120); } last = r.status + ' ' + msg;
+        if ((r.status === 400 && /API key/i.test(msg)) || r.status === 403) throw new Error('제미나이 API 키가 맞지 않아요.');
+        if ((r.status === 429 || r.status >= 500) && t < 1) return new Promise(function (ok) { setTimeout(ok, 3000); }).then(function () { return go(i, t + 1); });
+        return go(i + 1, 0);
+      }); }, function (e) { last = String(e.message || e); return go(i + 1, 0); });
+  }
+  return go(0, 0);
+}
+$('make').onclick = function () {
+  save(); var ref = $('ref').value.trim(), n = +$('cnt').value, who = $('who').value;
+  if (!ref) { $('msg').textContent = '본문을 먼저 넣어 주세요.'; $('msg').className = 'msg err'; return; }
+  this.disabled = true; $('msg').className = 'msg hint'; $('msg').textContent = '본문을 읽고 문제를 만드는 중… (30초쯤)';
+  var btn = this;
+  bibleText(ref).then(function (p) {
+    return gemini([
+      who + ' 성경 퀴즈 대회에 낼 문제를 ' + n + '개 만들어 줘.', '본문: ' + p.label, '본문 말씀(개역개정):\n' + p.text, $('topic').value ? '참고: ' + $('topic').value : '',
+      '규칙:', '- 정답은 짧은 낱말이나 이름(1~6글자 정도). 정답이 하나로 딱 떨어지게.', '- 본문에 있는 내용만 묻기. 앞은 쉽고 뒤로 갈수록 어렵게.',
+      '- ' + who + '가 읽기 쉬운 말로, 한 문제는 한두 문장.', '- 문제마다 다섯고개 힌트 5개: 정답을 바로 말하지 않고, 어려운 힌트부터 쉬운 힌트 순으로. 마지막 힌트는 "○글자예요" 같은 글자 수 힌트.',
+      'JSON으로만 답해: {"quiz":[{"q":"문제","a":"정답","hints":["힌트1","힌트2","힌트3","힌트4","힌트5"]}]}'
+    ].filter(Boolean).join('\n'));
+  }).then(function (tx) {
+    var a = tx.indexOf('{'), b = tx.lastIndexOf('}'), q = JSON.parse(tx.slice(a, b + 1)).quiz || [];
+    q = q.filter(function (x) { return x && x.q && x.a; }).map(function (x) { return { q: String(x.q).trim(), a: String(x.a).trim(), hints: (x.hints || []).map(String).slice(0, 5) }; });
+    if (!q.length) throw new Error('문제를 읽지 못했어요. 한 번 더 눌러 주세요.');
+    st.qs = q; drawQs(); save(); $('msg').textContent = q.length + '문제를 만들었어요. 확인하고 게임을 골라 주세요.';
+  }).catch(function (e) { $('msg').className = 'msg err'; $('msg').textContent = String(e.message || e); })
+    .then(function () { btn.disabled = false; });
+};
+
+// ── 무대 ──
+var G = { mode: '', i: 0, step: 0, used: {}, score: [] }, COLORS = ['#9B87D9', '#E58FAE', '#6DBA9C', '#F0A46C', '#6F9BD8', '#D9B44A'];
+function teamsN() { return +$('teams').value; }
+function open(mode) {
+  var list = st.qs.filter(function (q) { return q.q && q.a; });
+  if (!list.length) { alert('문제를 먼저 만들어 주세요.'); return; }
+  if (mode === 'five' && !list.some(function (q) { return q.hints && q.hints.length; })) { alert('다섯고개 힌트가 있는 문제가 없어요. 제미나이로 만들거나 힌트 칸을 채워 주세요.'); return; }
+  G = { mode: mode, i: 0, step: 0, used: {}, score: [], list: mode === 'five' ? list.filter(function (q) { return q.hints && q.hints.length; }) : list };
+  for (var t = 0; t < teamsN(); t++) G.score.push(0);
+  $('stTitle').textContent = { quiz: '🏆 퀴즈 대회', card: '🃏 카드 뒤집기', five: '🖐️ 다섯고개', ini: 'ㄱ 초성 퀴즈' }[mode] + (st.ref ? ' · ' + st.ref : '');
+  $('stage').classList.add('on'); draw();
+}
+document.querySelectorAll('.game').forEach(function (b) { b.onclick = function () { open(b.dataset.g); }; });
+$('close').onclick = function () { $('stage').classList.remove('on'); $('modal').classList.remove('on'); if (document.fullscreenElement) document.exitFullscreen(); };
+$('fs').onclick = function () { if (document.fullscreenElement) document.exitFullscreen(); else $('stage').requestFullscreen && $('stage').requestFullscreen(); };
+
+function initials(s) {
+  var CH = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  return Array.prototype.map.call(s, function (c) { var k = c.charCodeAt(0) - 0xAC00; return k >= 0 && k < 11172 ? CH[Math.floor(k / 588)] : c; }).join('');
+}
+function teamBar(extra) {
+  var h = G.score.map(function (s, t) { return '<div class="team" style="border:3px solid ' + COLORS[t] + '">' + (t + 1) + '팀 <b>' + s + '</b><button data-t="' + t + '" data-d="-1">−</button><button data-t="' + t + '" data-d="1">＋</button></div>'; }).join('');
+  return h + (extra || '');
+}
+function qView(q, no, showA, inner) {
+  return '<div class="qbox"><div class="no">' + no + '</div>' + (inner || '<div class="q">' + esc(q.q) + '</div>') + '<div class="a' + (showA ? '' : ' hide') + '">' + esc(q.a) + '</div></div>';
+}
+function draw() {
+  var L = G.list, q = L[G.i], m = G.mode, main = '', nav = '';
+  if (m === 'quiz' || m === 'ini') {
+    var inner = m === 'ini' ? '<div class="q" style="font-size:4vh;color:#8a76c4">' + esc(q.q) + '</div><div class="ini">' + esc(initials(q.a)) + '</div>' : '';
+    main = qView(q, '#' + (G.i + 1) + ' / ' + L.length, G.step > 0, inner);
+    nav = '<div class="nav"><button data-nav="prev">← 이전</button><button class="go" data-nav="next">' + (G.step ? '다음 문제 →' : '정답 보기') + '</button></div>';
+  } else if (m === 'five') {
+    var hs = q.hints || [];
+    main = '<div class="qbox"><div class="no">#' + (G.i + 1) + ' / ' + L.length + ' · 나는 누구일까요?</div><div class="hints">' + hs.map(function (h, k) { return '<div class="' + (k < G.step ? '' : 'off') + '"><span class="n">' + (k + 1) + '</span>' + esc(h) + '</div>'; }).join('') + '</div>' +
+      '<div class="a' + (G.step > hs.length ? '' : ' hide') + '">' + esc(q.a) + '</div></div>';
+    nav = '<div class="nav"><button data-nav="prev">← 이전</button><button class="go" data-nav="next">' + (G.step < hs.length ? '힌트 ' + (G.step + 1) + ' 열기' : G.step === hs.length ? '정답 보기' : '다음 문제 →') + '</button></div>';
+  } else if (m === 'card') {
+    var n = L.length, cols = n <= 12 ? 4 : n <= 16 ? 4 : 5;
+    main = '<div class="grid" style="grid-template-columns:repeat(' + cols + ',1fr)">' + L.map(function (x, k) { return '<button data-card="' + k + '" class="' + (G.used[k] ? 'used' : '') + '" style="background:' + COLORS[k % COLORS.length] + '">' + (k + 1) + '</button>'; }).join('') + '</div>';
+  }
+  $('smain').innerHTML = main;
+  $('sfoot').innerHTML = teamBar(nav);
+}
+function next() {
+  var m = G.mode, L = G.list, max = m === 'five' ? (L[G.i].hints || []).length + 1 : 1;
+  if (m === 'card') return;
+  if (G.step < max) G.step++; else if (G.i < L.length - 1) { G.i++; G.step = 0; } else { $('smain').innerHTML = '<div class="qbox"><div class="q">끝! 모두 수고했어요 🎉</div></div>'; return; }
+  draw();
+}
+function prev() { if (G.mode === 'card') return; if (G.step > 0) G.step = 0; else if (G.i > 0) G.i--; draw(); }
+$('stage').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.t != null) { G.score[+b.dataset.t] += +b.dataset.d; b.parentNode.querySelector('b').textContent = G.score[+b.dataset.t]; return; }
+  if (b.dataset.nav) { b.dataset.nav === 'next' ? next() : prev(); return; }
+  if (b.dataset.card != null) { cardOpen(+b.dataset.card); return; }
+  if (b.dataset.cm === 'ans') { $('modalIn').querySelector('.a').classList.remove('hide'); b.remove(); return; }
+  if (b.dataset.cm === 'close') { $('modal').classList.remove('on'); draw(); }
+});
+function cardOpen(k) {
+  G.used[k] = true; var q = G.list[k];
+  $('modalIn').innerHTML = qView(q, (k + 1) + '번 카드', false) + '<div class="nav" style="justify-content:center;margin-top:3vh"><button class="go" data-cm="ans">정답 보기</button><button data-cm="close">닫기</button></div>';
+  $('modal').classList.add('on');
+}
+document.addEventListener('keydown', function (e) {
+  if (!$('stage').classList.contains('on') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown') { e.preventDefault(); if ($('modal').classList.contains('on')) { var a = $('modalIn').querySelector('[data-cm=ans]'); if (a) a.click(); else { $('modal').classList.remove('on'); draw(); } } else next(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') prev();
+  else if (e.key === 'Escape' && $('modal').classList.contains('on')) { $('modal').classList.remove('on'); draw(); }
+});
+
+load(); keyUi(); drawQs();
+</script>
+</body>
+</html>
