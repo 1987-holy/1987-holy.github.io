@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>어린이 찬양</title>
+<script src="look.js"></script>
+<script src="ppt/app.js"></script>
+<style>
+  :root { --ink:#342E44; --muted:#6C6581; --line:#E6DDF5; --bg:#F7F4FC; --surface:#fff; --accent:#6B56B0; --accent-soft:#ECE5FA; --lk-title:'Gowun Batang',serif; --lk-body:'Gowun Dodum',sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--lk-body); font-size:15px; line-height:1.55; }
+  .wrap { max-width:900px; margin:0 auto; padding:24px 18px 60px; }
+  h1 { font-family:var(--lk-title); font-size:26px; margin:0 0 2px; }
+  .lead { color:var(--muted); margin:0 0 16px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin-bottom:14px; }
+  .views { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .views button { font:inherit; border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:999px; padding:7px 14px; cursor:pointer; }
+  .views button.on { background:var(--accent); border-color:var(--accent); color:var(--surface); }
+  input { width:100%; font:inherit; padding:9px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--ink); }
+  .info { color:var(--muted); font-size:13px; margin:8px 0 0; }
+  .song { display:flex; gap:12px; align-items:flex-start; padding:11px 2px; border-bottom:1px solid var(--line); }
+  .song:last-child { border-bottom:0; }
+  .song .no { flex:none; min-width:46px; font-size:12px; color:var(--muted); padding-top:3px; }
+  .song .t { font-weight:700; }
+  .song a.yt { color:inherit; text-decoration:none; } .song a.yt:hover { color:var(--accent); text-decoration:underline; }
+  .ytm { font-size:10px; color:#c4302b; } .ytm.s { color:var(--muted); }
+  .song .sub { font-size:13px; color:var(--muted); margin-top:2px; }
+  .song .vt { font-family:var(--lk-title); font-size:14px; background:var(--accent-soft); border-radius:8px; padding:6px 10px; margin-top:6px; }
+  .tag { display:inline-block; font-size:12px; background:var(--accent-soft); color:var(--accent); border-radius:999px; padding:1px 8px; margin:3px 4px 0 0; cursor:pointer; }
+  mark { background:#FFF0A8; color:inherit; border-radius:3px; }
+  .grp { font-family:var(--lk-title); font-size:17px; margin:14px 0 2px; }
+  .empty { color:var(--muted); text-align:center; padding:30px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>어린이 찬양</h1>
+  <p class="lead">어린이 예배에서 부르는 찬양이에요. 제목을 누르면 유튜브 영상이 열려요. 설교 주제나 키워드로도 찾을 수 있어요.</p>
+  <div class="card">
+    <div class="views" id="views"><button data-v="all" class="on">전체</button><button data-v="topic">설교 주제별</button><button data-v="verse">요절송</button><button data-v="book">찬양집 순서</button><button data-v="sung">2020년 부른 기록</button></div>
+    <input id="q" type="search" placeholder="제목, 설교 주제, 키워드로 찾기 (예: 믿음, 아브라함)" autocomplete="off">
+    <p class="info" id="info"></p>
+  </div>
+  <div class="card" id="list"></div>
+</div>
+<script>
+(function () {
+  var YTID = {"불을내려주소서": "yH0_givQH3Q", "야곱의축복": "QSWU5RfECqk", "사랑하는나의아버지": "2pz6SiSO_l8", "성령충만을받고서": "h094_6TZQy4", "아름다운마음들이모여서": "qtxbAHFf15k", "당신을향한노래": "dRU8LmYmWto", "안녕안녕안녕": "HjyeExJVDTM", "또하나의열매를바라시며": "1Jjyad0cLcI", "교회오면좋은게많죠": "cyOC_naA8xE", "사랑의주님이": "GsIdPNlUyD0", "싹트네": "IIeL6a52c5k", "예수님처럼예쁜마음을": "5g0EnQV_XUE", "주의자비가": "VxQVXL71Pmo", "그나라갈때에": "9nYj_OEzsY8", "기뻐하며승리의노래": "dcykcfRfHNQ", "나는구원열차": "FgoQXUnSf7o", "나의발은춤을추며": "7qEY7zv9UVg", "예배하는이시간": "5YWEQFetzrk", "아름다운마음들이": "A1eDDfDVFJw", "아멘파워해피": "aLzTWzR_6qc", "사랑해사랑해사랑해": "4w35anoXHy0", "싹트네싹터요": "yZqF72YpMwk", "먼저그나라와그의를": "qac9QYXjLKs", "찬송을부르세요": "VeFmOUd_Fig", "이날은이날은주가정하신": "w5nTwAc6LxM", "꼭필요한사람": "BxwLlHnkxxM", "목마른사슴시냇물을찾아": "bA8AUy64sKQ", "해뜨는데부터": "pxUf2_9Ehw0", "예수님의사랑신기하고놀라워": "jVvrrbIjqcE", "whowhywhat": "zmsIeu_96RM", "아이들의동무는": "zmsIeu_96RM", "천국에들어가는길은": "nzuwyLeM1Xk", "도화지": "yD3azjNSRgc", "하나님이세상을이처럼사랑하사": "2fkV5cwrBO8", "예수님이말씀하시니": "wR2H9XUWb-0", "크신주께": "XlHrV6zLcLQ", "돈으로도못가요": "esg6pshLmpU", "파란하늘무지개": "5dVVpJsn_QI", "사막에샘이넘쳐": "b09yZp2iPKQ", "엉금엉금뽕나무위에": "8HB_mU5QRfg", "가서제자삼으라": "UedPytNFtdM", "나는구원열차올라타고서": "FgoQXUnSf7o", "예수안에서": "KQFKCeaf1tc", "똑똑똑문좀열어주세요": "EowRzaH9WEI", "나주님의기쁨되길원하네": "J1px3Ctknvo", "예수님찬양예수님찬양": "ATSmyuH-W2A", "나는성경읽기좋아하고요": "h_TuTeZgwpQ", "이시간너의맘속에": "CjJigwN8MX0", "아름다운이야기가있네": "VBGcZaSm2cI", "승리는내것일세": "Un5GE5_D2ZE", "꼭꼭": "M5RtWWHMVhs", "내모습이대로": "ENYPzNMr1ck", "나는착한아이": "knyWp1CqVGQ", "예수이름으로": "qAM2lTF2dbg", "챔피언": "5ujPV_JZHtA", "실로암": "xk4rlPZlnxs", "오늘집을나서기전": "sk9KYLnrWYQ", "생명의씨앗": "BQvxUHDzsXQ", "보고싶어보고싶어": "BHUqasc6oQg", "뿌려뿌려": "EEmpQQ57MAY", "주의자비가내려와": "3Lrr_evC0bc", "성경책": "gVVE_kA-jps", "왕왕왕왕나는왕자다": "oHa3X7mQdAA", "시편139편": "nRbm-eU8WaU", "둥글둥글둥글내마음": "AhBJvc3XCR8", "성경속으로": "rl6aieanO78", "날사랑하는이": "V-No-RVDZMY", "나는나는좋아해요": "wDe7GPE_ciY", "방글방글예쁜눈": "rRQquoxvUdc", "무덤에머물러": "cjQ7d4_OUWw", "기뻐하며왕께": "Z6jpnXMw6rQ", "하나님의독생자": "7tFDPyT2NAk", "예수부활했으니": "VqjxQBOQMuM", "예수님께서부르셨어요": "FNyxzuAW5ms", "따라가보자": "pEypIL2K_Zs", "나는나는성경을": "t9DMHy_mbSc", "우리의이웃은": "OXeWZBh7610", "담밑의봉숭아": "M1GZqI_s77k", "네네대답해요": "2OATbyQHB3c", "저하늘에는눈물이없네": "D2ZTGC6J9uQ", "창도아니요칼도아니요": "e-220_hllsY", "우리는자라는주의어린이": "dmhCPEfPF1s", "나는야주의어린이": "UGzlt7D0R4w", "예수께로가면": "7oXuDoPFS2s", "진짜진짜하나님": "bWdYT4gn1vE", "내가산을향하여": "z1Vd6HMFVvc", "구주의십자가보혈로": "7qN10tp9w04", "나를따라오라고": "9J4aph6dU3E", "날마다날마다": "7XhqX5FQDgc", "천국행열차": "p-YDwPTkwtU", "주의음성을내가들으니": "FVUNK9wORIk", "성령님때문에": "3I0dwlM10MI", "파워도우미": "GaHl_fdbYVk", "기쁜아멘": "K2WsK_yApsY", "골리앗은몰랐어요": "hYC0vJeOUhw", "구주예수의지함이": "wtat6-f_YtU", "슬픈마음있는사람": "xUqNvOZu_ig", "주님의임재앞에서": "I5fZK7auSZw", "하나님의나팔소리": "oOsoEiyuhc8", "나의사랑하는책": "kuAxV_RZE3w", "당신은사랑받기위해태어난사람": "KM_Dy7TCeqw", "나의입술의모든말과": "IxvambLY5HE", "주음성외에는": "EhUO9ruv99o", "생명주께있네": "dRI673-78Yc", "주의발자취를따름이": "FpEfwIh9A0M", "내게있는향유옥합": "2KONl_zbj_s", "예수사랑하심을": "wK3ZZljFjjs", "옳은길따르라의의길": "RqOxWHvroFY", "예수님은누구신가": "i1dmjMnPoQU", "나의가장낮은마음": "yEOidUAPQLs", "창세기출애굽기": "gVVE_kA-jps", "그리아니하실지라도": "Cw2FboM6s6s", "내게있는모든것을": "31ZFBsnwnfQ", "내진정사모하는": "AmU2f1_K2s4"};
+  var SUNG = [{"d": "2020-01-05", "n": "", "t": "예배하는 이 시간"}, {"d": "2020-01-05", "n": "340", "t": "아름다운 마음들이"}, {"d": "2020-01-05", "n": "217", "t": "아멘 파워 해피"}, {"d": "2020-01-05", "n": "", "t": "사랑해 사랑해 사랑해 (20여름)"}, {"d": "2020-01-12", "n": "339", "t": "나의 발은 춤을 추며"}, {"d": "2020-01-12", "n": "408", "t": "싹트네 싹터요"}, {"d": "2020-01-12", "n": "420", "t": "먼저 그 나라와 그 의를"}, {"d": "2020-01-12", "n": "412", "t": "찬송을 부르세요"}, {"d": "2020-01-19", "n": "52", "t": "이 날은 이 날은 주가 정하신"}, {"d": "2020-01-19", "n": "", "t": "꼭 필요한 사람 (20여름)"}, {"d": "2020-01-19", "n": "23", "t": "목마른 사슴 시냇물을 찾아"}, {"d": "2020-01-19", "n": "38", "t": "해 뜨는 데부터"}, {"d": "2020-01-26", "n": "70", "t": "예수님의 사랑 신기하고 놀라워"}, {"d": "2020-01-26", "n": "75", "t": "WHO WHY WHAT"}, {"d": "2020-01-26", "n": "96", "t": "아이들의 동무는"}, {"d": "2020-01-26", "n": "160", "t": "성령 충만을 받고서"}, {"d": "2020-02-02", "n": "112", "t": "천국에 들어가는 길은"}, {"d": "2020-02-02", "n": "114", "t": "도화지"}, {"d": "2020-02-02", "n": "186", "t": "하나님이 세상을 이처럼 사랑하사"}, {"d": "2020-02-02", "n": "337", "t": "예수님이 말씀하시니"}, {"d": "2020-02-09", "n": "40", "t": "크신 주께"}, {"d": "2020-02-09", "n": "221", "t": "돈으로도 못 가요"}, {"d": "2020-02-09", "n": "223", "t": "파란 하늘 무지개"}, {"d": "2020-02-09", "n": "222", "t": "사막에 샘이 넘쳐"}, {"d": "2020-02-16", "n": "190", "t": "엉금엉금 뽕나무 위에"}, {"d": "2020-02-16", "n": "", "t": "가서 제자 삼으라"}, {"d": "2020-02-16", "n": "251", "t": "나는 구원 열차 올라타고서"}, {"d": "2020-02-16", "n": "79", "t": "예수 안에서"}, {"d": "2020-02-23", "n": "240", "t": "똑똑똑 문 좀 열어주세요"}, {"d": "2020-02-23", "n": "", "t": "나 주님의 기쁨 되길 원하네"}, {"d": "2020-02-23", "n": "267", "t": "예수님처럼 예쁜 마음을"}, {"d": "2020-02-23", "n": "421", "t": "예수님 찬양 예수님 찬양"}, {"d": "2020-03-01", "n": "279", "t": "나는 성경 읽기 좋아하고요"}, {"d": "2020-03-01", "n": "", "t": "이 시간 너의 맘 속에"}, {"d": "2020-03-01", "n": "294", "t": "아름다운 이야기가 있네"}, {"d": "2020-03-01", "n": "302", "t": "승리는 내 것일세"}, {"d": "2020-03-08", "n": "354", "t": "꼭! 꼭!"}, {"d": "2020-03-08", "n": "", "t": "내 모습 이대로"}, {"d": "2020-03-08", "n": "274", "t": "나는 착한 아이"}, {"d": "2020-03-08", "n": "301", "t": "예수 이름으로"}, {"d": "2020-03-15", "n": "174", "t": "챔피언"}, {"d": "2020-03-15", "n": "", "t": "실로암"}, {"d": "2020-03-15", "n": "312", "t": "오늘 집을 나서기 전"}, {"d": "2020-03-15", "n": "197", "t": "생명의 씨앗"}, {"d": "2020-03-22", "n": "191", "t": "보고 싶어 보고 싶어"}, {"d": "2020-03-22", "n": "192", "t": "뿌려 뿌려"}, {"d": "2020-03-22", "n": "", "t": "주의 자비가 내려와"}, {"d": "2020-03-22", "n": "193", "t": "성경책"}, {"d": "2020-03-29", "n": "407", "t": "왕왕왕왕 나는 왕자다"}, {"d": "2020-03-29", "n": "", "t": "시편 139편"}, {"d": "2020-03-29", "n": "374", "t": "둥글둥글둥글 내 마음"}, {"d": "2020-03-29", "n": "344", "t": "사랑의 주님이"}, {"d": "2020-04-05", "n": "200", "t": "성경 속으로"}, {"d": "2020-04-05", "n": "", "t": "날 사랑하는 이"}, {"d": "2020-04-05", "n": "201", "t": "나는 나는 좋아해요"}, {"d": "2020-04-05", "n": "215", "t": "방글방글 예쁜 눈"}, {"d": "2020-04-12", "n": "150", "t": "무덤에 머물러"}, {"d": "2020-04-12", "n": "", "t": "기뻐하며 왕께"}, {"d": "2020-04-12", "n": "151", "t": "하나님의 독생자"}, {"d": "2020-04-12", "n": "152", "t": "예수 부활했으니"}, {"d": "2020-04-19", "n": "369", "t": "예수님께서 부르셨어요"}, {"d": "2020-04-19", "n": "", "t": "따라 가보자 (20여름)"}, {"d": "2020-04-19", "n": "179", "t": "나는 나는 성경을"}, {"d": "2020-04-19", "n": "378", "t": "우리의 이웃은"}, {"d": "2020-04-26", "n": "389", "t": "담 밑의 봉숭아"}, {"d": "2020-04-26", "n": "", "t": "네네 대답해요"}, {"d": "2020-04-26", "n": "219", "t": "저 하늘에는 눈물이 없네"}, {"d": "2020-04-26", "n": "185", "t": "창도 아니요 칼도 아니요"}, {"d": "2020-05-03", "n": "271", "t": "우리는 자라는 주의 어린이"}, {"d": "2020-05-03", "n": "", "t": "나는야 주의 어린이"}, {"d": "2020-05-03", "n": "273", "t": "예수께로 가면"}, {"d": "2020-05-03", "n": "274", "t": "나는 착한 아이"}, {"d": "2020-05-10", "n": "340", "t": "아름다운 마음들이"}, {"d": "2020-05-10", "n": "", "t": "진짜 진짜 하나님"}, {"d": "2020-05-10", "n": "217", "t": "아멘 파워 해피"}, {"d": "2020-05-10", "n": "339", "t": "나의 발은 춤을 추며"}, {"d": "2020-05-19", "n": "412", "t": "찬송을 부르세요"}, {"d": "2020-05-19", "n": "38", "t": "해뜨는 데부터"}, {"d": "2020-05-19", "n": "409", "t": "내가 산을 향하여"}, {"d": "2020-05-19", "n": "252", "t": "구주의 십자가 보혈로"}, {"d": "2020-05-24", "n": "244", "t": "나를 따라 오라고"}, {"d": "2020-05-24", "n": "", "t": "날마다 날마다"}, {"d": "2020-05-24", "n": "246", "t": "천국행 열차"}, {"d": "2020-05-24", "n": "260", "t": "주의 음성을 내가 들으니"}, {"d": "2020-05-31", "n": "161", "t": "성령님 때문에"}, {"d": "2020-05-31", "n": "170", "t": "파워 도우미"}, {"d": "2020-05-31", "n": "169", "t": "기쁜 아멘"}, {"d": "2020-05-31", "n": "166", "t": "골리앗은 몰랐어요"}, {"d": "2020-06-07", "n": "52", "t": "이 날은 이 날은 주가 정하신"}, {"d": "2020-06-07", "n": "75", "t": "WHO WHY WHAT"}, {"d": "2020-06-07", "n": "96", "t": "아이들의 동무는"}, {"d": "2020-06-07", "n": "399", "t": "구주 예수 의지함이"}, {"d": "2020-06-14", "n": "95", "t": "슬픈 마음 있는 사람"}, {"d": "2020-06-14", "n": "", "t": "주님의 임재 앞에서"}, {"d": "2020-06-14", "n": "153", "t": "하나님의 나팔 소리"}, {"d": "2020-06-14", "n": "176", "t": "나의 사랑하는 책"}, {"d": "2020-06-21", "n": "160", "t": "성령 충만을 받고서"}, {"d": "2020-06-21", "n": "", "t": "당신을 향한 노래(아주 먼 옛날)"}, {"d": "2020-06-21", "n": "112", "t": "천국에 들어가는 길은"}, {"d": "2020-06-21", "n": "114", "t": "도화지"}, {"d": "2020-06-28", "n": "186", "t": "하나님이 세상을 이처럼 사랑하사"}, {"d": "2020-06-28", "n": "", "t": "당신은 사랑받기 위해 태어난 사람"}, {"d": "2020-06-28", "n": "337", "t": "예수님이 말씀하시니"}, {"d": "2020-06-28", "n": "313", "t": "나의 입술의 모든 말과"}, {"d": "2020-07-05", "n": "360", "t": "주 음성 외에는"}, {"d": "2020-07-05", "n": "", "t": "생명 주께 있네"}, {"d": "2020-07-05", "n": "363", "t": "주의 발자취를 따름이"}, {"d": "2020-07-05", "n": "430", "t": "내게 있는 향유 옥합"}, {"d": "2020-07-12", "n": "290", "t": "예수 사랑하심을"}, {"d": "2020-07-12", "n": "", "t": "옳은 길 따르라 의의 길"}, {"d": "2020-07-12", "n": "103", "t": "예수님은 누구신가"}, {"d": "2020-07-12", "n": "40", "t": "크신 주께"}, {"d": "2020-07-19", "n": "221", "t": "돈으로도 못 가요"}, {"d": "2020-07-19", "n": "", "t": "나의 가장 낮은 마음"}, {"d": "2020-07-19", "n": "223", "t": "파란 하늘 무지개"}, {"d": "2020-07-19", "n": "222", "t": "사막에 샘이 넘쳐"}, {"d": "2020-07-26", "n": "175", "t": "창세기 출애굽기"}, {"d": "2020-07-26", "n": "", "t": "그리 아니하실지라도"}, {"d": "2020-07-26", "n": "60", "t": "내게 있는 모든 것을"}, {"d": "2020-07-26", "n": "94", "t": "내 진정 사모하는"}];
+  var DATA = {"book": [{"p": 2, "t": "불을 내려주소서", "y": ""}, {"p": 5, "t": "야곱의 축복", "y": ""}, {"p": 7, "t": "사랑하는 나의 아버지", "y": ""}, {"p": 8, "t": "성령충만을 받고서", "y": ""}, {"p": 9, "t": "아름다운 마음들이 모여서", "y": ""}, {"p": 10, "t": "당신을 향한 노래(아주 먼 옛날)", "y": ""}, {"p": 11, "t": "안녕 안녕 안녕", "y": ""}, {"p": 14, "t": "예수님 참 좋으신 분", "y": "https://www.youtube.com/watch?v=MNCjabv4W9g"}, {"p": 15, "t": "예수님께서 부르셨어요", "y": "https://www.youtube.com/watch?v=pI7k-2jcheA"}, {"p": 16, "t": "주님의 나팔되어(온 세상을 지으시고)", "y": "https://www.youtube.com/watch?v=Q9trLQtJR-k"}, {"p": 18, "t": "우리의 마음을 모아 다 함께 소리를 높여", "y": "https://www.youtube.com/watch?v=SwwmNO3jrvY"}, {"p": 20, "t": "나로부터 시작되리", "y": "https://www.youtube.com/watch?v=-zwwaaCr7I4"}, {"p": 22, "t": "들어보겠니", "y": "https://www.youtube.com/watch?v=7ur0WogvoQE"}, {"p": 27, "t": "Sing sing sing", "y": "https://www.youtube.com/watch?v=rSuzE17tft0"}, {"p": 29, "t": "또 하나의 열매를 바라시며", "y": ""}, {"p": 30, "t": "교회 오면 좋은 게 많죠", "y": ""}, {"p": 31, "t": "나 무엇과도 주님을", "y": "https://www.youtube.com/watch?v=Bhs9t-pP_44"}, {"p": 32, "t": "나의 왕 앞에서(춤추며 찬양해)", "y": "https://www.youtube.com/watch?v=iKRwouusY5U"}, {"p": 39, "t": "사랑의 주님이", "y": ""}, {"p": 40, "t": "싹트네", "y": ""}, {"p": 43, "t": "예수님처럼 예쁜 마음을", "y": ""}, {"p": 47, "t": "하나님의 리더", "y": "https://www.youtube.com/watch?v=nJUD0PhGm0Y"}, {"p": 48, "t": "이럴까 저럴까", "y": "https://www.youtube.com/watch?v=bc8Al0WXkpo"}, {"p": 49, "t": "춤추는 세대", "y": "https://www.youtube.com/watch?v=OAaPv2prPrA"}, {"p": 53, "t": "주의 자비가", "y": ""}, {"p": 59, "t": "그 나라 갈 때에", "y": ""}, {"p": 60, "t": "기뻐하며 승리의 노래", "y": ""}, {"p": 61, "t": "나는 구원 열차", "y": ""}, {"p": 62, "t": "나의 발은 춤을 추며", "y": ""}, {"p": 64, "t": "날마다 날마다", "y": "https://www.youtube.com/watch?v=xCq0ueOurGo"}, {"p": 67, "t": "너는 보배롭고 존귀한 자", "y": "https://www.youtube.com/watch?v=4g70NEAwiOE"}, {"p": 72, "t": "온 땅 위에 가득하리라", "y": "https://www.youtube.com/watch?v=Y-UKzqYzdeA"}], "topic": [{"g": "구약 1", "t": "주님 약속하신 말씀 위에서", "s": "아브라함, 하나님의 약속", "k": "약속, 믿음", "y": "https://www.youtube.com/watch?v=JbSbRGcOH8I"}, {"g": "구약 1", "t": "하나님 뜻대로 살아요(what is good)", "s": "아브라함, 하나님의 약속", "k": "약속, 믿음", "y": "https://www.youtube.com/watch?v=KtwRLqOUnHE"}, {"g": "구약 1", "t": "삶으로 믿음을 보여줘요(내 삶으로 내 믿음으로)", "s": "아브라함, 이삭 바침", "k": "믿음", "y": "https://www.youtube.com/watch?v=jsrT6Sx8U2A"}, {"g": "구약 1", "t": "믿음 따라", "s": "아브라함, 이삭 바침", "k": "믿음", "y": "https://www.youtube.com/watch?v=Je31_oyEXlc"}, {"g": "구약 1", "t": "가장 소중한 마음을", "s": "에서, 야곱", "k": "은혜", "y": "https://www.youtube.com/watch?v=TtuTSFbkNfY"}, {"g": "구약 1", "t": "찬양의 이유", "s": "에서, 야곱", "k": "은혜", "y": "https://www.youtube.com/watch?v=ey2zPaZoTMw"}], "verse": [{"b": "로마서", "c": 4, "v": "20~21", "s": "아브라함, 하나님의 약속", "k": "약속, 믿음", "y": "https://www.youtube.com/watch?v=qI0CVnYPVI0"}, {"b": "히브리서", "c": 11, "v": "6", "s": "아브라함, 이삭 바침", "k": "믿음", "y": "https://www.youtube.com/watch?v=pc-pfWmrLFs"}, {"b": "에베소서", "c": 2, "v": "8", "s": "에서, 야곱", "k": "은혜", "y": "https://www.youtube.com/watch?v=7zGU3US1y2M"}]};
+  var $ = function (id) { return document.getElementById(id); }, view = 'all';
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function norm(s) { return String(s || '').replace(/\s+/g, '').toLowerCase(); }
+  function hl(s, q) { s = esc(s); if (!q) return s; var i = norm(s).indexOf(norm(q)); if (i < 0 || /\s/.test(q)) return s.split(esc(q)).join('<mark>' + esc(q) + '</mark>'); return s.split(esc(q)).join('<mark>' + esc(q) + '</mark>'); }
+  function yt(title, link, q) {
+    var id = !link && YTID[String(title).replace(/\([^)]*\)?/g, '').replace(/[\s.,!?·'"~\-]/g, '').toLowerCase()];
+    if (id) link = 'https://www.youtube.com/watch?v=' + id;
+    var href = link || 'https://www.youtube.com/results?search_query=' + encodeURIComponent(String(title).replace(/\(.*?\)/g, ' ').trim() + ' 어린이 찬양');
+    return '<a class="yt" href="' + esc(href) + '" target="_blank" rel="noopener">' + hl(title, q) + ' <span class="ytm' + (link ? '' : ' s') + '" title="' + (link ? '정해 둔 영상' : '유튜브에서 찾기') + '">▶</span></a>';
+  }
+  function tags(k) { return String(k || '').split(/\s*,\s*/).filter(Boolean).map(function (w) { return '<span class="tag" data-k="' + esc(w) + '">#' + esc(w) + '</span>'; }).join(''); }
+  // 모두 합친 목록 (같은 제목은 하나로)
+  var all = [], byKey = {};
+  function add(t, o) { var k = norm(t.replace(/\(.*?\)/g, '')); if (!byKey[k]) { byKey[k] = { t: t, y: '', p: '', s: [], k: [], n: 0, last: '' }; all.push(byKey[k]); } var g = byKey[k]; if (o.y && !g.y) g.y = o.y; if (o.p && !g.p) g.p = o.p; if (o.s && g.s.indexOf(o.s) < 0) g.s.push(o.s); String(o.k || '').split(/\s*,\s*/).forEach(function (w) { if (w && g.k.indexOf(w) < 0) g.k.push(w); }); }
+  DATA.book.forEach(function (b) { add(b.t, { y: b.y, p: b.p }); });
+  DATA.topic.forEach(function (b) { add(b.t, b); });
+  SUNG.forEach(function (x) { add(x.t, {}); var g = byKey[norm(x.t.replace(/\(.*?\)/g, ''))]; g.n++; if (x.d > g.last) g.last = x.d; if (x.n && !g.no) g.no = x.n; });
+  function md(d) { var a = d.split('-'); return (+a[1]) + '월 ' + (+a[2]) + '일'; }
+  function sungLine(g) { return g.n ? '<div class="sub">2020년에 ' + g.n + '번 · 마지막 ' + md(g.last) + (g.no ? ' · 찬양집 ' + g.no + '번' : '') + '</div>' : ''; }
+  all.sort(function (a, b) { return a.t.localeCompare(b.t, 'ko'); });
+  function hit(q) { var n = norm(q); return function () { for (var i = 0; i < arguments.length; i++) if (norm(arguments[i]).indexOf(n) >= 0) return true; return !n; }; }
+
+  var verseText = {};
+  function loadVerses() {
+    if (!window.WorshipCore) return;
+    DATA.verse.forEach(function (v, i) {
+      var ref = WorshipCore.parseRef(v.b + ' ' + v.c + ':' + v.v); if (!ref) return;
+      fetch('ppt/bible/' + ref.file.slice(0, 4) + '.txt').then(function (r) { return r.text(); }).then(function (t) {
+        verseText[i] = { label: WorshipCore.refLabel(ref), text: WorshipCore.pickVerses(t, ref).map(function (x) { return x.text; }).join(' ') };
+        if (view === 'verse' || view === 'all') draw();
+      }).catch(function () {});
+    });
+  }
+  function draw() {
+    var q = $('q').value.trim(), h = function () { return hit(q).apply(null, arguments); }, out = '', n = 0;
+    if (view === 'all') {
+      all.forEach(function (g) { if (!h(g.t, g.s.join(' '), g.k.join(' '))) return; n++;
+        out += '<div class="song"><div class="no">' + (g.p ? g.p + '쪽' : '') + '</div><div><div class="t">' + yt(g.t, g.y, q) + '</div>' + (g.s.length ? '<div class="sub">설교 주제: ' + hl(g.s.join(' · '), q) + '</div>' : '') + sungLine(g) + tags(g.k.join(',')) + '</div></div>'; });
+    } else if (view === 'topic') {
+      var last = '';
+      DATA.topic.forEach(function (g) { if (!h(g.t, g.s, g.k, g.g)) return; n++;
+        if (g.g !== last) { out += '<div class="grp">' + esc(g.g) + '</div>'; last = g.g; }
+        out += '<div class="song"><div class="no"></div><div><div class="t">' + yt(g.t, g.y, q) + '</div><div class="sub">' + hl(g.s, q) + '</div>' + tags(g.k) + '</div></div>'; });
+    } else if (view === 'verse') {
+      DATA.verse.forEach(function (g, i) { var vt = verseText[i], label = vt ? vt.label : g.b + ' ' + g.c + ':' + g.v; if (!h(label, g.s, g.k, vt && vt.text)) return; n++;
+        out += '<div class="song"><div class="no">요절송</div><div><div class="t">' + yt(label, g.y, q) + '</div><div class="sub">' + hl(g.s, q) + '</div>' + (vt ? '<div class="vt">' + hl(vt.text, q) + '</div>' : '') + tags(g.k) + '</div></div>'; });
+    } else if (view === 'sung') {
+      var days = {}, order = [];
+      SUNG.forEach(function (x) { if (!h(x.t, x.n)) return; if (!days[x.d]) { days[x.d] = []; order.push(x.d); } days[x.d].push(x); n++; });
+      order.reverse().forEach(function (d) { out += '<div class="grp">' + md(d) + '</div>';
+        days[d].forEach(function (x) { out += '<div class="song"><div class="no">' + (x.n ? x.n + '번' : '') + '</div><div><div class="t">' + yt(x.t, (byKey[norm(x.t.replace(/\(.*?\)/g, ''))] || {}).y, q) + '</div></div></div>'; }); });
+    } else {
+      DATA.book.forEach(function (g) { if (!h(g.t)) return; n++;
+        out += '<div class="song"><div class="no">' + g.p + '쪽</div><div><div class="t">' + yt(g.t, g.y, q) + '</div></div></div>'; });
+    }
+    $('list').innerHTML = out || '<div class="empty">찾는 찬양이 없어요.</div>';
+    $('info').textContent = (q ? '“' + q + '” ' : '') + n + '곡' + (view === 'all' ? '' : '');
+  }
+  $('views').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; view = b.dataset.v; Array.prototype.forEach.call($('views').children, function (x) { x.classList.toggle('on', x === b); }); draw(); };
+  $('q').addEventListener('input', draw);
+  $('list').addEventListener('click', function (e) { var t = e.target.closest('.tag'); if (t) { $('q').value = t.dataset.k; draw(); } });
+  draw(); loadVerses();
+})();
+</script>
+</body>
+</html>

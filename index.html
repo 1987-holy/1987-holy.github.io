@@ -29,6 +29,11 @@
   nav a:hover { opacity:1; }
   .util { margin-left:auto; display:flex; gap:10px; align-items:center; }
   .util button, .util a { font:inherit; font-size:14px; border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:999px; padding:6px 13px; cursor:pointer; text-decoration:none; white-space:nowrap; }
+  .subnav { display:none; gap:6px; padding:8px max(20px, calc((100vw - 1150px) / 2 + 20px)); background:var(--surface); border-bottom:1px solid var(--line); flex:none; overflow-x:auto; }
+  .subnav.on { display:flex; }
+  .subnav a { text-decoration:none; color:var(--ink); border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-size:14px; white-space:nowrap; background:var(--bg); }
+  .subnav a.on { background:var(--accent); border-color:var(--accent); color:var(--surface); font-weight:700; }
+  .grp-h { display:flex; align-items:baseline; gap:10px; } .grp-h span { font-size:24px; }
   main { flex:1; position:relative; min-height:0; }
   main iframe { position:absolute; inset:0; width:100%; height:100%; border:0; display:none; background:var(--bg); }
   main iframe.on { display:block; }
@@ -79,6 +84,7 @@
   <nav id="nav"></nav>
   <div class="util"><button type="button" id="lookBtn">🎨 꾸미기</button><a class="newwin" id="openNew" href="#" target="_blank" rel="noopener" hidden>새 창으로 ↗</a></div>
 </header>
+<div class="subnav" id="subnav"></div>
 <main id="main">
   <div id="home">
     <div class="wrap">
@@ -91,8 +97,7 @@
         <div class="pills" id="pills"></div>
       </section>
       <div class="bar"><span id="sunday">이번 주 예배 준비</span><a class="main" href="#ppt">예배 PPT 만들기</a><a class="ghost" href="#choir">성가곡 찾기</a></div>
-      <h2>도구<small>누르면 바로 열려요</small></h2>
-      <div class="grid" id="cards"></div>
+      <div id="cards"></div>
     </div>
   </div>
 </main>
@@ -105,16 +110,28 @@
     { id: 'quiz', name: '성경 퀴즈', src: 'quiz.html', ic: '🏆', c: 'c4', desc: '본문을 넣으면 퀴즈 문제가 나오고, 퀴즈 대회·카드 뒤집기·다섯고개·초성 퀴즈로 바로 열어요.' },
     { id: 'news', name: '신문 사설', src: 'news.html', ic: '📰', c: 'c3', desc: '사설을 골라 담으면 요약·어휘·의견 활동지가 붙은 노트 한 권이 돼요.' },
     { id: 'choir', name: '성가대 찬양', src: 'choir.html', ic: '🎵', c: 'c4', desc: '2012년부터 부른 곡을 찾고, 오래 안 부른 곡을 골라 봐요.' },
+    { id: 'kids', name: '어린이 찬양', src: 'kids.html', ic: '🎶', c: 'c3', desc: '어린이 예배 찬양을 설교 주제·키워드로 찾고, 누르면 유튜브 영상이 열려요. 요절송은 말씀과 같이 보여요.' },
     { id: 'name', name: '이름표', src: 'name.html', ic: '🐑', c: 'c2', desc: '이름만 넣으면 성경 그림과 말씀이 들어간 이름표가 A4에 맞춰 나와요. 행사 명찰과 그림 스티커도.' },
     { id: 'event', name: '절기 행사', src: 'event.html', ic: '🎉', c: 'c5', desc: '성탄절·부활절·추수감사절·어버이주일·송구영신·여름성경학교 순서지, 가랜드, MC 대본, 어린이 인사말을 만들어요.' }
   ];
+  var GROUPS = [
+    { id: 'worship', name: '주일 예배', ic: '⛪', desc: '매주 예배 준비', tabs: ['ppt', 'jubo', 'sermon', 'news'] },
+    { id: 'praise', name: '찬양', ic: '🎵', desc: '곡 찾고 영상 듣기', tabs: ['choir', 'kids'] },
+    { id: 'school', name: '교회학교', ic: '🐑', desc: '아이들 활동과 준비물', tabs: ['quiz', 'name'] },
+    { id: 'event', name: '절기 행사', ic: '🎄', desc: '절기 때 순서지·가랜드·대본', tabs: ['event'] }
+  ];
+  function tabOf(id) { return TABS.filter(function (x) { return x.id === id; })[0]; }
+  function groupOf(id) { return GROUPS.filter(function (g) { return g.tabs.indexOf(id) >= 0; })[0]; }
+  var lastIn = {};
   var nav = document.getElementById('nav'), main = document.getElementById('main'), home = document.getElementById('home'), frames = {};
-  TABS.forEach(function (t) {
-    var a = document.createElement('a'); a.href = '#' + t.id; a.textContent = t.name; a.id = 'tab-' + t.id; nav.appendChild(a);
+  GROUPS.forEach(function (g) {
+    var a = document.createElement('a'); a.href = '#' + g.tabs[0]; a.textContent = g.name; a.id = 'grp-' + g.id; nav.appendChild(a);
+    a.onclick = function (e) { var to = lastIn[g.id] || g.tabs[0]; if (to !== g.tabs[0]) { e.preventDefault(); location.hash = to; } };
   });
-  document.getElementById('pills').innerHTML = TABS.map(function (t) { return '<a href="#' + t.id + '">' + t.name + '</a>'; }).join('');
-  document.getElementById('cards').innerHTML = TABS.map(function (t) {
-    return '<a class="card ' + t.c + '" href="#' + t.id + '">' + (t.tag ? '<span class="tag">' + t.tag + '</span>' : '') + '<div class="ic">' + t.ic + '</div><b>' + t.name + '</b><p>' + t.desc + '</p><span class="go">열기 →</span></a>';
+  document.getElementById('pills').innerHTML = GROUPS.map(function (g) { return '<a href="#' + g.tabs[0] + '">' + g.ic + ' ' + g.name + '</a>'; }).join('');
+  function card(t) { return '<a class="card ' + t.c + '" href="#' + t.id + '">' + (t.tag ? '<span class="tag">' + t.tag + '</span>' : '') + '<div class="ic">' + t.ic + '</div><b>' + t.name + '</b><p>' + t.desc + '</p><span class="go">열기 →</span></a>'; }
+  document.getElementById('cards').innerHTML = GROUPS.map(function (g) {
+    return '<h2 class="grp-h"><span>' + g.ic + '</span>' + g.name + '<small>' + g.desc + '</small></h2><div class="grid">' + g.tabs.map(function (id) { return card(tabOf(id)); }).join('') + '</div>';
   }).join('');
   // 다가오는 주일
   var d = new Date(); d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
@@ -124,7 +141,12 @@
   function show() {
     var id = location.hash.slice(1), t = TABS.filter(function (x) { return x.id === id; })[0] || null;
     home.className = t ? '' : 'on';
-    TABS.forEach(function (x) { document.getElementById('tab-' + x.id).className = x === t ? 'on' : ''; if (frames[x.id]) frames[x.id].className = x === t ? 'on' : ''; });
+    var g = t && groupOf(t.id), sub = document.getElementById('subnav');
+    if (g) lastIn[g.id] = t.id;
+    GROUPS.forEach(function (x) { document.getElementById('grp-' + x.id).className = x === g ? 'on' : ''; });
+    sub.className = 'subnav' + (g && g.tabs.length > 1 ? ' on' : '');
+    sub.innerHTML = g ? g.tabs.map(function (id) { var x = tabOf(id); return '<a href="#' + id + '" class="' + (x === t ? 'on' : '') + '">' + x.ic + ' ' + x.name + '</a>'; }).join('') : '';
+    TABS.forEach(function (x) { if (frames[x.id]) frames[x.id].className = x === t ? 'on' : ''; });
     var nw = document.getElementById('openNew');
     if (!t) { nw.hidden = true; document.title = '교회 도구함'; return; }
     if (!frames[t.id]) {   // 처음 누를 때만 불러오고, 그 뒤로는 하던 작업이 그대로 남아 있음
