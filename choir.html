@@ -23,6 +23,7 @@
   .tools input { flex:1; min-width:200px; }
   .add { margin-left:auto; text-decoration:none; font-weight:700; background:var(--accent); color:var(--surface); border-radius:10px; padding:10px 16px; white-space:nowrap; }
   .info { color:var(--muted); font-size:13px; margin:10px 0 0; }
+  a.yt { color:inherit; text-decoration:none; } a.yt:hover { color:var(--accent); text-decoration:underline; } .ytm { font-size:10px; color:#c4302b; opacity:.7; }
   .caps { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
   .caps button { font:inherit; font-size:14px; border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:999px; padding:6px 14px; cursor:pointer; }
   .caps button:hover { border-color:var(--accent); color:var(--accent); }
@@ -161,6 +162,11 @@
     $('caps').innerHTML = ys.map(function (y) { return '<button type="button" data-y="' + y + '" class="' + (y === cur ? 'on' : '') + '">' + (y ? y + '년' : '전체') + '</button>'; }).join('');
   }
   $('caps').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; $('year').value = b.dataset.y; draw(); };
+  // 곡 이름을 누르면 유튜브에서 그 곡 영상을 찾아 새 창으로
+  function yt(title, inner) {
+    var q = String(title).replace(/\(.*?\)|&/g, ' ').replace(/\s+/g, ' ').trim() + ' 성가대';
+    return '<a class="yt" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(q) + '" target="_blank" rel="noopener" title="유튜브에서 듣기">' + inner + ' <span class="ytm">▶</span></a>';
+  }
   function draw() {
     if (!rows.length) return;
     drawCaps();
@@ -171,7 +177,7 @@
       var ys = Object.keys(by).sort().reverse();
       out.innerHTML = ys.length ? ys.map(function (y) {
         return '<h2 class="yr">' + y + '년<small>' + by[y].length + '곡</small></h2><table>' + by[y].map(function (r) {
-          return '<tr><td class="n">' + r.no + '</td><td class="t">' + hl(r.title, q) + (r.note ? '<span class="note">' + esc(r.note) + '</span>' : '') + '</td><td class="s">' + hl(r.src, q) + '</td></tr>';
+          return '<tr><td class="n">' + r.no + '</td><td class="t">' + yt(r.title, hl(r.title, q)) + (r.note ? '<span class="note">' + esc(r.note) + '</span>' : '') + '</td><td class="s">' + hl(r.src, q) + '</td></tr>';
         }).join('') + '</table>';
       }).join('') : '<div class="msg">맞는 곡이 없어요.</div>';
       return;
@@ -182,7 +188,7 @@
       gs = gs.filter(function (g) { return THIS_YEAR - g.last >= gap && (hit(g.title, q) || Object.keys(g.srcs).some(function (s) { return hit(s, q); })); })
         .sort(function (a, b) { return a.last - b.last || b.list.length - a.list.length; });
       out.innerHTML = gs.length ? '<table><tr><th>곡</th><th>마지막으로 부른 해</th><th>부른 횟수</th><th>악보·작곡</th></tr>' + gs.map(function (g) {
-        return '<tr><td class="t">' + hl(g.title, q) + '</td><td class="ago">' + g.last + '년 (' + (THIS_YEAR - g.last) + '년 전)</td><td class="cnt">' + g.list.length + '번</td><td class="s hide">' + esc(Object.keys(g.srcs).join(', ')) + '</td></tr>';
+        return '<tr><td class="t">' + yt(g.title, hl(g.title, q)) + '</td><td class="ago">' + g.last + '년 (' + (THIS_YEAR - g.last) + '년 전)</td><td class="cnt">' + g.list.length + '번</td><td class="s hide">' + esc(Object.keys(g.srcs).join(', ')) + '</td></tr>';
       }).join('') + '</table>' : '<div class="msg">맞는 곡이 없어요.</div>';
       return;
     }
@@ -191,7 +197,7 @@
     }).sort(function (a, b) { return b.last - a.last || a.title.localeCompare(b.title, 'ko'); });
     out.innerHTML = gs.length ? '<table><tr><th>곡</th><th>부른 해 (번호)</th><th>횟수</th><th>악보·작곡</th></tr>' + gs.map(function (g) {
       var notes = {}; g.list.forEach(function (r) { if (r.note) notes[r.note] = 1; });
-      return '<tr><td class="t">' + hl(g.title, q) + Object.keys(notes).map(function (n) { return '<span class="note">' + esc(n) + '</span>'; }).join('') + '</td>' +
+      return '<tr><td class="t">' + yt(g.title, hl(g.title, q)) + Object.keys(notes).map(function (n) { return '<span class="note">' + esc(n) + '</span>'; }).join('') + '</td>' +
         '<td><div class="yrs">' + g.list.slice().sort(function (a, b) { return b.y - a.y; }).map(function (r) { return '<span>' + r.y + ' · ' + r.no + '</span>'; }).join('') + '</div></td>' +
         '<td class="cnt">' + g.list.length + '번</td><td class="s hide">' + hl(Object.keys(g.srcs).join(', '), q) + '</td></tr>';
     }).join('') + '</table>' : '<div class="msg">' + (q ? '\'' + esc(q) + '\'은(는) 아직 부른 적이 없어요.' : '맞는 곡이 없어요.') + '</div>';
