@@ -285,6 +285,14 @@ function load() {
   try { img = sessionStorage.getItem(KEY + 'img') || ''; } catch (e) {}
   ensure('kids'); ensure('adult');
   if (!all.date || all.date < nextSunday()) all.date = nextSunday();
+  // 주소에 ?mode=kids / ?mode=adult가 있으면 그 주보만 (메뉴에서 어른 예배·교회학교로 나눠 열 때)
+  var m = /[?&]mode=(kids|adult)/.exec(location.search);
+  if (m) {
+    all.mode = m[1];
+    document.querySelector('.mode').style.display = 'none';
+    document.querySelector('h1').textContent = m[1] === 'kids' ? '어린이 주보 만들기' : '주보 만들기';
+    document.title = document.querySelector('h1').textContent;
+  }
 }
 function toForm() {
   var o = cur();
