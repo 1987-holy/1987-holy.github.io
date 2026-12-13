@@ -159,6 +159,9 @@
   .s-j.cover { padding-left:12mm; } .s-j.cover:before { width:6mm; }
   .s-g td.k, .s-i td.k, .s-h td.k { width:30mm !important; }
 
+  /* 고른 글꼴이 디자인 글꼴보다 먼저 */
+  .pg.cf-b, .pg.cf-b * { font-family:var(--fb) !important; }
+  .pg.cf-t h3, .pg.cf-t .wname, .pg.cf-t .sermon b, .pg.cf-t .church { font-family:var(--ft) !important; }
   /* ── 인쇄: A4 가로 두 장(앞: 4|1, 뒤: 2|3) ── */
   #print { display:none; }
   @media print {
@@ -182,6 +185,11 @@
       <h2>디자인</h2>
       <div class="chips" id="style"><button data-s="a" class="on">파스텔</button><button data-s="b">단정</button><button data-s="c">스케치북</button><button data-s="d">리본</button><button data-s="e">공책</button><button data-s="f">꽃잎 모서리</button><button data-s="g">이름표</button><button data-s="h">타임라인</button><button data-s="i">큰 숫자</button><button data-s="j">세로 띠</button></div>
       <label>색</label><div class="sw" id="pal"></div>
+      <div class="two">
+        <div><label for="ft">제목 글꼴</label><select id="ft"></select></div>
+        <div><label for="fb">본문 글꼴</label><select id="fb"></select></div>
+      </div>
+      <div class="hint" id="fontSample" style="margin-top:6px"></div>
     </div>
     <div class="card">
       <h2>1쪽 표지</h2>
@@ -252,6 +260,19 @@ var DEF = {
   adult: { wname: '주일 낮 예배', preacher: '담임목사', rows: [['묵도', '', '다 같이'], ['찬송', '{찬양1}', '다 같이'], ['신앙고백', '사도신경', '다 같이'], ['대표 기도', '', ''], ['성경 봉독', '{본문}', '인도자'], ['찬양', '', '찬양대'], ['설교', '{제목}', '{설교자}'], ['헌금', '', ''], ['교회 소식', '', '인도자'], ['찬송', '{찬양2}', '다 같이'], ['축도', '', '{설교자}']],
     news: '오늘 예배 후 점심 식사가 있습니다.\n다음 주일은 성찬 주일입니다.\n새로 오신 분들을 환영합니다.', pray: '나라와 민족을 위하여\n아픈 성도들의 회복을 위하여\n다음 세대를 위하여', serve: '대표 기도: \n안내: \n헌금 위원: ' }
 };
+// [보이는 이름, 구글 폰트 이름] — 첫 칸은 디자인에 딸린 글꼴
+var FONTS = [['디자인 기본', ''], ['고운돋움', 'Gowun Dodum'], ['고운바탕', 'Gowun Batang'], ['나눔고딕', 'Nanum Gothic'], ['나눔명조', 'Nanum Myeongjo'], ['노토 산스', 'Noto Sans KR'], ['노토 세리프', 'Noto Serif KR'],
+  ['주아', 'Jua'], ['도현', 'Do Hyeon'], ['검은고딕', 'Black Han Sans'], ['개구', 'Gaegu'], ['감자꽃', 'Gamja Flower'], ['나눔손글씨 펜', 'Nanum Pen Script'], ['하이멜로디', 'Hi Melody'], ['싱글데이', 'Single Day'],
+  ['푸어스토리', 'Poor Story'], ['연성', 'Yeon Sung'], ['송명', 'Song Myung'], ['해바라기', 'Sunflower'], ['스타일리시', 'Stylish'], ['동글', 'Dongle'], ['함렛', 'Hahmlet'], ['오르빗', 'Orbit'], ['고딕 A1', 'Gothic A1'], ['IBM 플렉스', 'IBM Plex Sans KR'], ['베이글', 'Bagel Fat One']];
+function fontCss(name) { return name ? "'" + name + "'" : ''; }
+function loadFonts() {
+  var fams = [all.ft, all.fb].filter(Boolean).filter(function (f, i, a) { return a.indexOf(f) === i && !/Gowun|Jua|Gaegu|Nanum Myeongjo/.test(f); });
+  var l = document.getElementById('jfont');
+  if (!fams.length) { if (l) l.remove(); return; }
+  if (!l) { l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'jfont'; document.head.appendChild(l); }
+  l.href = 'https://fonts.googleapis.com/css2?' + fams.map(function (f) { return 'family=' + f.replace(/ /g, '+'); }).join('&') + '&display=swap';
+  document.fonts && document.fonts.ready.then(function () { setTimeout(fit, 50); });
+}
 var FIELDS = ['church', 'date', 'wname', 'ref', 'stitle', 'preacher', 'verse', 'hymn1', 'hymn2', 'fill', 'news', 'pray', 'serve'];
 var all = { mode: 'kids', style: 'a', pal: 0, kind: 'color', church: '능력교회', bought: true, pos: 'mid', kids: {}, adult: {} }, img = '';
 function cur() { return all[all.mode]; }
@@ -275,6 +296,9 @@ function toForm() {
   $('pal').innerHTML = PAL.map(function (p, i) { return '<button title="' + p[0] + '" data-p="' + i + '" class="' + (i === all.pal ? 'on' : '') + '" style="background:linear-gradient(135deg,' + p[1] + ',' + p[2] + ')"></button>'; }).join('');
   $('p3name').textContent = all.mode === 'kids' ? '말씀 정리' : '교회 소식';
   $('p4name').textContent = all.mode === 'kids' ? '활동 그림' : '기도와 섬김';
+  ['ft', 'fb'].forEach(function (k) { $(k).innerHTML = FONTS.map(function (f) { return '<option value="' + f[1] + '"' + ((all[k] || '') === f[1] ? ' selected' : '') + '>' + f[0] + '</option>'; }).join(''); });
+  $('fontSample').innerHTML = (all.ft || all.fb) ? '<span style="font-family:' + (fontCss(all.ft) || 'inherit') + ';font-size:16px">제목 글꼴 가나다</span> · <span style="font-family:' + (fontCss(all.fb) || 'inherit') + ';font-size:15px">본문 글꼴 가나다</span>' : '';
+  loadFonts();
   $('bought').checked = !!all.bought; $('pos').value = all.pos || 'mid'; $('pos').disabled = !all.bought;
   drawRows();
 }
@@ -282,6 +306,7 @@ FIELDS.forEach(function (f) { $(f).addEventListener('input', function () { if (f
 document.querySelectorAll('.mode button').forEach(function (b) { b.onclick = function () { all.mode = b.dataset.mode; toForm(); render(); save(); }; });
 document.querySelectorAll('#style button').forEach(function (b) { b.onclick = function () { all.style = b.dataset.s; toForm(); render(); save(); }; });
 document.querySelectorAll('#kind button').forEach(function (b) { b.onclick = function () { all.kind = b.dataset.k; toForm(); render(); save(); }; });
+['ft', 'fb'].forEach(function (k) { $(k).onchange = function () { all[k] = this.value; toForm(); render(); save(); }; });
 $('bought').onchange = function () { all.bought = this.checked; toForm(); render(); save(); };
 $('pos').onchange = function () { all.pos = this.value; render(); save(); };
 $('pal').onclick = function (e) { var b = e.target.closest('[data-p]'); if (!b) return; all.pal = +b.dataset.p; toForm(); render(); save(); };
@@ -351,7 +376,11 @@ function pages() {
   }
   return [p1, p2, p3, p4];
 }
-function colorize(html) { var p = PAL[all.pal]; return html.replace(/class="pg /g, 'style="--c:' + p[1] + ';--c2:' + p[2] + ';--d:' + p[3] + '" class="pg '); }
+function colorize(html) {
+  var p = PAL[all.pal], st = '--c:' + p[1] + ';--c2:' + p[2] + ';--d:' + p[3] + ';' + (all.ft ? '--ft:' + fontCss(all.ft) + ',sans-serif;' : '') + (all.fb ? '--fb:' + fontCss(all.fb) + ',sans-serif;' : '');
+  var cls = (all.ft ? 'cf-t ' : '') + (all.fb ? 'cf-b ' : '');
+  return html.replace(/class="pg /g, 'style="' + st + '" class="pg ' + cls);
+}
 function render() {
   var P = pages().map(colorize);
   var paper = all.mode === 'kids' && all.bought;
