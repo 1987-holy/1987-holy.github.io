@@ -89,7 +89,7 @@ button.find:disabled{opacity:.5}
 <body>
 <div class="wrap">
   <header>
-    <h1>주일예배 PPT 만들기</h1>
+    <h1 id="pageTitle">주일예배 PPT 만들기</h1>
     <p>찬송 장, 교독문 번호, 성경 구절만 적으면 악보와 말씀까지 들어간 PPT를 바로 내려받아요.</p>
   </header>
 
@@ -560,6 +560,7 @@ function setMode(m) {
 }
 (function () { var b = document.querySelectorAll('#modeTabs button'); for (var i = 0; i < b.length; i++) b[i].onclick = function () { setMode(this.dataset.m); }; })();
 if (FIXED_MODE) $('modeTabs').style.display = 'none';
+if (FIXED_MODE === 'kids') { $('pageTitle').textContent = '어린이 예배 PPT 만들기'; document.title = '어린이 예배 PPT 만들기'; }
 showMode();
 
 function message(kind, html) { $('result').innerHTML = '<div class="msg ' + kind + '">' + html + '</div>'; }
