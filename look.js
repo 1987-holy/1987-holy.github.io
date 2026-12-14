@@ -2,6 +2,30 @@
 // 색은 html[data-theme]과 --bg·--accent 같은 변수, 글꼴은 html의 --lk-title(제목)·--lk-body(본문)를 바꾼다. 화면에만 적용하고, 만드는 PPT·노트에는 영향 없음.
 // 이 파일을 넣은 페이지(메인, 성가대, 신문 사설, 성탄 순서지)는 같은 저장값을 읽어서 함께 바뀐다.
 (function () {
+  // 제미나이 키 링크: 주소 끝 #gkey=키 로 열면 이 브라우저에 키를 저장하고 주소에서는 바로 지운다.
+  // '#' 뒤는 서버로 보내지지 않아 GitHub에도 남지 않는다. 키는 사이트 파일에 넣지 않는다.
+  var GKEY = 'worshipGeminiKey';
+  function takeKey() { try {
+    var gm = /(?:^#|[#&])gkey=([^&]+)/.exec(location.hash);
+    if (gm) {
+      localStorage.setItem(GKEY, decodeURIComponent(gm[1]).trim());
+      history.replaceState(null, '', location.pathname + location.search);
+      window.__gkeySaved = true;
+      var say = function () { if (window.top === window) setTimeout(function () { window.alert('제미나이 키를 이 브라우저에 저장했어요. 이제 설교 초안·성경 퀴즈·어린이 예배 PPT에서 바로 쓸 수 있어요.'); }, 300); };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', say); else say();
+    }
+  } catch (e) {} }
+  takeKey(); window.addEventListener('hashchange', takeKey);
+  function keyLink() {
+    var cur = ''; try { cur = localStorage.getItem(GKEY) || ''; } catch (e) {}
+    var k = window.prompt('제미나이 키를 붙여 넣으세요. (이미 이 브라우저에 있으면 그대로 확인을 누르세요)', cur);
+    if (k == null) return; k = k.trim(); if (!k) return;
+    try { localStorage.setItem(GKEY, k); } catch (e) {}
+    var link = location.origin + '/#gkey=' + encodeURIComponent(k);
+    var done = function () { window.alert('키가 들어간 링크를 복사했어요. 같이 쓸 분께만 보내 주세요.\n그분이 이 링크를 한 번 열면 그 브라우저에 키가 저장되고 주소에서는 지워져요.\n링크가 다른 사람에게 퍼지면 키를 새로 만들어 바꿔 주세요.'); };
+    if (navigator.clipboard) navigator.clipboard.writeText(link).then(done, function () { window.prompt('이 링크를 복사해 주세요', link); });
+    else window.prompt('이 링크를 복사해 주세요', link);
+  }
   // [키, 이름, 바탕, 강조색, 강조 옅은색, 글자, 흐린 글자, 선]
   var THEMES = [
     ['p-lavender', '라벤더', '#F7F4FC', '#6B56B0', '#ECE5FA', '#342E44', '#6C6581', '#E6DDF5'],
@@ -100,7 +124,7 @@
     '.look-fonts button{border:2px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);text-align:left;font-size:1.05rem;line-height:1.4;overflow-wrap:anywhere}' +
     '.look-fonts button.on{border-color:var(--accent)}.look-fonts button:disabled{opacity:.4;cursor:default}.look-fonts small{display:block;margin-top:2px;font-family:var(--lk-body);font-size:.74rem;color:var(--muted)}' +
     '.look-acts{display:flex;justify-content:flex-end;gap:8px;padding:10px 16px 12px;border-top:1px solid var(--line)}' +
-    '.look-acts button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 14px;font-size:.9rem}.look-acts .look-close{background:var(--accent);border-color:var(--accent);color:var(--surface,#fff)}' +
+    '.look-acts .look-key{margin-right:auto}.look-acts button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 14px;font-size:.9rem}.look-acts .look-close{background:var(--accent);border-color:var(--accent);color:var(--surface,#fff)}' +
     '@media (max-width:480px){.look-sw{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:0 10px}.look-sw button{padding:4px;gap:5px;font-size:.78rem}.look-sw .sw{width:18px;height:18px}.look-fonts{min-height:180px}}';
 
   var dlg, fontFor = 'title', query = '';
@@ -128,18 +152,19 @@
     dlg.innerHTML = '<div class="look-head"><b>🎨 꾸미기</b><button type="button" class="look-x" aria-label="닫기">✕</button></div>' +
       '<h3>색</h3><div class="look-sw"></div><h3>글꼴 <span style="font-weight:400">(제목과 본문은 서로 다른 글꼴로)</span></h3><div class="look-for"></div>' +
       '<input type="search" class="look-q" placeholder="글꼴 이름 찾기 (영어·한글)" autocomplete="off" aria-label="글꼴 이름 찾기">' +
-      '<div class="look-fonts"></div><div class="look-acts"><button type="button" class="look-reset">기본값으로</button><button type="button" class="look-close">닫기</button></div>';
+      '<div class="look-fonts"></div><div class="look-acts"><button type="button" class="look-key">🔑 제미나이 키 링크 만들기</button><button type="button" class="look-reset">기본값으로</button><button type="button" class="look-close">닫기</button></div>';
     dlg.addEventListener('click', function (e) {
       if (e.target === dlg) { dlg.close(); return; }
       var b = e.target.closest('button'); if (!b || b.disabled) return;
       if (b.dataset.t) { setTheme(b.dataset.t); renderSw(); }
       else if (b.dataset.for) { fontFor = b.dataset.for; renderFonts(); }
       else if (b.dataset.f) { var L = getLook(); L[fontFor] = b.dataset.f; applyLook(L, true); renderFonts(); }
+      else if (b.classList.contains('look-key')) keyLink();
       else if (b.classList.contains('look-reset')) { setTheme(DEF_T); applyLook({ title: DEF.title, body: DEF.body }, true); renderSw(); renderFonts(); }
       else if (b.classList.contains('look-x') || b.classList.contains('look-close')) dlg.close();
     });
     dlg.querySelector('.look-q').addEventListener('input', function (e) { query = e.target.value; renderFonts(); });
     document.body.appendChild(dlg);
   }
-  window.ChurchLook = { open: function () { if (!dlg) build(); loadPreview(); renderSw(); renderFonts(); if (!dlg.open) dlg.showModal(); } };
+  window.ChurchLook = { keyLink: keyLink, open: function () { if (!dlg) build(); loadPreview(); renderSw(); renderFonts(); if (!dlg.open) dlg.showModal(); } };
 })();
