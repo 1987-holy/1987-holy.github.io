@@ -7,7 +7,7 @@
   var GKEY = 'worshipGeminiKey';
   // ▼ 사이트 기본 제미나이 키: 따옴표 안에 키를 붙여 넣으면 어느 기기에서든 키를 묻지 않는다. (비워 두면 꺼짐)
   var BUILTIN_GKEY = 'AQ.Ab8RN6K9-TYd_ZijlueVzyqD8WSdp3hzVJ-0BEb2pPA0DKrgEw';
-  try { if (BUILTIN_GKEY && !localStorage.getItem(GKEY)) localStorage.setItem(GKEY, BUILTIN_GKEY); } catch (e) {}
+  try { if (BUILTIN_GKEY) localStorage.setItem(GKEY, BUILTIN_GKEY); } catch (e) {}
   function takeKey() { try {
     var gm = /(?:^#|[#&])gkey=([^&]+)/.exec(location.hash);
     if (gm) {
