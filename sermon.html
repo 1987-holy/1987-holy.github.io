@@ -50,6 +50,32 @@
   .ms:focus { outline:none; }
   .count { color:var(--muted); font-size:13px; }
   .bar { height:6px; background:var(--accent-soft); border-radius:3px; overflow:hidden; margin-top:10px; display:none; }
+  .books { margin-top:14px; display:none; }
+  .books .chks { display:flex; gap:8px; flex-wrap:wrap; margin-top:2px; }
+  .chk { display:inline-flex; align-items:center; gap:7px; border:1px solid var(--line); border-radius:10px; padding:7px 12px; font-weight:400; margin:0; cursor:pointer; }
+  .chk input { width:auto; accent-color:var(--accent); }
+  .pins { margin-top:8px; font-size:13px; color:var(--muted); }
+  .pin { display:inline-flex; gap:6px; align-items:center; background:#FBF3E2; color:#7A5A14; border-radius:999px; padding:1px 4px 1px 10px; margin:2px 4px 0 0; font-weight:700; }
+  .pin button { background:none; color:#7A5A14; padding:0 6px; font-size:13px; }
+  .ref { display:inline-flex; align-items:center; gap:4px; background:#FBF3E2; color:#7A5A14; border:1px solid #EBD6A6; border-radius:999px; padding:1px 10px; font-size:12.5px; font-weight:700; margin:4px 6px 0 0; cursor:pointer; font-family:var(--lk-body); }
+  .ref.open { background:#B8892E; color:#fff; }
+  .quote { display:none; background:#FBF3E2; border-left:3px solid #B8892E; border-radius:6px; padding:10px 12px; margin-top:6px; font-size:14px; }
+  .quote.show { display:block; }
+  .quote .qs { color:#7A5A14; font-size:12px; font-weight:700; margin-top:6px; }
+  .refbox { background:#FBF3E2; border:1px solid #EBD6A6; border-radius:12px; padding:12px 16px; margin-bottom:18px; font-size:14px; }
+  .refbox b { color:#7A5A14; }
+  .refbox ul { margin:6px 0 0; padding-left:18px; }
+  .lib-top { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+  .lib-top input { flex:1; min-width:200px; }
+  .lib-top select { width:auto; }
+  .entry { border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:12px; }
+  .entry .head { display:flex; justify-content:space-between; gap:10px; align-items:baseline; }
+  .entry .t { font-weight:700; font-size:16px; }
+  .entry .pg { color:var(--muted); font-size:13px; white-space:nowrap; }
+  .tag { display:inline-block; background:var(--accent-soft); color:var(--accent); border-radius:999px; padding:0 9px; font-size:12px; margin:6px 4px 0 0; }
+  .entry .sum { margin-top:6px; }
+  .entry ul { margin:6px 0 0; padding-left:18px; color:var(--muted); font-size:14px; }
+  .entry .mini { font-size:13px; padding:4px 10px; margin:10px 6px 0 0; }
   .bar i { display:block; height:100%; width:0; background:var(--accent); transition:width .4s; }
 </style>
 </head>
@@ -76,7 +102,9 @@
     <div class="field">
       <label for="memo">메모 <span class="hint">비워 둬도 돼요. 강조하고 싶은 점, 교회 소식, 꼭 넣을 예화 등</span></label>
       <textarea id="memo" rows="2"></textarea>
+      <div class="pins" id="pins"></div>
     </div>
+    <div class="books" id="books"><label>참고할 책 <span class="hint">켜 둔 책에서 본문·주제에 맞는 대목을 찾아 같이 넘겨요</span></label><div class="chks" id="bookChks"></div></div>
     <div class="actions">
       <button id="goOutline">개요 만들기</button>
       <span class="msg" id="msg"></span>
@@ -87,15 +115,20 @@
   <div class="tabs">
     <button class="tab on" data-tab="outline">개요</button>
     <button class="tab" data-tab="ms">전체 원고</button>
+    <button class="tab" data-tab="lib">자료실</button>
   </div>
   <div class="pane" id="pane-outline"><div class="empty">본문을 넣고 [개요 만들기]를 눌러 주세요.</div></div>
   <div class="pane" id="pane-ms" style="display:none"><div class="empty">개요를 먼저 만든 뒤, 개요 탭에서 [이 개요로 전체 원고 쓰기]를 눌러 주세요.</div></div>
+  <div class="pane" id="pane-lib" style="display:none">
+    <div class="lib-top"><input id="libQ" placeholder="찾기: 감사, 기도, 히 11장, 지혜 …" autocomplete="off"><select id="libBook"><option value="">모든 책</option></select></div>
+    <div id="libList"><div class="empty">자료를 불러오는 중…</div></div>
+  </div>
 </div>
 
 <script>
 var $ = function (id) { return document.getElementById(id); };
 var KEY = 'sermonDraft.v1';
-var st = { outline: null, passage: null, sources: [], ms: '', title: '' };
+var st = { outline: null, passage: null, sources: [], ms: '', title: '', pins: [], books: null };
 
 // ── 브라우저 안에서 바로 하는 일 (앱스크립트 없이) ──
 var GKEY = 'worshipGeminiKey';
@@ -179,7 +212,7 @@ function gemini(mode, user, opt) {
         }
         var msg = ''; try { msg = JSON.parse(raw).error.message; } catch (e) { msg = raw.slice(0, 200); }
         lastErr = res.status + ' ' + msg;
-        if ((res.status === 400 && /API key/i.test(msg)) || res.status === 403) throw new Error('제미나이 API 키가 맞지 않아요. 키를 다시 확인해 주세요.');
+        if (res.status === 401 || res.status === 403 || (res.status === 400 && /API key/i.test(msg))) throw new Error('제미나이 API 키가 막혔거나 맞지 않아요. 구글 AI 스튜디오에서 새 키를 만들어 [제미나이 API 키] 칸에 넣어 주세요.');
         if ((res.status === 429 || res.status >= 500) && t < 1) return sleep(3000).then(function () { return attempt(i, t + 1); });
         return attempt(i + 1, 0);
       });
@@ -198,18 +231,19 @@ function context(o, p) {
   return ['설교 날짜: ' + dateText(o.date), '설교 시간: 약 ' + (+o.minutes || 30) + '분', '본문: ' + p.label, '본문 말씀(개역개정):\n' + p.text, o.memo ? '설교자가 남긴 메모(꼭 반영): ' + o.memo : ''].filter(Boolean).join('\n');
 }
 function apiOutline(o) {
-  return passage(o.ref).then(function (p) {
-    var prompt = context(o, p) + '\n\n' + [
+  return Promise.all([passage(o.ref), lib().catch(function () { return null; })]).then(function (all) {
+    var p = all[0], d = all[1], pk = d && (o.books || []).length + (o.pins || []).length ? pickRefs(o, p, d) : { full: [], cat: [], pins: [] };
+    var prompt = context(o, p) + '\n' + refPrompt(pk) + '\n\n' + [
       '이 본문으로 주일 설교 개요를 짜 줘.',
       '먼저 구글 검색으로 ' + dateText(o.date) + ' 기준 최근 한 달 안의 한국 뉴스 가운데 본문 주제와 자연스럽게 이어지는 것 하나를 찾아 도입에 써. 정치적으로 편이 갈리는 소재, 참사·범죄 피해자를 가볍게 다루게 되는 소재는 고르지 마. 검색으로 확인한 내용만 쓰고, 숫자·발언·세부 사실은 지어내지 마. 마땅한 게 없으면 책·영화·예능 같은 문화 이야기로 해.',
       '대지는 꼭 세 개. 각 대지는 본문 안의 절에서 나와야 해.',
-      '이건 원고가 아니라 설교자가 한눈에 훑어보는 개요야. 칸마다 원고 문장으로 풀어 쓰지 말고, 핵심만 담은 한두 문장(40~90자 정도)으로 써. 원어 단어, 성경 구절, 예화 소재처럼 원고에 꼭 필요한 재료는 빠뜨리지 마. 축원 문장은 원고에서 쓸 테니 개요에는 넣지 마.',
+      '이건 원고가 아니라 설교자가 한눈에 훑어보는 개요야. 칸마다 원고 문장으로 풀어 쓰지 말고, 핵심만 담은 한두 문장(40~90자 정도)으로 써. 원어 단어, 성경 구절, 예화 소재처럼 원고에 꼭 필요한 재료는 빠뜨리지 마. 축원은 "사랑하는 성도 여러분, ~ 하시기를 예수님의 이름으로 간절히 축원합니다." 꼴의 한 문장으로, 도입·대지·결론마다 내용에 맞게 다르게 써.',
       '', '다른 말 없이 아래 모양의 JSON 하나만 답해:', '{',
       '  "title": "설교 제목",', '  "bigIdea": "이 설교가 말하려는 한 문장",', '  "season": "가까운 교회 절기나 기념 주일 (없으면 빈 문자열)",',
       '  "news": { "headline": "도입에 쓸 뉴스·이야기 제목", "summary": "무슨 일인지 1~2문장", "date": "보도 날짜 YYYY-MM-DD (모르면 빈 문자열)", "source": "언론사나 출처" },',
-      '  "intro": { "hook": "도입 이야기를 어떻게 풀지 (1~2문장)", "question": "그 이야기에서 끌어낼 삶의 질문 (1문장)", "bridge": "본문으로 넘어가는 연결 (1~2문장)" },',
-      '  "points": [', '    { "heading": "첫째는 ~", "verses": "근거 절 (예: 3절)", "explanation": "본문 해설 요지 (배경, 원어가 있으면 원어와 뜻) 1~2문장", "crossRefs": ["함께 읽을 구절 (예: 신 8:11~17)"], "illustration": "예화·요즘 이야기·생활 비유 소재와 요점 1~2문장", "application": "삶의 자리 적용과 던질 질문 1~2문장" }', '  ],',
-      '  "conclusion": { "recap": "세 대지를 되짚는 반복 문장 (대지마다 짧게 한 줄)", "returnToIntro": "도입 이야기로 돌아가 맺는 방법 (1문장)" }', '}'
+      '  "intro": { "hook": "도입 이야기를 어떻게 풀지 (1~2문장)", "question": "그 이야기에서 끌어낼 삶의 질문 (1문장)", "bridge": "본문으로 넘어가는 연결 (1~2문장)", "blessing": "도입을 맺는 축원 한 문장", "sources": [] },',
+      '  "points": [', '    { "heading": "첫째는 ~", "verses": "근거 절 (예: 3절)", "explanation": "본문 해설 요지 (배경, 원어가 있으면 원어와 뜻) 1~2문장", "crossRefs": ["함께 읽을 구절 (예: 신 8:11~17)"], "illustration": "예화·요즘 이야기·생활 비유 소재와 요점 1~2문장", "application": "삶의 자리 적용과 던질 질문 1~2문장", "blessing": "이 대지를 맺는 축원 한 문장", "sources": [] }', '  ],',
+      '  "conclusion": { "recap": "세 대지를 되짚는 반복 문장 (대지마다 짧게 한 줄)", "returnToIntro": "도입 이야기로 돌아가 맺는 방법 (1문장)", "blessing": "설교를 마치는 마지막 축원 한 문장", "sources": [] }', '}'
     ].join('\n');
     return gemini(o.model, prompt, { temperature: 0.7, maxTokens: 8000, search: true }).then(function (r) {
       var outline = parseJson(r.text);
@@ -223,7 +257,9 @@ function apiPart(o) {
     var part = +o.part, total = (+o.minutes || 30) * CHARS_PER_MIN, target = Math.round(total * SHARE[part - 1] / 100) * 100;
     var what = part === 1 ? '본문 봉독(본문 말씀을 빠짐없이 그대로), 도입, 본문 소개와 도입 축원, 그리고 첫째 대지 전체'
       : part === 2 ? '두 번째 대지 전체' : '마지막 세 번째 대지 전체와 결론(세 대지 되짚기, 도입 이야기로 돌아가기, 마지막 축원)';
-    var prompt = context(o, p) + '\n\n확정된 설교 개요(JSON):\n' + JSON.stringify(o.outline) + '\n\n' +
+    var used = usedIds(o.outline).map(function (s) { return s.id; }).filter(function (id, i, a) { return a.indexOf(id) === i; });
+    var refs = used.length ? '\n\n개요에 쓴 참고 자료(예화·해설을 풀 때 이 내용에 맞게, 지어내지 말고):\n' + used.map(function (id) { return entryFull(LIBD.byId[id]); }).join('\n') : '';
+    var prompt = context(o, p) + refs + '\n\n확정된 설교 개요(JSON):\n' + JSON.stringify(o.outline) + '\n\n' +
       (o.prev ? '바로 앞까지 쓴 원고의 끝부분(이어서 써야 함, 반복 금지):\n…' + String(o.prev).slice(-1500) + '\n\n' : '') +
       '이제 전체 설교 원고 가운데 이 부분을 써 줘: ' + what + '.\n- 분량: 공백 포함 약 ' + target + '자 (모자라지도 넘치지도 않게).\n' +
       '- 설교자가 그대로 읽을 수 있는 완성 원고로. 개요의 뉴스·예화를 살리되 개요에 없는 사실·숫자는 지어내지 마.\n' +
@@ -244,6 +280,84 @@ function apiSave(o) {
   a.download = name.replace(/[\\/:*?"<>|]/g, '') + '.doc'; document.body.appendChild(a); a.click(); a.remove();
   return Promise.resolve({ name: name });
 }
+
+// ── 참고 도서 DB (sermon/books.json) ──
+var LIB = null, LIBD = null;
+function lib() {
+  if (!LIB) LIB = fetch('sermon/books.json?v=1').then(function (r) { if (!r.ok) throw new Error('참고 도서를 불러오지 못했어요.'); return r.json(); })
+    .then(function (d) { d.byId = {}; d.bookOf = {}; d.books.forEach(function (b) { d.bookOf[b.id] = b; }); d.entries.forEach(function (e) { d.byId[e.id] = e; }); LIBD = d; return d; });
+  LIB.catch(function () { LIB = null; });
+  return LIB;
+}
+function srcLabel(id, page) {
+  var e = LIBD && LIBD.byId[id]; if (!e) return id;
+  var b = LIBD.bookOf[e.book] || {}, pg = page || e.page || (e.pages ? String(e.pages).split('~')[0] : '');
+  return b.title + (b.kind === 'story' ? ' 「' + e.title + '」' : '') + (pg ? ' ' + pg + '쪽' : e.loc ? ' ' + e.loc : '');
+}
+function srcQuote(id, page) {
+  var e = LIBD && LIBD.byId[id]; if (!e) return '';
+  var b = LIBD.bookOf[e.book] || {}, body;
+  if (b.kind === 'story') body = e.summary + (e.lesson ? '\n교훈: ' + e.lesson : '');
+  else {
+    var il = (e.illustrations || []).filter(function (x) { return page && +x.page === +page; })[0];
+    body = il ? il.text : e.bigIdea;
+  }
+  var by = (b.author ? b.author + ', ' : '') + '『' + b.title + '』 「' + e.title + '」' + (page || e.page ? ' ' + (page || e.page) + '쪽' : (e.pages ? ' ' + e.pages + '쪽' : e.loc ? ' ' + e.loc : ''));
+  return esc(body).replace(/\n/g, '<br>') + '<div class="qs">' + esc(by) + '</div>';
+}
+// 본문 겹침: 같은 책, 장·절이 겹치면 점수
+function refHit(a, b) {
+  if (!a || !b || a.book !== b.book) return 0;
+  var lo = function (r) { return r.c1 * 1000 + (r.v1 || 0); }, hi = function (r) { return r.c2 * 1000 + (r.v2 == null ? 999 : r.v2); };
+  if (lo(a) <= hi(b) && lo(b) <= hi(a)) return 100;
+  return (a.c1 <= b.c2 && b.c1 <= a.c2) ? 60 : 20;
+}
+function pickRefs(o, p, d) {
+  var C = window.WorshipCore, me = C.parseRef(o.ref), on = o.books || d.books.map(function (b) { return b.id; });
+  var hay = (p.text + ' ' + (o.memo || '')), pins = o.pins || [];
+  var scored = d.entries.filter(function (e) { return on.indexOf(e.book) >= 0 || pins.indexOf(e.id) >= 0; }).map(function (e) {
+    var sc = 0;
+    if (e.ref) sc += refHit(me, C.parseRef(e.ref));
+    (e.verses || []).forEach(function (v) { sc += refHit(me, C.parseRef(v)) / 4; });
+    (e.tags || []).forEach(function (t) { if (t && hay.indexOf(t) >= 0) sc += 6; });
+    if (e.title && hay.indexOf(e.title.split(',')[0]) >= 0) sc += 4;
+    if (pins.indexOf(e.id) >= 0) sc += 1000;
+    return { e: e, sc: sc + Math.random() * 3 };
+  }).sort(function (a, b) { return b.sc - a.sc; });
+  var kind = function (e) { return (d.bookOf[e.book] || {}).kind; };
+  var full = scored.filter(function (x) { return (kind(x.e) === 'sermon' && x.sc >= 60) || x.sc >= 1000; }).slice(0, 3).map(function (x) { return x.e; });
+  var cat = scored.filter(function (x) { return full.indexOf(x.e) < 0; });
+  cat = cat.filter(function (x) { return kind(x.e) === 'sermon'; }).slice(0, 10).concat(cat.filter(function (x) { return kind(x.e) !== 'sermon'; }).slice(0, 30)).map(function (x) { return x.e; });
+  return { full: full, cat: cat, pins: pins };
+}
+function entryBrief(e) {
+  var b = LIBD.bookOf[e.book] || {};
+  if (b.kind === 'story') return '[' + e.id + '] ' + b.title + ' 「' + e.title + '」 ' + (e.page ? e.page + '쪽' : e.loc || '') + ' | 주제: ' + (e.tags || []).join(', ') + ' | ' + e.summary + ' 교훈: ' + e.lesson;
+  return '[' + e.id + '] ' + (b.author || '') + ' 『' + b.title + '』 「' + e.title + '」 (' + e.ref + ', ' + e.pages + '쪽) | 주제: ' + (e.tags || []).join(', ') + ' | ' + e.bigIdea;
+}
+function entryFull(e) {
+  var b = LIBD.bookOf[e.book] || {};
+  if (b.kind === 'story') return entryBrief(e);
+  return entryBrief(e) + '\n  도입: ' + (e.intro || '') + '\n' + (e.points || []).map(function (pt) { return '  대지: ' + pt.heading + ' — ' + pt.gist + (pt.crossRefs && pt.crossRefs.length ? ' (함께 읽은 말씀: ' + pt.crossRefs.join(', ') + ')' : ''); }).join('\n') +
+    '\n' + (e.illustrations || []).map(function (il) { return '  예화(' + il.page + '쪽): ' + il.text; }).join('\n') + (e.phrases && e.phrases.length ? '\n  말투 예: ' + e.phrases.join(' / ') : '') + (e.text ? '\n  원문:\n' + e.text : '');
+}
+function refPrompt(pk) {
+  if (!pk.full.length && !pk.cat.length) return '';
+  var L = ['', '[참고 자료] 설교자가 고른 책에서 뽑은 것이다.'];
+  if (pk.full.length) { L.push('먼저 살펴볼 자료(본문이 같거나 설교자가 꼭 쓰라고 고른 것):'); pk.full.forEach(function (e) { L.push(entryFull(e)); }); }
+  if (pk.cat.length) { L.push('그 밖에 고를 수 있는 자료:'); pk.cat.forEach(function (e) { L.push(entryBrief(e)); }); }
+  L.push('이 자료 가운데 본문과 잘 맞는 것을 2~4개 골라 도입 이야기나 대지의 해설·예화에 살려 써. 억지로 넣지 말고, 자료에 없는 내용을 그 책에서 왔다고 하지 마.');
+  if (pk.pins.length) L.push('설교자가 꼭 쓰라고 고른 자료(' + pk.pins.join(', ') + ')는 반드시 써.');
+  if (pk.full.some(function (e) { return e.ref; })) L.push('같은 본문을 다룬 설교가 있으면 대지 흐름과 예화를 참고하되 그대로 옮기지 말고 오늘 날짜와 성도들에 맞게 새로 짜.');
+  L.push('자료를 쓴 칸에는 그 칸의 "sources"에 {"id": "자료 id", "page": 쪽 번호} 를 넣어. 안 쓴 칸은 빈 배열.');
+  return L.join('\n');
+}
+function usedIds(o) {
+  var out = [], seen = {}, add = function (arr) { (arr || []).forEach(function (s) { var id = s && (s.id || s); if (id && !seen[id + '@' + (s.page || '')]) { seen[id + '@' + (s.page || '')] = 1; out.push({ id: id, page: s.page }); } }); };
+  if (!o) return out;
+  add((o.intro || {}).sources); (o.points || []).forEach(function (p) { add(p.sources); }); add((o.conclusion || {}).sources);
+  return out.filter(function (s) { return LIBD && LIBD.byId[s.id]; });
+}
 var API = { getPassage: passage, makeOutline: apiOutline, writePart: apiPart, saveDoc: apiSave };
 function call(fn, arg) { return Promise.resolve().then(function () { return API[fn](arg); }); }
 
@@ -252,7 +366,8 @@ function say(t, err) { var m = $('msg'); m.textContent = t || ''; m.className = 
 function errText(e) { return String((e && e.message) || e).replace(/^Error:\s*/, '').replace(/^Exception:\s*/, ''); }
 function busy(on) { ['goOutline', 'goMs', 'redo', 'save', 'copy'].forEach(function (id) { if ($(id)) $(id).disabled = on; }); }
 function bar(p) { $('bar').style.display = p == null ? 'none' : 'block'; $('bar').firstChild.style.width = (p || 0) + '%'; }
-function form() { return { ref: $('ref').value.trim(), date: $('date').value, minutes: +$('minutes').value, model: $('model').value, memo: $('memo').value.trim() }; }
+function form() { return { ref: $('ref').value.trim(), date: $('date').value, minutes: +$('minutes').value, model: $('model').value, memo: $('memo').value.trim(), books: bookSel(), pins: st.pins.slice() }; }
+function bookSel() { var b = $('bookChks').querySelectorAll('input'); if (!b.length) return st.books || []; return [].filter.call(b, function (x) { return x.checked; }).map(function (x) { return x.value; }); }
 
 function save() {
   var f = form();
@@ -262,7 +377,7 @@ function load() {
   var d; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   $('date').value = nextSunday();
   if (!d) return;
-  if (d.f) { $('ref').value = d.f.ref || ''; $('minutes').value = d.f.minutes || 30; $('model').value = d.f.model || 'fast'; $('memo').value = d.f.memo || ''; if (d.f.date && d.f.date >= today()) $('date').value = d.f.date; }
+  if (d.f) { $('ref').value = d.f.ref || ''; $('minutes').value = d.f.minutes || 30; $('model').value = d.f.model || 'fast'; $('memo').value = d.f.memo || ''; if (d.f.date && d.f.date >= today()) $('date').value = d.f.date; st.books = d.f.books || null; st.pins = d.f.pins || []; }
   st.outline = d.outline; st.passage = d.passage; st.sources = d.sources || []; st.ms = d.ms || '';
   if (st.passage) showPassage(st.passage);
   if (st.outline) renderOutline();
@@ -278,6 +393,7 @@ function tab(name) {
   document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === name); });
   $('pane-outline').style.display = name === 'outline' ? '' : 'none';
   $('pane-ms').style.display = name === 'ms' ? '' : 'none';
+  $('pane-lib').style.display = name === 'lib' ? '' : 'none';
 }
 
 // 본문 미리 보기
@@ -313,6 +429,7 @@ function outlineText() {
   var o = st.outline; if (!o) return '';
   var L = [];
   L.push('제목: ' + (o.title || '')); L.push('핵심: ' + (o.bigIdea || ''));
+  var u = usedIds(o); if (u.length) L.push('참고 자료: ' + u.map(function (x) { return srcLabel(x.id, x.page); }).join(' · '));
   if (o.season) L.push('절기: ' + o.season);
   if (o.news && o.news.headline) L.push('도입 소재: ' + o.news.headline + (o.news.source ? ' (' + o.news.source + (o.news.date ? ', ' + o.news.date : '') + ')' : '') + ' — ' + (o.news.summary || ''));
   var i = o.intro || {};
@@ -335,21 +452,38 @@ function crossRow(p) {
     return '<li><b>' + esc(c.ref) + '</b>' + (c.text ? '<ul><li>' + esc(c.text) + '</li></ul>' : '') + '</li>';
   }).join('') + '</ul></dd>';
 }
+function chips(srcs) {
+  var list = (srcs || []).filter(function (x) { return x && LIBD && LIBD.byId[x.id || x]; });
+  if (!list.length) return '';
+  return '<div>' + list.map(function (x) { var id = x.id || x; return '<span class="ref" data-id="' + esc(id) + '" data-page="' + esc(x.page || '') + '">📖 ' + esc(srcLabel(id, x.page)) + '</span>'; }).join('') + '</div><div class="quote"></div>';
+}
+function refBox(title) {
+  var u = usedIds(st.outline); if (!u.length) return '';
+  return '<div class="refbox"><b>📚 ' + title + '</b><ul>' + u.map(function (x) { return '<li>' + esc(srcLabel(x.id, x.page)) + '</li>'; }).join('') + '</ul></div>';
+}
+document.addEventListener('click', function (ev) {
+  var c = ev.target.closest && ev.target.closest('.ref'); if (!c) return;
+  var q = c.parentNode.nextElementSibling; if (!q || !q.classList.contains('quote')) return;
+  var same = q.dataset.k === c.dataset.id + '@' + c.dataset.page && q.classList.contains('show');
+  c.parentNode.querySelectorAll('.ref').forEach(function (r) { r.classList.remove('open'); });
+  if (same) { q.classList.remove('show'); return; }
+  q.innerHTML = srcQuote(c.dataset.id, c.dataset.page); q.dataset.k = c.dataset.id + '@' + c.dataset.page; q.classList.add('show'); c.classList.add('open');
+});
 function renderOutline() {
   var o = st.outline, h = [];
-  var row = function (k, v) { return v ? '<dt>' + k + '</dt><dd>' + esc(Array.isArray(v) ? v.join(', ') : v) + '</dd>' : ''; };
-  h.push('<div class="ot"><h2>' + esc(o.title) + '</h2>');
+  var row = function (k, v, src) { return v || (src && src.length) ? '<dt>' + k + '</dt><dd>' + esc(Array.isArray(v) ? v.join(', ') : (v || '')) + (src ? chips(src) : '') + '</dd>' : ''; };
+  h.push('<div class="ot">' + refBox('이번 개요에 참고한 자료') + '<h2>' + esc(o.title) + '</h2>');
   h.push('<p class="big">' + esc(o.bigIdea) + (o.season ? ' · ' + esc(o.season) : '') + '</p>');
   var i = o.intro || {}, n = o.news || {};
   h.push('<h3>도입</h3>');
   if (n.headline) h.push('<div class="news"><b>' + esc(n.headline) + '</b> <span class="hint">' + esc([n.source, n.date].filter(Boolean).join(', ')) + '</span><br>' + esc(n.summary) + '</div>');
-  h.push('<dl>' + row('이야기', i.hook) + row('던질 질문', i.question) + row('본문 연결', i.bridge) + row('축원', i.blessing) + '</dl>');
+  h.push('<dl>' + row('이야기', i.hook, i.sources) + row('던질 질문', i.question) + row('본문 연결', i.bridge) + row('축원', i.blessing) + '</dl>');
   (o.points || []).forEach(function (p) {
     h.push('<h3>' + esc(p.heading) + (p.verses ? ' <span class="hint">' + esc(p.verses) + '</span>' : '') + '</h3>');
-    h.push('<dl>' + row('해설', p.explanation) + crossRow(p) + row('예화', p.illustration) + row('적용', p.application) + row('축원', p.blessing) + '</dl>');
+    h.push('<dl>' + row('해설', p.explanation) + crossRow(p) + row('예화', p.illustration, p.sources) + row('적용', p.application) + row('축원', p.blessing) + '</dl>');
   });
   var c = o.conclusion || {};
-  h.push('<h3>결론</h3><dl>' + row('되짚기', c.recap) + row('도입으로', c.returnToIntro) + row('축원', c.blessing) + '</dl>');
+  h.push('<h3>결론</h3><dl>' + row('되짚기', c.recap) + row('도입으로', c.returnToIntro, c.sources) + row('축원', c.blessing) + '</dl>');
   if (st.sources && st.sources.length) h.push('<div class="src">도입에 쓴 뉴스: ' + st.sources.slice(0, 6).map(function (s) { return '<a href="' + esc(s.uri) + '" target="_blank" rel="noopener">' + esc(s.title) + '</a>'; }).join(' · ') + '</div>');
   h.push('<div class="actions"><button id="goMs">이 개요로 전체 원고 쓰기</button><button class="ghost" id="redo">개요 다시 만들기</button><button class="ghost" id="copyOt">개요 복사</button></div></div>');
   h.unshift('<div class="actions" style="margin:0 0 14px;justify-content:flex-end"><button class="ghost" id="copyOt2">개요 복사</button></div>');
@@ -383,7 +517,7 @@ function renderMs(writing) {
   if (!st.ms) { $('pane-ms').innerHTML = '<div class="empty">개요를 먼저 만든 뒤, 개요 탭에서 [이 개요로 전체 원고 쓰기]를 눌러 주세요.</div>'; return; }
   $('pane-ms').innerHTML =
     '<div class="actions" style="margin:0 0 14px"><button class="ghost" id="copy">원고 복사</button><button class="ghost" id="save">워드 파일로 내려받기</button>' +
-    '<span class="count" id="count"></span></div><textarea class="ms" id="ms"></textarea>';
+    '<span class="count" id="count"></span></div><textarea class="ms" id="ms"></textarea>' + refBox('이 원고에 쓴 자료');
   var ta = $('ms'); ta.value = st.ms; fit(ta); count();
   ta.oninput = function () { st.ms = ta.value; fit(ta); count(); save(); };
   $('copy').onclick = function () { copyText(st.ms, '원고 전체를 복사했어요. 붙여 넣기(⌘V) 하면 돼요.'); };
@@ -415,7 +549,55 @@ function saveDoc() {
     .then(function () { busy(false); });
 }
 
+// 참고할 책 체크, 꼭 쓸 자료, 자료실
+function renderBooks() {
+  if (!LIBD) return;
+  var on = st.books || LIBD.books.map(function (b) { return b.id; });
+  $('bookChks').innerHTML = LIBD.books.map(function (b) { return '<label class="chk"><input type="checkbox" value="' + esc(b.id) + '"' + (on.indexOf(b.id) >= 0 ? ' checked' : '') + '> ' + esc(b.title) + (b.author ? ' (' + esc(b.author) + ')' : '') + '</label>'; }).join('');
+  $('bookChks').querySelectorAll('input').forEach(function (x) { x.onchange = function () { st.books = bookSel(); save(); }; });
+  $('books').style.display = 'block';
+  $('libBook').innerHTML = '<option value="">모든 책</option>' + LIBD.books.map(function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.title) + '</option>'; }).join('');
+}
+function renderPins() {
+  $('pins').innerHTML = st.pins.length && LIBD ? '꼭 쓸 자료: ' + st.pins.map(function (id) { return '<span class="pin">' + esc(srcLabel(id)) + '<button data-unpin="' + esc(id) + '" title="빼기">×</button></span>'; }).join('') : '';
+  $('pins').querySelectorAll('[data-unpin]').forEach(function (b) { b.onclick = function () { st.pins = st.pins.filter(function (x) { return x !== b.dataset.unpin; }); renderPins(); renderLib(); save(); }; });
+}
+function renderLib() {
+  if (!LIBD) return;
+  var q = $('libQ').value.trim(), bk = $('libBook').value, C = window.WorshipCore, qr = q && C.parseRef(q);
+  var list = LIBD.entries.filter(function (e) {
+    if (bk && e.book !== bk) return false;
+    if (!q) return true;
+    if (qr && ((e.ref && refHit(qr, C.parseRef(e.ref)) >= 60) || (e.verses || []).some(function (v) { return refHit(qr, C.parseRef(v)) >= 60; }))) return true;
+    return [e.title, e.summary, e.lesson, e.bigIdea, e.intro, (e.tags || []).join(' '), (e.points || []).map(function (p) { return p.heading + p.gist; }).join(' '), (e.illustrations || []).map(function (x) { return x.text; }).join(' ')].join(' ').indexOf(q) >= 0;
+  });
+  if (!list.length) { $('libList').innerHTML = '<div class="empty">맞는 자료가 없어요.</div>'; return; }
+  $('libList').innerHTML = '<p class="hint" style="margin:0 0 10px">' + list.length + '개</p>' + list.slice(0, 120).map(function (e) {
+    var b = LIBD.bookOf[e.book] || {}, pinned = st.pins.indexOf(e.id) >= 0, h = [];
+    h.push('<div class="entry"><div class="head"><span class="t">' + esc(e.title) + '</span><span class="pg">' + esc(b.title) + ' · ' + esc(e.pages || e.page ? (e.pages || e.page) + '쪽' : e.loc || '') + '</span></div>');
+    h.push((e.ref ? '<span class="tag">' + esc(e.ref) + '</span>' : '') + (e.tags || []).map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + (e.verses || []).map(function (v) { return '<span class="tag">어울리는 말씀 ' + esc(v) + '</span>'; }).join(''));
+    if (b.kind === 'story') h.push('<div class="sum">' + esc(e.summary) + '</div><div class="sum hint">교훈: ' + esc(e.lesson) + '</div>');
+    else {
+      h.push('<div class="sum">' + esc(e.bigIdea) + '</div><ul>' + (e.points || []).map(function (p) { return '<li>' + esc(p.heading) + '</li>'; }).join('') + '</ul>');
+      if ((e.illustrations || []).length) h.push('<ul>' + e.illustrations.map(function (x) { return '<li>예화(' + esc(x.page) + '쪽): ' + esc(x.text) + '</li>'; }).join('') + '</ul>');
+    }
+    h.push('<button class="ghost mini" data-pin="' + esc(e.id) + '">' + (pinned ? '꼭 쓸 자료에서 빼기' : (b.kind === 'story' ? '이 이야기를 꼭 쓰기' : '이 설교를 꼭 참고하기')) + '</button>');
+    if (e.ref) h.push('<button class="ghost mini" data-useref="' + esc(e.ref) + '" data-id="' + esc(e.id) + '">이 본문으로 개요 만들기</button>');
+    return h.join('') + '</div>';
+  }).join('');
+  $('libList').querySelectorAll('[data-pin]').forEach(function (b) { b.onclick = function () {
+    var id = b.dataset.pin, i = st.pins.indexOf(id); if (i >= 0) st.pins.splice(i, 1); else st.pins.push(id);
+    renderPins(); renderLib(); save(); if (i < 0) say('꼭 쓸 자료에 넣었어요. [개요 만들기]를 누르면 같이 써요.');
+  }; });
+  $('libList').querySelectorAll('[data-useref]').forEach(function (b) { b.onclick = function () {
+    $('ref').value = b.dataset.useref; if (st.pins.indexOf(b.dataset.id) < 0) st.pins.push(b.dataset.id); renderPins(); checkRef(); window.scrollTo(0, 0); makeOutline();
+  }; });
+}
+$('libQ').addEventListener('input', renderLib); $('libBook').addEventListener('change', renderLib);
+
 load();
+lib().then(function () { renderBooks(); renderPins(); renderLib(); if (st.outline) renderOutline(); if (st.ms) renderMs(); })
+  .catch(function () { $('libList').innerHTML = '<div class="empty">참고 도서를 불러오지 못했어요.</div>'; });
 function keyUi() { var k = gkey(); $('gkey').value = k; $('keyState').textContent = k ? '· 넣어 두었어요' : '· 아직 없어요'; $('keyBox').open = !k; }
 $('gkey').addEventListener('change', function () { try { localStorage.setItem(GKEY, $('gkey').value.trim()); } catch (e) {} keyUi(); });
 keyUi();
