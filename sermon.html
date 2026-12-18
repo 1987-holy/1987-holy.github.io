@@ -128,7 +128,7 @@ var st = { outline: null, passage: null, sources: [], ms: '', title: '', pins: [
 
 // ── 브라우저 안에서 바로 하는 일 (앱스크립트 없이) ──
 var GKEY = 'worshipGeminiKey';
-function gkey() { try { return (localStorage.getItem(GKEY) || '').trim(); } catch (e) { return ''; } }
+var GEMINI_PROXY = 'https://church-gemini.1987-holy.workers.dev'; // 제미나이 중계 서버 (키는 클라우드플레어에만 있음)
 var MODELS = { fast: ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-4-hydrogen'], deep: ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash'] };
 var CHARS_PER_MIN = 450, SHARE = [0.40, 0.28, 0.32];
 var STYLE = [
@@ -187,15 +187,14 @@ function addCrossText(outline) {
 function sleep(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
 function gemini(mode, user, opt) {
   opt = opt || {};
-  var key = gkey(), list = MODELS[mode] || MODELS.fast, lastErr = '';
-  if (!key) return Promise.reject(new Error('사이트에 제미나이 키가 없어요. 사이트 기본 키(look.js)를 넣어야 해요.'));
+  var list = MODELS[mode] || MODELS.fast, lastErr = '';
   var body = { systemInstruction: { parts: [{ text: STYLE }] }, contents: [{ role: 'user', parts: [{ text: user }] }],
     generationConfig: { temperature: opt.temperature == null ? 0.8 : opt.temperature, maxOutputTokens: opt.maxTokens || 16000 } };
   if (opt.search) body.tools = [{ google_search: {} }];
   function attempt(i, t) {
     if (i >= list.length) return Promise.reject(new Error('제미나이 호출이 실패했어요: ' + lastErr));
-    return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + list[i] + ':generateContent', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body)
+    return fetch(GEMINI_PROXY + '/v1beta/models/' + list[i] + ':generateContent', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     }).then(function (res) {
       return res.text().then(function (raw) {
         if (res.ok) {
@@ -208,7 +207,7 @@ function gemini(mode, user, opt) {
         }
         var msg = ''; try { msg = JSON.parse(raw).error.message; } catch (e) { msg = raw.slice(0, 200); }
         lastErr = res.status + ' ' + msg;
-        if (res.status === 401 || res.status === 403 || (res.status === 400 && /API key/i.test(msg))) throw new Error('제미나이 키가 막혔어요. 사이트 기본 키(look.js)를 새 키로 바꿔야 해요.');
+        if (res.status === 401 || res.status === 403 || (res.status === 400 && /API key/i.test(msg))) throw new Error('중계 서버의 제미나이 키가 막혔어요. 클라우드플레어 워커의 GEMINI_KEY를 새 키로 바꿔야 해요.');
         if ((res.status === 429 || res.status >= 500) && t < 1) return sleep(3000).then(function () { return attempt(i, t + 1); });
         return attempt(i + 1, 0);
       });

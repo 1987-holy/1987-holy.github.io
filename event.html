@@ -177,9 +177,6 @@
     </div>
   </div>
 
-  <details class="card"><summary class="hint">제미나이 API 키 <span id="keyState"></span></summary>
-    <input id="gkey" type="password" placeholder="AIza…로 시작하는 키" autocomplete="off" style="margin-top:8px">
-    <p class="hint" style="margin:4px 0 0">이 브라우저에만 저장돼요. 예배 PPT·설교 초안·성경 퀴즈와 같은 키를 써요.</p></details>
 
   <div id="printArea"></div>
 </div>
@@ -313,21 +310,18 @@ document.addEventListener('click', function (e) {
 });
 
 // 제미나이
-function gkey() { try { return (localStorage.getItem(GKEY) || '').trim(); } catch (e) { return ''; } }
-function keyUi() { $('gkey').value = gkey(); $('keyState').textContent = gkey() ? '· 넣어 두었어요' : '· 아직 없어요'; }
-$('gkey').onchange = function () { try { localStorage.setItem(GKEY, this.value.trim()); } catch (e) {} keyUi(); };
+var GEMINI_PROXY = 'https://church-gemini.1987-holy.workers.dev'; // 제미나이 중계 서버 (키는 클라우드플레어에만 있음)
 var MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-4-hydrogen'];
 function gemini(prompt) {
-  var key = gkey(), last = '';
-  if (!key) return Promise.reject(new Error('제미나이 API 키를 먼저 넣어 주세요. (맨 아래 [제미나이 API 키])'));
+  var last = '';
   var body = JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.85, maxOutputTokens: 8000 } });
   function go(i, t) {
     if (i >= MODELS.length) return Promise.reject(new Error('글을 쓰지 못했어요: ' + last));
-    return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODELS[i] + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: body })
+    return fetch(GEMINI_PROXY + '/v1beta/models/' + MODELS[i] + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body })
       .then(function (r) { return r.text().then(function (raw) {
         if (r.ok) { var c = (JSON.parse(raw).candidates || [])[0]; var tx = c && c.content ? c.content.parts.filter(function (p) { return p.text && !p.thought; }).map(function (p) { return p.text; }).join('') : ''; if (tx) return tx; last = '빈 답'; return go(i + 1, 0); }
         var msg = ''; try { msg = JSON.parse(raw).error.message; } catch (e) { msg = raw.slice(0, 120); } last = r.status + ' ' + msg;
-        if (r.status === 401 || r.status === 403 || (r.status === 400 && /API key/i.test(msg))) throw new Error('제미나이 API 키가 막혔거나 맞지 않아요. 구글 AI 스튜디오에서 새 키를 만들어 [제미나이 API 키] 칸에 넣어 주세요.');
+        if (r.status === 401 || r.status === 403 || (r.status === 400 && /API key/i.test(msg))) throw new Error('중계 서버의 제미나이 키가 막혔어요. 클라우드플레어 워커의 GEMINI_KEY를 새 키로 바꿔야 해요.');
         if ((r.status === 429 || r.status >= 500) && t < 1) return new Promise(function (ok) { setTimeout(ok, 3000); }).then(function () { return go(i, t + 1); });
         return go(i + 1, 0);
       }); }, function (e) { last = String(e.message || e); return go(i + 1, 0); });
@@ -366,7 +360,7 @@ $('r-make').onclick = function () {
   ].filter(Boolean).join('\n'), 'rout', 'r-out');
 };
 
-toForm(); keyUi(); drawTabs(); drawPics(); render();
+toForm(); drawTabs(); drawPics(); render();
 </script>
 </body>
 </html>
