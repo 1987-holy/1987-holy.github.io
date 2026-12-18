@@ -141,8 +141,6 @@ button.find:disabled{opacity:.5}
     <textarea id="quizText" rows="6" style="width:100%;box-sizing:border-box" placeholder="예수님이 태어나신 마을은 어디일까요? / 베들레헴"></textarea>
     <details style="margin-top:8px"><summary>제미나이로 문제 자동으로 만들기</summary>
       <p class="hint small">설교 본문과 고른 설교 PPT로 쉬운 문제부터 어려운 문제까지 만들어 위 칸에 채워 줘요 (초등 5~6학년). 만든 뒤 고쳐 써도 돼요.</p>
-      <label class="f">제미나이 API 키 (이 컴퓨터 브라우저에만 저장돼요)<input type="password" id="geminiKey" autocomplete="off" placeholder="AIza…"></label>
-      <p class="hint small">키는 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>에서 무료로 받을 수 있어요.</p>
       <label class="f">설교 대본 PDF (있으면 더 잘 만들어요)<input type="file" id="scriptFile" accept=".pdf"></label>
       <div class="row"><label class="f">문제 수<select id="quizCount"><option value="3">3문제</option><option value="5" selected>5문제</option><option value="7">7문제</option><option value="10">10문제</option></select></label>
       <button type="button" id="quizMake">문제 만들기</button></div>
@@ -478,10 +476,9 @@ function showThemes(list) {
 var LESSON_KEY = 'worshipLesson.v3', lessonTitle = '';
 function lessonPrefs() { try { return JSON.parse(localStorage.getItem(LESSON_KEY) || '{}') || {}; } catch (e) { return {}; } }
 function saveLessonPrefs() { try { localStorage.setItem(LESSON_KEY, JSON.stringify({ quiz: $('quizText').value, count: $('quizCount').value })); } catch (e) {} }
-(function () { var pf = lessonPrefs(); if (pf.quiz) $('quizText').value = pf.quiz; if (pf.count) $('quizCount').value = pf.count; try { $('geminiKey').value = localStorage.getItem('worshipGeminiKey') || ''; } catch (e) {} })();
+(function () { var pf = lessonPrefs(); if (pf.quiz) $('quizText').value = pf.quiz; if (pf.count) $('quizCount').value = pf.count; })();
 $('quizText').addEventListener('input', saveLessonPrefs);
 $('quizCount').addEventListener('change', saveLessonPrefs);
-$('geminiKey').addEventListener('change', function () { try { localStorage.setItem('worshipGeminiKey', $('geminiKey').value.trim()); } catch (e) {} });
 // 설교 PPT를 고르면 설교 제목·본문을 채운다 (직접 고쳐 쓴 칸은 덮어쓰지 않는다: 비어 있거나 지난번 자동값일 때만)
 var autoFilled = { title: '', ref: '' };
 $('lessonFile').addEventListener('change', function () {
@@ -515,9 +512,7 @@ function readQuiz() {
   }).filter(Boolean);
 }
 $('quizMake').addEventListener('click', function () {
-  var key = $('geminiKey').value.trim(), hint = $('quizHint'), btn = this;
-  if (!key) { hint.textContent = '제미나이 API 키를 먼저 넣어 주세요.'; return; }
-  try { localStorage.setItem('worshipGeminiKey', key); } catch (e) {}
+  var hint = $('quizHint'), btn = this;
   if ($('quizText').value.trim() && !confirm('적어 둔 문제를 새 문제로 바꿀까요?')) return;
   btn.disabled = true; hint.textContent = '문제를 만들고 있어요. 1분쯤 걸려요…';
   var sf = $('scriptFile').files[0];
@@ -531,7 +526,7 @@ $('quizMake').addEventListener('click', function () {
       $('quizText').value = q.map(function (x) { return x.q + ' / ' + x.a; }).join('\n'); saveLessonPrefs();
       hint.textContent = q.length + '문제를 만들었어요. 위 칸에서 고쳐 써도 돼요.';
     }).withFailureHandler(function (e) { btn.disabled = false; hint.textContent = (e && e.message || e); })
-      .makeQuiz({ key: key, count: $('quizCount').value, items: sendItems(), script: script });
+      .makeQuiz({ count: $('quizCount').value, items: sendItems(), script: script });
   });
 });
 

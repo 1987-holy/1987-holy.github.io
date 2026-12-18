@@ -797,11 +797,11 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
     });
   }
 
-  // ---------- 퀴즈 타임: 제미나이로 문제 만들기 (키는 이 브라우저에만 저장) ----------
+  // ---------- 퀴즈 타임: 제미나이로 문제 만들기 (키는 중계 서버에만 있음) ----------
+  var GEMINI_PROXY = 'https://church-gemini.1987-holy.workers.dev'; // 제미나이 중계 서버 (키는 클라우드플레어에만 있음)
   var QUIZ_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-4-hydrogen'];
   function makeQuiz(o) {
-    var key = String(o.key || '').trim(), count = Math.max(1, Math.min(15, parseInt(o.count, 10) || 5));
-    if (!key) return Promise.reject(new Error('제미나이 API 키를 먼저 넣어 주세요.'));
+    var count = Math.max(1, Math.min(15, parseInt(o.count, 10) || 5));
     var items = o.items || [];
     var sermon = items.filter(function (it) { return it.type === '설교'; })[0] || {};
     var refText = sermon.ref || (items.filter(function (it) { return it.type === '성경봉독'; })[0] || {}).ref || '';
@@ -834,8 +834,8 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
       var lastErr = '';
       function attempt(i, t) {
         if (i >= QUIZ_MODELS.length) return Promise.reject(new Error('퀴즈를 만들지 못했어요: ' + lastErr));
-        return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + QUIZ_MODELS[i] + ':generateContent', {
-          method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: body
+        return fetch(GEMINI_PROXY + '/v1beta/models/' + QUIZ_MODELS[i] + ':generateContent', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body
         }).then(function (res) {
           return res.text().then(function (raw) {
             if (res.ok) {
@@ -850,7 +850,7 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
             }
             var msg = ''; try { msg = JSON.parse(raw).error.message; } catch (e) { msg = raw.slice(0, 150); }
             lastErr = res.status + ' ' + msg;
-            if (res.status === 401 || res.status === 403 || (res.status === 400 && /API key/i.test(msg))) throw new Error('제미나이 API 키가 막혔거나 맞지 않아요. 구글 AI 스튜디오에서 새 키를 만들어 [제미나이 API 키] 칸에 넣어 주세요.');
+            if (res.status === 401 || res.status === 403 || (res.status === 400 && /API key/i.test(msg))) throw new Error('중계 서버의 제미나이 키가 막혔어요. 클라우드플레어 워커의 GEMINI_KEY를 새 키로 바꿔야 해요.');
             if ((res.status === 429 || res.status >= 500) && t < 1) return new Promise(function (ok) { setTimeout(ok, 3000); }).then(function () { return attempt(i, t + 1); });
             return attempt(i + 1, 0);
           });
