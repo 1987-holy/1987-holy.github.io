@@ -100,7 +100,6 @@
       <textarea id="memo" rows="2"></textarea>
       <div class="pins" id="pins"></div>
     </div>
-    <div class="books" id="books"><label>참고할 책 <span class="hint">켜 둔 책에서 본문·주제에 맞는 대목을 찾아 같이 넘겨요</span></label><div class="chks" id="bookChks"></div></div>
     <div class="actions">
       <button id="goOutline">개요 만들기</button>
       <span class="msg" id="msg"></span>
@@ -286,7 +285,7 @@ function apiSave(o) {
 // ── 참고 도서 DB (sermon/books.json) ──
 var LIB = null, LIBD = null;
 function lib() {
-  if (!LIB) LIB = fetch('sermon/books.json?v=1').then(function (r) { if (!r.ok) throw new Error('참고 도서를 불러오지 못했어요.'); return r.json(); })
+  if (!LIB) LIB = fetch('sermon/books.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('참고 도서를 불러오지 못했어요.'); return r.json(); })
     .then(function (d) { d.byId = {}; d.bookOf = {}; d.books.forEach(function (b) { d.bookOf[b.id] = b; }); d.entries.forEach(function (e) { d.byId[e.id] = e; }); LIBD = d; return d; });
   LIB.catch(function () { LIB = null; });
   return LIB;
@@ -315,7 +314,7 @@ function refHit(a, b) {
   return (a.c1 <= b.c2 && b.c1 <= a.c2) ? 60 : 20;
 }
 function pickRefs(o, p, d) {
-  var C = window.WorshipCore, me = C.parseRef(o.ref), on = o.books || d.books.map(function (b) { return b.id; });
+  var C = window.WorshipCore, me = C.parseRef(o.ref), on = d.books.map(function (b) { return b.id; });
   var hay = (p.text + ' ' + (o.memo || '')), pins = o.pins || [];
   var scored = d.entries.filter(function (e) { return on.indexOf(e.book) >= 0 || pins.indexOf(e.id) >= 0; }).map(function (e) {
     var sc = 0;
@@ -345,10 +344,10 @@ function entryFull(e) {
 }
 function refPrompt(pk) {
   if (!pk.full.length && !pk.cat.length) return '';
-  var L = ['', '[참고 자료] 설교자가 고른 책에서 뽑은 것이다.'];
+  var L = ['', '[참고 자료] 설교 참고 도서에서 본문·주제에 맞춰 뽑은 것이다.'];
   if (pk.full.length) { L.push('먼저 살펴볼 자료(본문이 같거나 설교자가 꼭 쓰라고 고른 것):'); pk.full.forEach(function (e) { L.push(entryFull(e)); }); }
   if (pk.cat.length) { L.push('그 밖에 고를 수 있는 자료:'); pk.cat.forEach(function (e) { L.push(entryBrief(e)); }); }
-  L.push('이 자료 가운데 본문과 잘 맞는 것을 2~4개 골라 도입 이야기나 대지의 해설·예화에 살려 써. 억지로 넣지 말고, 자료에 없는 내용을 그 책에서 왔다고 하지 마.');
+  L.push('이 자료 가운데 본문과 가장 잘 맞는 것을 반드시 2~4개 골라 도입 이야기나 대지의 예화·적용에 살려 써(최소 2개). 쓴 칸에는 꼭 sources를 채워. 자료에 없는 내용을 그 책에서 왔다고 하지 마.');
   if (pk.pins.length) L.push('설교자가 꼭 쓰라고 고른 자료(' + pk.pins.join(', ') + ')는 반드시 써.');
   if (pk.full.some(function (e) { return e.ref; })) L.push('같은 본문을 다룬 설교가 있으면 대지 흐름과 예화를 참고하되 그대로 옮기지 말고 오늘 날짜와 성도들에 맞게 새로 짜.');
   L.push('자료를 쓴 칸에는 그 칸의 "sources"에 {"id": "자료 id", "page": 쪽 번호} 를 넣어. 안 쓴 칸은 빈 배열.');
@@ -369,7 +368,7 @@ function errText(e) { return String((e && e.message) || e).replace(/^Error:\s*/,
 function busy(on) { ['goOutline', 'goMs', 'redo', 'save', 'copy'].forEach(function (id) { if ($(id)) $(id).disabled = on; }); }
 function bar(p) { $('bar').style.display = p == null ? 'none' : 'block'; $('bar').firstChild.style.width = (p || 0) + '%'; }
 function form() { return { ref: $('ref').value.trim(), date: $('date').value, minutes: +$('minutes').value, model: $('model').value, memo: $('memo').value.trim(), books: bookSel(), pins: st.pins.slice() }; }
-function bookSel() { var b = $('bookChks').querySelectorAll('input'); if (!b.length) return st.books || []; return [].filter.call(b, function (x) { return x.checked; }).map(function (x) { return x.value; }); }
+function bookSel() { return LIBD ? LIBD.books.map(function (b) { return b.id; }) : []; }
 
 function save() {
   var f = form();
@@ -554,10 +553,6 @@ function saveDoc() {
 // 참고할 책 체크, 꼭 쓸 자료, 자료실
 function renderBooks() {
   if (!LIBD) return;
-  var on = st.books || LIBD.books.map(function (b) { return b.id; });
-  $('bookChks').innerHTML = LIBD.books.map(function (b) { return '<label class="chk"><input type="checkbox" value="' + esc(b.id) + '"' + (on.indexOf(b.id) >= 0 ? ' checked' : '') + '> ' + esc(b.title) + (b.author ? ' (' + esc(b.author) + ')' : '') + '</label>'; }).join('');
-  $('bookChks').querySelectorAll('input').forEach(function (x) { x.onchange = function () { st.books = bookSel(); save(); }; });
-  $('books').style.display = 'block';
   $('libBook').innerHTML = '<option value="">모든 책</option>' + LIBD.books.map(function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.title) + '</option>'; }).join('');
 }
 function renderPins() {
