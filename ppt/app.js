@@ -850,7 +850,7 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
             }
             var msg = ''; try { msg = JSON.parse(raw).error.message; } catch (e) { msg = raw.slice(0, 150); }
             lastErr = res.status + ' ' + msg;
-            if (res.status === 400 && /API key/i.test(msg) || res.status === 403) throw new Error('제미나이 API 키가 맞지 않아요.');
+            if (res.status === 401 || res.status === 403 || (res.status === 400 && /API key/i.test(msg))) throw new Error('제미나이 API 키가 막혔거나 맞지 않아요. 구글 AI 스튜디오에서 새 키를 만들어 [제미나이 API 키] 칸에 넣어 주세요.');
             if ((res.status === 429 || res.status >= 500) && t < 1) return new Promise(function (ok) { setTimeout(ok, 3000); }).then(function () { return attempt(i, t + 1); });
             return attempt(i + 1, 0);
           });
