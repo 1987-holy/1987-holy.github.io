@@ -209,7 +209,7 @@ function gemini(mode, user, opt) {
         lastErr = res.status + ' ' + msg;
         if (res.status === 401 || res.status === 403 || (res.status === 400 && /API key/i.test(msg))) throw new Error('중계 서버의 제미나이 키가 막혔어요. 클라우드플레어 워커의 GEMINI_KEY를 새 키로 바꿔야 해요.');
         if (res.status === 429 && opt.search && /quota/i.test(msg)) throw new Error('검색 한도 429 ' + msg);
-        if ((res.status === 429 || res.status >= 500) && t < 1) return sleep(3000).then(function () { return attempt(i, t + 1); });
+        if (res.status === 429 && t < 1) return sleep(3000).then(function () { return attempt(i, t + 1); });
         return attempt(i + 1, 0);
       });
     }, function (e) { lastErr = String(e && e.message || e); return attempt(i + 1, 0); });
@@ -243,7 +243,9 @@ function apiOutline(o) {
     ].join('\n');
     // 구글 검색 한도(무료 등급 429)에 막히면 검색 없이 다시 부른다: 뉴스 대신 책·영화·예능 같은 문화 이야기로.
     var noSearch = '\n\n이번에는 구글 검색을 쓸 수 없어. 최근 뉴스는 쓰지 말고(지어내지 마) 책·영화·예능 같은 문화 이야기나 생활 이야기로 도입을 짜. news의 date와 source는 빈 문자열로 둬.';
-    return gemini(o.model, prompt, { temperature: 0.7, maxTokens: 8000, search: true })
+    // 무료 등급은 검색이 늘 막혀서(429) 처음부터 검색 없이 부른다. 결제를 켜면 USE_SEARCH를 true로.
+    var USE_SEARCH = false;
+    return (USE_SEARCH ? gemini(o.model, prompt, { temperature: 0.7, maxTokens: 8000, search: true }) : Promise.reject(new Error('429')))
       .catch(function (e) { if (!/\b429\b/.test(errText(e))) throw e; return gemini(o.model, prompt + noSearch, { temperature: 0.7, maxTokens: 8000 }); })
       .then(function (r) {
       var outline = parseJson(r.text);
@@ -415,7 +417,7 @@ $('goOutline').onclick = makeOutline;
 function makeOutline() {
   var f = form();
   if (!f.ref) { say('본문을 먼저 넣어 주세요.', true); $('ref').focus(); return; }
-  busy(true); bar(15); say('최근 뉴스를 찾고 개요를 짜는 중이에요… (1분쯤 걸려요)');
+  busy(true); bar(15); say('개요를 짜는 중이에요… (1분쯤 걸려요)');
   var t = setInterval(function () { var w = parseFloat($('bar').firstChild.style.width) || 0; if (w < 90) bar(w + 3); }, 2000);
   call('makeOutline', f).then(function (r) {
     st.outline = r.outline; st.passage = r.passage; st.sources = r.sources || []; st.ms = '';
