@@ -208,6 +208,7 @@ function gemini(mode, user, opt) {
         var msg = ''; try { msg = JSON.parse(raw).error.message; } catch (e) { msg = raw.slice(0, 200); }
         lastErr = res.status + ' ' + msg;
         if (res.status === 401 || res.status === 403 || (res.status === 400 && /API key/i.test(msg))) throw new Error('중계 서버의 제미나이 키가 막혔어요. 클라우드플레어 워커의 GEMINI_KEY를 새 키로 바꿔야 해요.');
+        if (res.status === 429 && opt.search && /quota/i.test(msg)) throw new Error('검색 한도 429 ' + msg);
         if ((res.status === 429 || res.status >= 500) && t < 1) return sleep(3000).then(function () { return attempt(i, t + 1); });
         return attempt(i + 1, 0);
       });
@@ -240,7 +241,11 @@ function apiOutline(o) {
       '  "points": [', '    { "heading": "첫째는 ~", "verses": "근거 절 (예: 3절)", "explanation": "본문 해설 요지 (배경, 원어가 있으면 원어와 뜻) 1~2문장", "crossRefs": ["함께 읽을 구절 (예: 신 8:11~17)"], "illustration": "예화·요즘 이야기·생활 비유 소재와 요점 1~2문장", "application": "삶의 자리 적용과 던질 질문 1~2문장", "blessing": "이 대지를 맺는 축원 한 문장", "sources": [] }', '  ],',
       '  "conclusion": { "recap": "세 대지를 되짚는 반복 문장 (대지마다 짧게 한 줄)", "returnToIntro": "도입 이야기로 돌아가 맺는 방법 (1문장)", "blessing": "설교를 마치는 마지막 축원 한 문장", "sources": [] }', '}'
     ].join('\n');
-    return gemini(o.model, prompt, { temperature: 0.7, maxTokens: 8000, search: true }).then(function (r) {
+    // 구글 검색 한도(무료 등급 429)에 막히면 검색 없이 다시 부른다: 뉴스 대신 책·영화·예능 같은 문화 이야기로.
+    var noSearch = '\n\n이번에는 구글 검색을 쓸 수 없어. 최근 뉴스는 쓰지 말고(지어내지 마) 책·영화·예능 같은 문화 이야기나 생활 이야기로 도입을 짜. news의 date와 source는 빈 문자열로 둬.';
+    return gemini(o.model, prompt, { temperature: 0.7, maxTokens: 8000, search: true })
+      .catch(function (e) { if (!/\b429\b/.test(errText(e))) throw e; return gemini(o.model, prompt + noSearch, { temperature: 0.7, maxTokens: 8000 }); })
+      .then(function (r) {
       var outline = parseJson(r.text);
       if (!outline.points || !outline.points.length) throw new Error('개요에 대지가 없어요. 한 번 더 눌러 주세요.');
       return addCrossText(outline).then(function () { return { passage: p, outline: outline, sources: r.sources.slice(0, 4), model: r.model }; });
