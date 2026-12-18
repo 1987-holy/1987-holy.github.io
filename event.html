@@ -327,7 +327,7 @@ function gemini(prompt) {
       .then(function (r) { return r.text().then(function (raw) {
         if (r.ok) { var c = (JSON.parse(raw).candidates || [])[0]; var tx = c && c.content ? c.content.parts.filter(function (p) { return p.text && !p.thought; }).map(function (p) { return p.text; }).join('') : ''; if (tx) return tx; last = '빈 답'; return go(i + 1, 0); }
         var msg = ''; try { msg = JSON.parse(raw).error.message; } catch (e) { msg = raw.slice(0, 120); } last = r.status + ' ' + msg;
-        if ((r.status === 400 && /API key/i.test(msg)) || r.status === 403) throw new Error('제미나이 API 키가 맞지 않아요.');
+        if (r.status === 401 || r.status === 403 || (r.status === 400 && /API key/i.test(msg))) throw new Error('제미나이 API 키가 막혔거나 맞지 않아요. 구글 AI 스튜디오에서 새 키를 만들어 [제미나이 API 키] 칸에 넣어 주세요.');
         if ((r.status === 429 || r.status >= 500) && t < 1) return new Promise(function (ok) { setTimeout(ok, 3000); }).then(function () { return go(i, t + 1); });
         return go(i + 1, 0);
       }); }, function (e) { last = String(e.message || e); return go(i + 1, 0); });
