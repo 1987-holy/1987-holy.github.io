@@ -55,6 +55,9 @@
   /* 뒷면 테두리는 배경(CSS)이 아니라 그림(img)으로 깔아야 인쇄에서 빠지지 않음 ('배경 그래픽'이 꺼져 있어도 나옴) */
   .page.back > img.frame { position:absolute; left:0; top:0; width:100%; height:100%; display:block; z-index:0; }
   .page.back.framed .body { position:relative; z-index:1; }
+  /* 크게·아주 크게에서 그림 쪽까지 쓸 때: 글씨 뒤에 연한 종이색을 깔아 그림 위에서도 읽히게 */
+  .page.back.squeezed .body { background:rgba(255,251,240,.9); background-clip:content-box; }
+  .page.back.squeezed .body > * { padding-left:10px; padding-right:10px; }
   .back.framed .body { padding:var(--st,92px) var(--sr,70px) var(--sb,92px) var(--sl,70px); }
   .back .strip.bottom { height:46px; background-position:center 85%; }
   .back .body { flex:1; padding:22px 40px 16px; display:flex; flex-direction:column; min-height:0; }
@@ -93,6 +96,12 @@
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   }
   #printArea { display:none; }
+  .sizer { display:flex; align-items:center; gap:10px; }
+  .sizer button { font:inherit; font-size:20px; font-weight:700; width:42px; height:38px; border:1px solid var(--line); border-radius:10px; background:var(--surface,#fff); color:var(--ink); cursor:pointer; line-height:1; }
+  .sizer button:disabled { opacity:.35; cursor:default; }
+  .sizer b { min-width:72px; text-align:center; font-size:16px; }
+  .sizer .reset { width:auto; font-size:13px; font-weight:400; padding:0 10px; }
+  .size-note { color:var(--sub); font-size:12.5px; margin-top:6px; }
 </style>
 </head>
 <body>
@@ -117,6 +126,9 @@
       <div class="card">
         <h2>글꼴</h2>
         <div id="fontBox"></div>
+        <label style="margin-top:12px">순서 글씨 크기</label>
+        <div class="sizer"><button id="sizeDown" title="글씨 작게">−</button><b id="sizeNow">-</b><button id="sizeUp" title="글씨 크게">+</button><button class="reset" id="sizeReset">자동</button></div>
+        <div class="size-note" id="sizeNote"></div>
       </div>
 
       <div class="card">
@@ -187,6 +199,19 @@
   });
   $('lucky').checked = st.lucky !== false;
   $('lucky').addEventListener('change', function () { st.lucky = this.checked; save(); render(); });
+  // 순서 글씨 크기: − / + 한 번에 약 0.8pt. 0(자동)은 순서가 많으면 알아서 줄이고, + 쪽은 그 크기 밑으로 안 줄임
+  var SIZE_MIN = -3, SIZE_MAX = 6;
+  function sizeLevel() { var v = st.fs || 0; return Math.max(SIZE_MIN, Math.min(SIZE_MAX, v)); }
+  function wantF() { return 0.70 + 0.07 * sizeLevel(); }      // 16.5px에 곱하는 비율 (0.70 ≈ 8.2pt)
+  function verseK() { return Math.max(0.9, 1 + 0.07 * sizeLevel()); }
+  function drawSize() {
+    $('sizeDown').disabled = sizeLevel() <= SIZE_MIN; $('sizeUp').disabled = sizeLevel() >= SIZE_MAX;
+    $('sizeReset').style.visibility = sizeLevel() ? 'visible' : 'hidden';
+  }
+  $('sizeDown').onclick = function () { st.fs = sizeLevel() - 1; save(); drawSize(); render(); };
+  $('sizeUp').onclick = function () { st.fs = sizeLevel() + 1; save(); drawSize(); render(); };
+  $('sizeReset').onclick = function () { st.fs = 0; save(); drawSize(); render(); };
+  drawSize();
 
   function drawRows() {
     var tb = $('rows'); tb.innerHTML = '';
@@ -286,55 +311,88 @@
     h += '</div>' + (framed ? '' : '<div class="strip bottom" style="background-image:url(\'' + src + '\')"></div>') + '</div>';
     return h;
   }
-  // 순서가 많으면 한 면(테두리 안쪽)에 맞춤: 줄 간격을 먼저 줄이고, 그래도 넘치면 글자를 줄임
-  function fitIn(page) {
+  function setSize(page, f, pad, lh) {
+    page.style.setProperty('--f-verse', (13 * verseK()).toFixed(1) + 'px');
+    set0(page, f, pad, lh);
+  }
+  // 맨 아래 항목이 안쪽 여백(테두리 그림) 위에서 끝나는지, 표가 옆으로 넘치지 않는지 봄. scrollHeight는 아래 여백 침범을 못 잡음
+  function overflowing(page) {
     var body = page.querySelector('.body');
-    function set(f, pad, lh) {
-      page.style.setProperty('--f-row', (16.5 * f).toFixed(1) + 'px');
-      page.style.setProperty('--f-title', (40 * Math.max(f, .75)).toFixed(1) + 'px');
-      page.style.setProperty('--pad', pad.toFixed(1) + 'px');
-      page.style.setProperty('--lh', lh.toFixed(2));
-    }
-    // 맨 아래 항목의 끝이 안쪽 여백(테두리 그림) 위에서 끝나는지 봄. scrollHeight는 아래 여백 침범을 못 잡음
-    function over() {
-      var last = body.lastElementChild; if (!last) return false;
-      var br = body.getBoundingClientRect(), k = br.height / (body.offsetHeight || 1);
-      var limit = br.bottom - parseFloat(getComputedStyle(body).paddingBottom) * k;
-      if (last.getBoundingClientRect().bottom > limit + 1 * k) return true;
-      var tb = body.querySelector('table.prog');  // 담당(중등부/초등부)을 한 줄로 두어 표가 옆으로 넘치는지도 봄
-      return !!tb && tb.scrollWidth > body.clientWidth - parseFloat(getComputedStyle(body).paddingLeft) - parseFloat(getComputedStyle(body).paddingRight) + 1;
-    }
-    // 줄 간격은 조금만 줄이고(칸 위아래 여백 6px·줄 높이 1.42까지), 그다음은 글자와 간격을 같이 줄임 — 칸이 납작해지지 않게
-    var pad = 8, lh = 1.55, f = 1;
-    set(f, pad, lh);
-    while (over() && pad > 6) { pad -= 0.5; lh = Math.max(1.42, lh - 0.03); set(f, pad, lh); }
-    while (over() && f > 0.45) { f -= 0.02; set(f, Math.max(4, 6 * f), lh); }
+    var last = body.lastElementChild; if (!last) return false;
+    var br = body.getBoundingClientRect(), k = br.height / (body.offsetHeight || 1);
+    var limit = br.bottom - parseFloat(getComputedStyle(body).paddingBottom) * k;
+    if (last.getBoundingClientRect().bottom > limit + 1 * k) return true;
+    var tb = body.querySelector('table.prog');
+    return !!tb && tb.scrollWidth > body.clientWidth - parseFloat(getComputedStyle(body).paddingLeft) - parseFloat(getComputedStyle(body).paddingRight) + 1;
+  }
+  function set0(page, f, pad, lh) {
+    page.style.setProperty('--f-row', (16.5 * f).toFixed(1) + 'px');
+    page.style.setProperty('--f-title', (40 * Math.max(f, .75)).toFixed(1) + 'px');
+    page.style.setProperty('--pad', pad.toFixed(1) + 'px');
+    page.style.setProperty('--lh', lh.toFixed(2));
+  }
+  // 순서가 많으면 한 면(테두리 안쪽)에 맞춤: 줄 간격을 조금 줄이고(칸 위아래 여백 6px·줄 높이 1.42까지), 그다음은 글자와 간격을 같이 줄임
+  function fitIn(page) {
+    var pad = 8, lh = 1.55, f = Math.max(1, wantF());
+    setSize(page, f, pad, lh);
+    while (overflowing(page) && pad > 6) { pad -= 0.5; lh = Math.max(1.42, lh - 0.03); setSize(page, f, pad, lh); }
+    while (overflowing(page) && f > 0.45) { f -= 0.02; setSize(page, f, Math.max(4, 6 * f), lh); }
     pad = Math.max(4, 6 * f);
     return { f: f, pad: pad, lh: lh };
   }
   function fit(page) {
     if (!page || !page.querySelector('.body')) return;
+    page.dataset.squeezed = ''; page.classList.remove('squeezed');
     var opts = page.dataset.safe ? JSON.parse(page.dataset.safe) : null;
-    if (!opts) { fitIn(page); return; }
+    var lv = sizeLevel();
+    if (!opts) {   // 테두리 그림이 없는 카드
+      var r0 = fitIn(page);
+      if (lv < 0) { var f0 = Math.max(0.4, r0.f - 0.07 * -lv); setSize(page, f0, Math.max(4, 6 * f0), 1.42); }
+      return;
+    }
     function use(o) {
       page.style.setProperty('--st', Math.round(o[0] * 840) + 'px'); page.style.setProperty('--sr', Math.round(o[1] * 592) + 'px');
       page.style.setProperty('--sb', Math.round(o[2] * 840) + 'px'); page.style.setProperty('--sl', Math.round(o[3] * 592) + 'px');
     }
-    // 후보는 넓은 것 → 좁은 것 순서. 글자가 11.5px(16.5px의 70%) 이상 들어가는 가장 넓은 칸을 씀 — 표 폭이 좁아지지 않게.
-    // 어느 칸도 그만큼이 안 되면 글자가 가장 크게 들어가는 칸
-    var pick = -1, best = 0, bestF = -1;
-    for (var i = 0; i < opts.length; i++) {
-      use(opts[i]); var r = fitIn(page);
-      if (r.f >= 0.70) { pick = i; break; }
-      if (r.f > bestF + 0.01) { best = i; bestF = r.f; }
+    // 후보(테두리 안쪽 칸)는 넓은 것 → 좁은 것 순서. want 이상 들어가는 가장 넓은 칸을 고름. 없으면 글씨가 가장 크게 들어가는 칸
+    function choose(want) {
+      var best = 0, bestF = -1, r;
+      for (var i = 0; i < opts.length; i++) {
+        use(opts[i]); r = fitIn(page);
+        if (r.f >= want - 0.001) return { i: i, f: r.f, ok: true };
+        if (r.f > bestF + 0.01) { best = i; bestF = r.f; }
+      }
+      use(opts[best]); r = fitIn(page);
+      return { i: best, f: r.f, ok: false };
     }
-    use(opts[pick >= 0 ? pick : best]); fitIn(page);
+    // 자동(0): 글씨 약 8pt(0.70) 이상 들어가는 가장 넓은 칸
+    if (lv <= 0) {
+      var c0 = choose(0.70);
+      if (lv < 0) { var fs = Math.max(0.4, c0.f - 0.07 * -lv); setSize(page, fs, Math.max(4, 6 * fs), 1.42); }  // − 한 번에 한 단계 작게
+      return;
+    }
+    // + : 고른 크기 이상 들어가는 가장 넓은 칸. 안쪽에 다 안 들어가면 가장 넓은 칸에서 위아래를 그림 쪽으로 넓히고
+    //     글씨 뒤에 연한 종이색을 깔아 그림 위에서도 읽히게 함
+    var want = wantF(), c = choose(want);
+    if (c.ok) return;
+    var o = opts[0]; use(o); page.classList.add('squeezed'); page.dataset.squeezed = '1';
+    var f = want, t = o[0] * 840, b = o[2] * 840;
+    setSize(page, f, 4, 1.42);
+    while (overflowing(page) && (t > 30 || b > 30)) {
+      if (b >= t && b > 30) b -= 6; else t -= 6;
+      page.style.setProperty('--st', Math.round(t) + 'px'); page.style.setProperty('--sb', Math.round(b) + 'px');
+    }
+    while (overflowing(page) && f > c.f) { f -= 0.02; setSize(page, f, 4, 1.42); }
   }
   function render() {
     var c = CARDS[st.card];
     $('pvFront').innerHTML = front();
     var go = function (col) {
       $('pvBack').innerHTML = back(col); fit($('pvBack').firstChild);
+      var pg = $('pvBack').firstChild, fs = parseFloat(pg.style.getPropertyValue('--f-row')) || 16.5;
+      $('sizeNow').textContent = (fs * 0.709).toFixed(1) + 'pt';
+      $('sizeNote').textContent = '인쇄했을 때 순서 제목 크기예요.' + (sizeLevel() ? '' : ' 지금은 자동(순서가 많으면 알아서 줄여요).') +
+        (pg.dataset.squeezed ? ' 다 들어가게 하려고 그림 쪽까지 넓히고 글씨 뒤에 연한 바탕을 깔았어요.' : '');
       lastCol = col; fillPrint(printMode);
     };
     if (c) colorsOf(c.src, go); else go(null);
