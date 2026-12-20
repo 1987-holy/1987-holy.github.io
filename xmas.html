@@ -52,7 +52,9 @@
   .page.front .ph { width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:#aaa; background:#f1ede6; font-size:20px; }
   .page.back { display:flex; flex-direction:column; }
   .back .strip { height:118px; flex:none; background-size:cover; background-position:center 35%; }
-  .page.back.framed { background-size:100% 100%; background-repeat:no-repeat; }
+  /* 뒷면 테두리는 배경(CSS)이 아니라 그림(img)으로 깔아야 인쇄에서 빠지지 않음 ('배경 그래픽'이 꺼져 있어도 나옴) */
+  .page.back > img.frame { position:absolute; left:0; top:0; width:100%; height:100%; display:block; z-index:0; }
+  .page.back.framed .body { position:relative; z-index:1; }
   .back.framed .body { padding:var(--st,92px) var(--sr,70px) var(--sb,92px) var(--sl,70px); }
   .back .strip.bottom { height:46px; background-position:center 85%; }
   .back .body { flex:1; padding:22px 40px 16px; display:flex; flex-direction:column; min-height:0; }
@@ -268,8 +270,8 @@
     var framed = !!(c && c.back);
     // 테두리 그림마다 장식이 없는 안쪽 후보들(c.safe) — fit()이 글자가 가장 크게 들어가는 것을 고름
     var opts = framed ? (c.safe && c.safe.length ? c.safe : [[0.11, 0.12, 0.11, 0.12]]) : null;
-    var h = '<div class="page back' + (framed ? ' framed' : '') + '"' + (opts ? ' data-safe="' + esc(JSON.stringify(opts)) + '"' : '') + ' style="' + vars + (framed ? ';background-image:url(\'' + c.back + '\')' : '') + '">';
-    h += (framed ? '' : '<div class="strip" style="background-image:url(\'' + src + '\')"></div>') + '<div class="body">';
+    var h = '<div class="page back' + (framed ? ' framed' : '') + '"' + (opts ? ' data-safe="' + esc(JSON.stringify(opts)) + '"' : '') + ' style="' + vars + '">';
+    h += (framed ? '<img class="frame" src="' + c.back + '" alt="">' : '<div class="strip" style="background-image:url(\'' + src + '\')"></div>') + '<div class="body">';
     var top = [st.year, st.church].filter(Boolean).join(' ');
     if (top) h += '<div class="church">' + esc(top) + '</div>';
     h += '<div class="title"><i>★</i>' + esc(st.title || '성탄 전야제') + '<i>★</i></div>';
@@ -354,7 +356,13 @@
     var ps = $('pageSize') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'pageSize' }));
     ps.textContent = '@media print { @page { size: ' + (mode === 'a4' ? '297mm 210mm' : '148mm 210mm') + '; margin: 0; } }';
     fillPrint(mode);
-    window.print();
+    // 그림이 다 불러와진 뒤에 인쇄 창을 엶 (안 그러면 뒷면 그림이 빈 채로 인쇄될 수 있음)
+    var imgs = Array.prototype.slice.call($('printArea').querySelectorAll('img'));
+    var wait = imgs.map(function (im) {
+      return (im.decode ? im.decode() : Promise.resolve()).catch(function () {});
+    });
+    var timeout = new Promise(function (r) { setTimeout(r, 4000); });
+    Promise.race([Promise.all(wait), timeout]).then(function () { window.print(); });
   }
   $('printA5').onclick = function () { printAs('a5'); };
   $('printA4').onclick = function () { printAs('a4'); };
