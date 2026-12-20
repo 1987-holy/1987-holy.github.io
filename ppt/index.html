@@ -397,7 +397,7 @@ function render() {
         if (!no) return;
         if (!isAdultBook(it)) {   // 어린이 찬송가·금란 찬양집: 아는 제목이면 넣고, 모르면 한 번 적어 두면 다음부터 기억한다
           var kt = bookTitle(it.book, no);
-          if (kt) { it.title = kt; tIn.value = kt; tIn.placeholder = ''; } else { tIn.placeholder = no + '장 제목을 한 번 적어 주세요. 다음부터 기억해요'; }
+          if (kt) { it.title = kt; tIn.value = kt; tIn.placeholder = ''; } else { it.title = ''; tIn.value = ''; tIn.placeholder = no + '장 제목을 한 번 적어 주세요. 다음부터 기억해요'; }   // 모르는 번호면 전 곡 제목을 지운다
           return;
         }
         var known = HYMN_TITLES[no - 1];
@@ -410,6 +410,7 @@ function render() {
         }).withFailureHandler(function () { if (my === ask) { btn.disabled = false; tIn.placeholder = '제목을 찾지 못했어요'; } }).hymnTitle(no);
       };
       nIn.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(findTitle, 250); });
+      nIn.addEventListener('change', function () { if (timer) { clearTimeout(timer); timer = null; findTitle(); } });   // 적자마자 'PPT 만들기'를 눌러도 제목이 먼저 들어가게
       nIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(timer); findTitle(); } });
       var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'find'; btn.textContent = '제목 찾기';
       btn.onclick = function () { clearTimeout(timer); findTitle(); };

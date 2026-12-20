@@ -587,9 +587,9 @@ var WorshipCore = (function () {
           break;
         }
         case '찬송': {
-          if (it.book && it.book !== '새찬송가') {   // 어린이 찬송가·금란 찬양집·기타 찬양: 제목 장만 (예: 엉금엉금 뽕나무 위에 (190장))
-            var kl = it.label || '찬양', kt = (it.title || '') + (it.no ? ' (' + it.no + '장)' : '');
-            plan.push({ template: '찬송제목', values: { 제목: kl, 부제: kt.trim(), 라벨: kl, 장: '' } });
+          if (it.book && it.book !== '새찬송가') {   // 어린이 찬송가·금란 찬양집·기타 찬양: 제목 장만 (위에 크게 '190장', 밑에 '엉금엉금 뽕나무 위에')
+            var kl = it.label || '찬양', kt = String(it.title || '').trim();
+            plan.push({ template: '찬송제목', values: it.no ? { 제목: kl, 부제: kt, 라벨: kl, 장: it.no + '장' } : { 제목: kl, 부제: '', 라벨: kl, 장: kt } });   // 번호 없는 기타 찬양은 제목을 크게
             break;
           }
           var label = it.label || '찬송';
@@ -751,7 +751,9 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
     order.lessonId = lessonBuf ? 'file' : ''; order.quizCount = 0;
     order.quiz = (order.quiz || []).filter(function (x) { return x && String(x.q || '').trim() && String(x.a || '').trim(); });
     (order.items || []).forEach(function (it) {
-      if (it.type === '찬송' && it.no && !String(it.title || '').trim() && window.HYMN_TITLES) it.title = HYMN_TITLES[+it.no - 1] || '';
+      if (it.type !== '찬송' || !it.no || String(it.title || '').trim()) return;
+      if (!it.book || it.book === '새찬송가') { if (window.HYMN_TITLES) it.title = HYMN_TITLES[+it.no - 1] || ''; }   // 어른 찬송가 제목은 새찬송가일 때만
+      else if (typeof window.bookTitle === 'function') it.title = window.bookTitle(it.book, +it.no) || '';   // 어린이 찬송가·찬양의 이유는 그 책 제목으로
     });
     var have = { hymn: {}, reading: {}, bible: {} }, want = { hymn: {}, reading: {}, bible: {} }, readings = {};
     var lib = {

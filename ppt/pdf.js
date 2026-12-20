@@ -24,7 +24,7 @@
     if (/extra\s*bold|heavy|black/i.test(n) && !/black han/i.test(n)) return '800 ';
     return (bold || (c && c.bold)) ? '700 ' : '400 ';
   }
-  function loadFonts() {
+  function loadFonts(sample) {   // sample: PPT에 실제로 나오는 글자. 구글 글꼴은 글자 묶음별로 나뉘어 있어서 쓸 글자를 다 알려 줘야 그 묶음까지 받아 온다
     var want = ['Jua', 'Black Han Sans', 'Nanum Myeongjo', 'Nanum Gothic'];
     if (CHOSEN) ['title', 'body', 'hymn'].forEach(function (k) { var f = CHOSEN[k] && CHOSEN[k].face; if (f && want.indexOf(f) < 0) want.push(f); });
     var href = 'https://fonts.googleapis.com/css2?' + want.map(function (f) { return 'family=' + f.replace(/ /g, '+') + (/^Nanum (Myeongjo|Gothic)$/.test(f) ? ':wght@400;700;800' : ''); }).join('&') + '&display=swap';
@@ -32,8 +32,8 @@
       var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.setAttribute('data-pdf-fonts', href); document.head.appendChild(l);
     }
     var jobs = [];
-    want.forEach(function (f) { ['400', '700', '800'].forEach(function (w) { jobs.push(document.fonts.load(w + ' 40px "' + f + '"', '가나다ABC').catch(function () {})); }); });
-    return Promise.race([Promise.all(jobs), new Promise(function (r) { setTimeout(r, 6000); })]).then(function () { return document.fonts.ready; });
+    want.forEach(function (f) { ['400', '700', '800'].forEach(function (w) { jobs.push(document.fonts.load(w + ' 40px "' + f + '"', sample || '가나다ABC').catch(function () {})); }); });
+    return Promise.race([Promise.all(jobs), new Promise(function (r) { setTimeout(r, 15000); })]).then(function () { return document.fonts.ready; });
   }
 
   // ---------- 작은 XML 도우미 ----------
@@ -421,10 +421,17 @@
   function toPdf(pptx, onProgress, fonts) {
     CHOSEN = fonts || null;
     var buf = typeof pptx === 'string' ? Uint8Array.from(atob(pptx), function (c) { return c.charCodeAt(0); }) : pptx;
-    return Promise.all([JSZip.loadAsync(buf), loadFonts()]).then(function (r) {
-      var z = r[0], names = Object.keys(z.files).filter(function (n) { return !z.files[n].dir; });
+    return JSZip.loadAsync(buf).then(function (z) {
+      var names = Object.keys(z.files).filter(function (n) { return !z.files[n].dir; });
       return Promise.all(names.map(function (n) { return z.files[n].async(/\.(xml|rels)$/.test(n) ? 'string' : 'uint8array'); })).then(function (arr) {
-        var files = {}; names.forEach(function (n, i) { files[n] = arr[i]; }); return new Deck(files);
+        var files = {}, seen = {}, sample = '가나다ABC';
+        names.forEach(function (n, i) {
+          files[n] = arr[i];
+          if (/^ppt\/(slides|slideLayouts|slideMasters)\/[^\/]+\.xml$/.test(n)) (arr[i].match(/<a:t>[^<]*<\/a:t>/g) || []).forEach(function (t) {
+            parse('<x>' + t.slice(5, -6) + '</x>').documentElement.textContent.replace(/\s/g, '').split('').forEach(function (c) { if (!seen[c]) { seen[c] = 1; sample += c; } });
+          });
+        });
+        return loadFonts(sample).then(function () { return new Deck(files); });
       });
     }).then(function (deck) {
       var pres = deck.doc('ppt/presentation.xml').documentElement, sz = path(pres, 'sldSz');
