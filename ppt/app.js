@@ -13,6 +13,8 @@ var WorshipCore = (function () {
     mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', wmv: 'video/x-ms-wmv', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', fntdata: 'application/x-fontdata' };
 
   // 메모에 "역할: …"이 없는 테마는 슬라이드 순서로 역할을 정한다
+  var LORDS_PRAYER = ['하늘에 계신 우리 아버지여, 이름이 거룩히 여김을 받으시오며, 나라이 임하옵시며, 뜻이 하늘에서 이룬 것 같이 땅에서도 이루어지이다.',
+    '오늘날 우리에게 일용할 양식을 주옵시고, 우리가 우리에게 죄지은 자를 사하여 준 것 같이 우리 죄를 사하여 주옵시고, 우리를 시험에 들게 하지 마옵시고, 다만 악에서 구하옵소서. 대개 나라와 권세와 영광이 아버지께 영원히 있사옵나이다. 아멘'];
   var ROLE_ORDER = ['표지', '강조', '순서', '말씀', '설교', '신앙고백', '빈배경'];
   var ROLE_FALLBACK = { 순서단독: '순서', 말씀제목: '순서', 강조: '순서', 교독제목: '순서', 찬송제목: '순서', 축도: '강조', 교독인도: '말씀', 교독회중: '교독인도' };
 
@@ -571,6 +573,11 @@ var WorshipCore = (function () {
     }
     (order.items || []).forEach(function (it) {
       switch (it.type) {
+        case '주기도문': {   // 어린이 예배 끝: 주기도문 제목 장 + 글 두 장
+          plan.push({ template: '순서단독', values: { 제목: '주기도문', 부제: '' } });
+          LORDS_PRAYER.forEach(function (t) { plan.push({ template: '말씀', values: { 구절: '주기도문', 본문: t } }); });
+          break;
+        }
         case '묵도': plan.push({ template: '순서단독', values: { 제목: '묵도', 부제: '' } }); break;   // 묵도는 제목만
         case '축도': {
           var mv = it.ref ? verses(it.ref) : { list: [] };
