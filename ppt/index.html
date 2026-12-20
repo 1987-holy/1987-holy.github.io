@@ -646,7 +646,7 @@ $('make').onclick = function () {
     var pb = $('pdfBtn');
     if (pb) pb.onclick = function () {
       pb.disabled = true; pb.textContent = 'PDF 만드는 중…';
-      PptPdf.toPdf(r.pptx, function (i, n) { pb.textContent = 'PDF 만드는 중… ' + i + '/' + n; }).then(function (blob) {
+      PptPdf.toPdf(r.pptx, function (i, n) { pb.textContent = 'PDF 만드는 중… ' + i + '/' + n; }, getFonts()).then(function (blob) {
         var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = r.name + '.pdf'; document.body.appendChild(a); a.click(); a.remove();
         pb.disabled = false; pb.textContent = 'PDF로 다시 저장';
       }, function (e) { pb.disabled = false; pb.textContent = 'PDF로 저장'; alert('PDF를 만들지 못했어요: ' + (e && e.message || e)); });
