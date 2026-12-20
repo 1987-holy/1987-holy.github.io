@@ -53,20 +53,20 @@
   .page.back { display:flex; flex-direction:column; }
   .back .strip { height:118px; flex:none; background-size:cover; background-position:center 35%; }
   .page.back.framed { background-size:100% 100%; background-repeat:no-repeat; }
-  .back.framed .body { padding:var(--fy,92px) var(--fx,70px); }
+  .back.framed .body { padding:var(--st,92px) var(--sr,70px) var(--sb,92px) var(--sl,70px); }
   .back .strip.bottom { height:46px; background-position:center 85%; }
   .back .body { flex:1; padding:22px 40px 16px; display:flex; flex-direction:column; min-height:0; }
   .back .church { text-align:center; font-family:var(--ft,'Gowun Batang'),serif; font-size:var(--f-church,17px); letter-spacing:3px; color:var(--pmain); }
   .back .title { text-align:center; font-family:var(--ft,'Gowun Batang'),serif; font-weight:var(--ftw,700); font-size:var(--f-title,40px); line-height:1.2; margin:2px 0 4px; color:var(--pmain); }
   .back .title i { font-style:normal; color:var(--pgold); font-size:.7em; vertical-align:middle; margin:0 8px; }
   .back .verse { text-align:center; font-family:var(--fb,'Gowun Batang'),serif; font-size:var(--f-verse,13px); color:var(--psub); margin:0 0 8px; }
-  .back table.prog { width:100%; border-collapse:collapse; margin-top:6px; font-size:var(--f-row,16px); font-family:var(--fb,'Nanum Gothic'),sans-serif; }
+  .back table.prog { width:100%; line-height:var(--lh,1.55); border-collapse:collapse; margin-top:6px; font-size:var(--f-row,16px); font-family:var(--fb,'Nanum Gothic'),sans-serif; }
   .back table.prog td { padding:var(--pad,7px) 4px; border-bottom:1px solid var(--pline); vertical-align:middle; }
   .back table.prog tr:first-child td { border-top:2px solid var(--pmain); }
   .back table.prog tr:last-child td { border-bottom:2px solid var(--pmain); }
   .back td.kind { width:19%; text-align:center; color:var(--psub); font-size:.88em; letter-spacing:1px; }
   .back td.ttl { text-align:center; font-weight:var(--fbw,700); }
-  .back td.ttl small { display:block; font-weight:400; font-size:.72em; color:var(--psub); margin-top:1px; }
+  .back td.ttl small { display:block; font-weight:400; font-size:.72em; line-height:1.3; color:var(--psub); margin-top:0; }
   .back td.who { width:24%; text-align:center; font-size:.92em; }
   .back .lucky { margin-top:auto; padding-top:10px; display:grid; grid-template-columns:1fr 1fr; gap:0; }
   .back .lucky div { border:2px dashed var(--pline); border-radius:10px; text-align:center; padding:8px 6px 10px; margin:0 4px; }
@@ -76,12 +76,14 @@
   .back .lucky em u { display:inline-block; width:70px; border-bottom:1.5px solid var(--pink); text-decoration:none; }
 
   @media print {
-    @page { size: 148mm 210mm; margin: 0; }
     body { background:#fff; }
     .wrap > *:not(#printArea) { display:none !important; }
     .wrap { padding:0; max-width:none; }
     #printArea { display:block !important; }
-    #printArea .page { width:148mm; height:210mm; page-break-after:always; break-after:page; zoom:0.9441; }
+    /* 화면과 같은 592x840 배치를 그대로 148x210mm로 줄임 (148mm = 559.4px → 559.4/592) — 화면에서 맞춘 줄 바꿈·크기가 인쇄에서도 같음 */
+    #printArea .page { width:592px; height:840px; flex:none; page-break-after:always; break-after:page; zoom:0.9449; }
+    #printArea .sheet { width:297mm; height:210mm; display:flex; justify-content:center; overflow:hidden; page-break-after:always; break-after:page; }
+    #printArea .sheet .page { page-break-after:auto; break-after:auto; }
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   }
@@ -91,7 +93,7 @@
 <body>
 <div class="wrap">
   <h1>성탄 순서지 만들기</h1>
-  <p class="lead">순서를 넣고 그림을 고르면 A5 한 장에 앞면(카드 그림)과 뒷면(순서)이 만들어져요. 양면으로 인쇄하세요.</p>
+  <p class="lead">순서를 넣고 그림을 고르면 A5 한 장에 앞면(카드 그림)과 뒷면(순서)이 만들어져요. A5 용지에 바로 찍거나, A4 한 장에 두 장씩 찍어 반으로 자를 수 있어요.</p>
 
   <div class="grid">
     <div>
@@ -138,9 +140,10 @@
           <figure><div class="shell" id="pvBack"></div><figcaption>2쪽 · 뒷면 (순서)</figcaption></figure>
         </div>
         <div class="row-actions" style="justify-content:center; margin-top:16px">
-          <button class="main" id="printBtn">인쇄하기 (A5 양면)</button>
+          <button class="main" id="printA5">A5로 인쇄하기</button>
+          <button class="main" id="printA4">A4로 인쇄하기 (2장씩)</button>
         </div>
-        <p class="print-note">인쇄 창에서 용지는 A5, 여백은 없음, 배경 그래픽 켜기, 양면 인쇄(긴 쪽으로 넘기기)를 고르세요.</p>
+        <p class="print-note">A5: 용지 A5, 양면 인쇄(긴 쪽으로 넘기기).<br>A4: 용지 A4 가로, 양면 인쇄(짧은 쪽으로 넘기기) → 앞면에 그림 2개, 뒷면에 순서 2개가 나와요. 가운데를 재단기로 자르세요.<br>두 가지 모두 여백은 없음, 배경 그래픽 켜기를 고르세요.</p>
       </div>
     </div>
   </div>
@@ -260,6 +263,11 @@
     var rows = st.rows.filter(function (r) { return (r[0] || r[1] || r[3]); });
     // 짝이 되는 뒷면 테두리 그림(c.back)이 있으면 깔고, 없으면 앞 그림을 잘라 위아래 띠로 씀
     var framed = !!(c && c.back);
+    // 테두리 그림마다 장식이 없는 안쪽(c.safe: 위·오른쪽·아래·왼쪽 비율)에만 글을 씀
+    if (framed) {
+      var sf = c.safe || [0.11, 0.12, 0.11, 0.12];
+      vars += ';--st:' + Math.round(sf[0] * 840) + 'px;--sr:' + Math.round(sf[1] * 592) + 'px;--sb:' + Math.round(sf[2] * 840) + 'px;--sl:' + Math.round(sf[3] * 592) + 'px';
+    }
     var h = '<div class="page back' + (framed ? ' framed' : '') + '" style="' + vars + (framed ? ';background-image:url(\'' + c.back + '\')' : '') + '">';
     h += (framed ? '' : '<div class="strip" style="background-image:url(\'' + src + '\')"></div>') + '<div class="body">';
     var top = [st.year, st.church].filter(Boolean).join(' ');
@@ -276,32 +284,57 @@
     h += '</div>' + (framed ? '' : '<div class="strip bottom" style="background-image:url(\'' + src + '\')"></div>') + '</div>';
     return h;
   }
-  // 순서가 많으면 글자를 줄여 한 면에 맞춤
+  // 순서가 많으면 한 면(테두리 안쪽)에 맞춤: 줄 간격을 먼저 줄이고, 그래도 넘치면 글자를 줄임
   function fit(page) {
-    var body = page.querySelector('.body'); if (!body) return;
-    var f = 1;
-    for (var k = 0; k < 30; k++) {
+    var body = page && page.querySelector('.body'); if (!body) return;
+    function set(f, pad, lh) {
       page.style.setProperty('--f-row', (16.5 * f).toFixed(1) + 'px');
       page.style.setProperty('--f-title', (40 * Math.max(f, .75)).toFixed(1) + 'px');
-      page.style.setProperty('--pad', (8 * f).toFixed(1) + 'px');
-      if (body.scrollHeight <= body.clientHeight + 1) break;
-      f -= 0.03;
+      page.style.setProperty('--pad', pad.toFixed(1) + 'px');
+      page.style.setProperty('--lh', lh.toFixed(2));
     }
+    // 맨 아래 항목의 끝이 안쪽 여백(테두리 그림) 위에서 끝나는지 봄. scrollHeight는 아래 여백 침범을 못 잡음
+    function over() {
+      var last = body.lastElementChild; if (!last) return false;
+      var br = body.getBoundingClientRect(), k = br.height / (body.offsetHeight || 1);
+      var limit = br.bottom - parseFloat(getComputedStyle(body).paddingBottom) * k;
+      return last.getBoundingClientRect().bottom > limit + 1 * k;
+    }
+    var pad = 8, lh = 1.55, f = 1;
+    set(f, pad, lh);
+    while (over() && (pad > 2.5 || lh > 1.25)) { pad = Math.max(2.5, pad - 0.5); lh = Math.max(1.25, lh - 0.03); set(f, pad, lh); }
+    while (over() && f > 0.45) { f -= 0.03; set(f, pad, lh); }
   }
   function render() {
     var c = CARDS[st.card];
     $('pvFront').innerHTML = front();
     var go = function (col) {
       $('pvBack').innerHTML = back(col); fit($('pvBack').firstChild);
-      $('printArea').innerHTML = front() + back(col); fit($('printArea').lastChild);
+      lastCol = col; fillPrint(printMode);
     };
     if (c) colorsOf(c.src, go); else go(null);
   }
-  $('printBtn').onclick = function () {
+  // ── 인쇄: A5 한 장(앞·뒤) 또는 A4 가로 한 장에 두 장씩(앞면 그림 2개 · 뒷면 순서 2개) ──
+  var lastCol = null, printMode = 'a5';
+  function fillPrint(mode) {
+    var pa = $('printArea'), f = front(), b = back(lastCol);
+    pa.innerHTML = mode === 'a4'
+      ? '<div class="sheet">' + f + f + '</div><div class="sheet">' + b + b + '</div>'
+      : f + b;
     // 인쇄 영역도 화면 크기(592x840)에서 맞춘 비율 그대로 씀
-    $('printArea').style.display = 'block'; fit($('printArea').lastChild); $('printArea').style.display = '';
+    pa.style.display = 'block';
+    Array.prototype.forEach.call(pa.querySelectorAll('.page.back'), fit);
+    pa.style.display = '';
+  }
+  function printAs(mode) {
+    printMode = mode;
+    var ps = $('pageSize') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'pageSize' }));
+    ps.textContent = '@media print { @page { size: ' + (mode === 'a4' ? '297mm 210mm' : '148mm 210mm') + '; margin: 0; } }';
+    fillPrint(mode);
     window.print();
-  };
+  }
+  $('printA5').onclick = function () { printAs('a5'); };
+  $('printA4').onclick = function () { printAs('a4'); };
 
   FontPicker($('fontBox'), { key: 'xmas-program-fonts-v1', rows: [
     { id: 't', label: '제목', face: 'Gowun Batang', bold: true, sample: '★ 성탄 전야제 ★' },
