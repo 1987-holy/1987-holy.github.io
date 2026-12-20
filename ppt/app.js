@@ -587,6 +587,11 @@ var WorshipCore = (function () {
           break;
         }
         case '찬송': {
+          if (it.book && it.book !== '새찬송가') {   // 어린이 찬송가·금란 찬양집·기타 찬양: 제목 장만 (예: 엉금엉금 뽕나무 위에 (190장))
+            var kl = it.label || '찬양', kt = (it.title || '') + (it.no ? ' (' + it.no + '장)' : '');
+            plan.push({ template: '찬송제목', values: { 제목: kl, 부제: kt.trim(), 라벨: kl, 장: '' } });
+            break;
+          }
           var label = it.label || '찬송';
           var withNo = label === '찬송' ? { 제목: '찬송 ' + it.no + '장', 부제: it.title || '' } : { 제목: label, 부제: it.no + '장 | ' + (it.title || '') };
           withNo.라벨 = label; withNo.장 = it.no ? it.no + '장' : ''; if (label !== '찬송') withNo.부제 = it.title || '';

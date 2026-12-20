@@ -201,14 +201,14 @@ var KIDS_DEFAULT = [
   { type:'묵도' },
   { type:'제목', text:'성령님 이 시간' },
   { type:'신앙고백' },
-  { type:'찬송', label:'찬양', no:'', title:'' },
+  { type:'찬송', label:'찬양', book:'어린이 찬송가', no:'', title:'' },
   { type:'기도', label:'기도', name:'○○○ 학생' },
   { type:'설교', title:'', ref:'', preacher:'' },
   { type:'성경봉독', ref:'', perSlide:'2' },
-  { type:'찬송', label:'헌금', no:'', title:'' },
+  { type:'찬송', label:'헌금', book:'어린이 찬송가', no:'', title:'' },
   { type:'기도', label:'기도', name:'○○○ 선생님' },
   { type:'광고', title:'다음 주 기도·헌금 안내', body:'다음 주 기도, 헌금: ○○○ 학생' },
-  { type:'찬송', label:'찬양', no:'', title:'' },
+  { type:'찬송', label:'찬양', book:'어린이 찬송가', no:'', title:'' },
   { type:'주기도문' }
 ];
 function defaultItems() { return JSON.parse(JSON.stringify(mode === 'kids' ? KIDS_DEFAULT : DEFAULT)); }
@@ -222,7 +222,7 @@ try { mode = localStorage.getItem(MODE_KEY) === 'kids' ? 'kids' : 'adult'; } cat
 // 주소에 ?mode=adult / ?mode=kids가 있으면 그 예배만 (어른·어린이 버튼 숨김)
 var FIXED_MODE = (/[?&]mode=(adult|kids)/.exec(location.search) || [])[1] || '';
 if (FIXED_MODE) mode = FIXED_MODE;
-var SAVE_KEY = mode === 'kids' ? 'worshipOrder.kids.v3' : 'worshipOrder.v1';
+var SAVE_KEY = mode === 'kids' ? 'worshipOrder.kids.v4' : 'worshipOrder.v1';
 items = defaultItems();
 document.body.classList.toggle('kids', mode === 'kids');
 function saveLocal() {
@@ -347,10 +347,26 @@ function field(it, key, label, o) {
   l.appendChild(el);
   return l;
 }
+// 어린이 예배 찬송: 책을 고른다. 새찬송가가 아니면 제목 장만 넣는다 (가사 파일이 없다)
+var BOOKS = ['새찬송가', '어린이 찬송가', '금란 찬양집', '기타 찬양'];
+var KIDS_BOOK_TITLES = { '어린이 찬송가': { 38: '해 뜨는 데부터', 92: '우리에게 향하신', 94: '내 진정 사모하는', 190: '엉금엉금 뽕나무 위에', 221: '돈으로도 못가요', 260: '주의 음성을 내가 들으니', 273: '예수께로 가면', 274: '나는 착한 아이', 320: '주의 친절한 팔에 안기세', 321: '주는 나를 기르시는 목자', 396: '참 아름다워라', 408: '싹트네 싹터요', 409: '내가 산을 향하여', 461: '공중 나는 새를 보라', 462: '넓은 들에 익은 곡식' }, '금란 찬양집': {} };   // 지난 예배 PPT에서 모은 번호 → 제목
+var BOOK_MEMO_KEY = 'worshipBookTitles.v1';
+function isAdultBook(it) { return !it.book || it.book === '새찬송가'; }
+function bookTitle(book, no) {
+  if (!no) return '';
+  var memo = {}; try { memo = JSON.parse(localStorage.getItem(BOOK_MEMO_KEY) || '{}'); } catch (e) {}
+  return (memo[book] && memo[book][no]) || (KIDS_BOOK_TITLES[book] || {})[no] || '';
+}
+function rememberBookTitle(book, no, title) {
+  if (!no || !title || book === '기타 찬양') return;
+  var memo = {}; try { memo = JSON.parse(localStorage.getItem(BOOK_MEMO_KEY) || '{}'); } catch (e) {}
+  (memo[book] = memo[book] || {})[no] = title; try { localStorage.setItem(BOOK_MEMO_KEY, JSON.stringify(memo)); } catch (e) {}
+}
 function render() {
   var box = $('items'); box.innerHTML = '';
   items.forEach(function (it, i) {
-    if (it.no && !it.title) { var tb = it.type === '찬송' ? HYMN_TITLES : it.type === '교독문' ? READING_TITLES : null; if (tb && tb[+it.no - 1]) it.title = tb[+it.no - 1]; }
+    if (it.type === '찬송' && !isAdultBook(it)) { if (it.no && !it.title) it.title = bookTitle(it.book, +it.no); }
+    else if (it.no && !it.title) { var tb = it.type === '찬송' ? HYMN_TITLES : it.type === '교독문' ? READING_TITLES : null; if (tb && tb[+it.no - 1]) it.title = tb[+it.no - 1]; }
     var el = document.createElement('div'); el.className = 'item';
     var head = document.createElement('div'); head.className = 'head';
     var fixedTitle = it.type === '제목' && FIXED_TITLES.indexOf(it.text) >= 0;
@@ -364,14 +380,25 @@ function render() {
     var f = document.createElement('div'); f.className = 'fields';
     if (it.type === '찬송') {
       var title;
-      f.appendChild(field(it, 'label', '표시', { select: ['찬송', '봉헌 및 찬송', '헌금 찬송', '파송 찬송'] }));
-      var noF = field(it, 'no', '장', { num: 1, cls: 'no', ph: '20' });
+      var labels = mode === 'kids' ? ['찬양', '헌금', '찬송'] : ['찬송', '봉헌 및 찬송', '헌금 찬송', '파송 찬송'];
+      if (it.label && labels.indexOf(it.label) < 0) labels = labels.concat([it.label]);
+      f.appendChild(field(it, 'label', '표시', { select: labels }));
+      if (mode === 'kids' || !isAdultBook(it)) {
+        if (!it.book) it.book = '새찬송가';
+        f.appendChild(field(it, 'book', '책', { select: BOOKS, onchange: function () { it.title = ''; render(); } }));
+      }
+      var noF = field(it, 'no', it.book === '기타 찬양' ? '번호(없으면 비움)' : '장', { num: 1, cls: 'no', ph: '20' });
       f.appendChild(noF);
       title = field(it, 'title', '제목', { wide: true });
       var tIn = title.querySelector('input'), nIn = noF.querySelector('input'), timer = null, ask = 0;
       var findTitle = function () {
         var no = +(nIn.value || '').replace(/[^0-9]/g, '');
         if (!no) return;
+        if (!isAdultBook(it)) {   // 어린이 찬송가·금란 찬양집: 아는 제목이면 넣고, 모르면 한 번 적어 두면 다음부터 기억한다
+          var kt = bookTitle(it.book, no);
+          if (kt) { it.title = kt; tIn.value = kt; tIn.placeholder = ''; } else { tIn.placeholder = no + '장 제목을 한 번 적어 주세요. 다음부터 기억해요'; }
+          return;
+        }
         var known = HYMN_TITLES[no - 1];
         if (known) { it.title = known; tIn.value = known; tIn.placeholder = ''; return; }
         var my = ++ask; tIn.placeholder = no + '장 제목 찾는 중…'; btn.disabled = true;
@@ -386,7 +413,10 @@ function render() {
       var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'find'; btn.textContent = '제목 찾기';
       btn.onclick = function () { clearTimeout(timer); findTitle(); };
       var row = document.createElement('div'); row.className = 'norow'; nIn.parentNode.insertBefore(row, nIn); row.appendChild(nIn); row.appendChild(btn);
-      var hint = document.createElement('span'); hint.className = 'hint small'; hint.textContent = '장 번호를 적으면 찬송가 제목이 자동으로 들어가요.';
+      tIn.addEventListener('change', function () { if (!isAdultBook(it)) rememberBookTitle(it.book, +(nIn.value || '').replace(/[^0-9]/g, ''), tIn.value.trim()); });
+      if (!isAdultBook(it)) btn.style.display = 'none';
+      var hint = document.createElement('span'); hint.className = 'hint small';
+      hint.textContent = isAdultBook(it) ? '장 번호를 적으면 찬송가 제목이 자동으로 들어가요.' : it.book === '기타 찬양' ? '곡 제목을 적어 주세요. 제목 장만 들어가요.' : '번호를 적으면 아는 제목은 자동으로 들어가요. 제목 장만 들어가요 (가사 없음).';
       title.appendChild(hint);
       f.appendChild(title);
     } else if (it.type === '교독문') {
@@ -437,7 +467,7 @@ $('add').onclick = function () {
   if (FIXED_TITLES.indexOf(t) >= 0) { items.push({ type: '제목', text: t }); render(); return; }
   var blank = { 찬송: { label: '찬송', no: '', title: '' }, 기도: { label: '대표 기도', name: '' }, 성경봉독: { ref: '', perSlide: '2' }, 교독문: { no: '', title: '' },
     찬양대: { name: '', song: '' }, 설교: { title: '', ref: '', preacher: '' }, 제목: { text: '' }, 광고: { title: '교회 소식', body: '' }, 묵도: {} }[t] || {};
-  blank.type = t; items.push(blank); render();
+  blank.type = t; if (t === '찬송' && mode === 'kids') { blank.label = '찬양'; blank.book = '어린이 찬송가'; } items.push(blank); render();
 };
 $('reset').onclick = function () { items = defaultItems(); render(); };
 
@@ -599,7 +629,7 @@ function setMode(m) {
   if (m === mode) return;
   saveLocal();
   mode = m; if (!FIXED_MODE) try { localStorage.setItem(MODE_KEY, m); } catch (e) {}
-  SAVE_KEY = m === 'kids' ? 'worshipOrder.kids.v3' : 'worshipOrder.v1';
+  SAVE_KEY = m === 'kids' ? 'worshipOrder.kids.v4' : 'worshipOrder.v1';
   showMode();
   var v = loadLocal(); items = v ? v.items : defaultItems(); $('coverRef').value = v && v.coverRef || '';
   if (m === 'kids') pickKidsTheme(); else pickSeason();
