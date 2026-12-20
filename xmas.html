@@ -69,7 +69,8 @@
   .back table.prog td { padding:var(--pad,7px) 4px; border-bottom:1px solid var(--pline); vertical-align:middle; }
   .back table.prog tr:first-child td { border-top:2px solid var(--pmain); }
   .back table.prog tr:last-child td { border-bottom:2px solid var(--pmain); }
-  .back td.kind { white-space:nowrap; width:19%; text-align:center; color:var(--psub-ink); font-size:.88em; letter-spacing:1px; }
+  .back td.no { white-space:nowrap; width:6%; text-align:right; padding-right:2px; color:var(--psub-ink); font-size:.88em; font-variant-numeric:tabular-nums; }
+  .back td.kind { white-space:nowrap; width:15%; text-align:center; color:var(--psub-ink); font-size:.88em; letter-spacing:1px; }
   .back td.ttl { text-align:center; font-weight:var(--fbw,700); }
   .back td.ttl small { display:block; font-weight:400; font-size:.72em; line-height:1.3; color:var(--psub-ink); margin-top:0; }
   .back td.who { width:24%; text-align:center; font-size:.92em; white-space:nowrap; } /* 담당(중등부/초등부)은 한 줄로 */
@@ -197,7 +198,7 @@
   $('lucky').checked = st.lucky !== false;
   $('lucky').addEventListener('change', function () { st.lucky = this.checked; save(); render(); });
   // 순서 글씨 크기: − / + 한 번에 약 0.8pt. 0(자동)은 순서가 많으면 알아서 줄이고, + 쪽은 그 크기 밑으로 안 줄임
-  var SIZE_MIN = -3, SIZE_MAX = 6;
+  var SIZE_MIN = -3, SIZE_MAX = 10;
   function sizeLevel() { var v = st.fs || 0; return Math.max(SIZE_MIN, Math.min(SIZE_MAX, v)); }
   function wantF() { return 0.70 + 0.07 * sizeLevel(); }      // 16.5px에 곱하는 비율 (0.70 ≈ 8.2pt)
   function verseK() { return Math.max(0.9, 1 + 0.07 * sizeLevel()); }
@@ -297,8 +298,8 @@
     var top = [st.year, st.church].filter(Boolean).join(' ');
     if (top) h += '<div class="church">' + esc(top) + '</div>';
     h += '<div class="title"><i>★</i>' + esc(st.title || '성탄 전야제') + '<i>★</i></div>';
-    h += '<table class="prog">' + rows.map(function (r) {
-      return '<tr><td class="kind">' + esc(r[0]) + '</td><td class="ttl">' + esc(r[1]) + (r[2] ? '<small>' + esc(r[2]) + '</small>' : '') + '</td><td class="who">' + esc(r[3]) + '</td></tr>';
+    h += '<table class="prog">' + rows.map(function (r, i) {
+      return '<tr><td class="no">' + (i + 1) + '</td><td class="kind">' + esc(r[0]) + '</td><td class="ttl">' + esc(r[1]) + (r[2] ? '<small>' + esc(r[2]) + '</small>' : '') + '</td><td class="who">' + esc(r[3]) + '</td></tr>';
     }).join('') + '</table>';
     if (st.verse) h += '<div class="verse">' + esc(st.verse) + '</div>';
     if (st.lucky) {
@@ -369,16 +370,28 @@
       if (lv < 0) { var fs = Math.max(0.4, c0.f - 0.07 * -lv); setSize(page, fs, Math.max(4, 6 * fs), 1.42); }  // − 한 번에 한 단계 작게
       return;
     }
-    // + : 표 칸(위에서 고른 자리)은 그대로 두고 글씨만 키움. 칸 위아래 여백·줄 간격을 줄여 자리를 만들고,
-    //     이 칸에 들어가는 가장 큰 글씨(maxF)까지만 키움
-    var want = wantF(), c = choose(0.70), pad, lh = 1.3;
+    // + : 표 너비(위에서 고른 자리)는 그대로 두고 글씨만 키움. 칸 위아래 여백·줄 간격을 조금 줄이고,
+    //     그래도 넘치면 표 위아래만 그림 쪽으로 늘림(종이 끝 24px까지). 그래도 안 되면 들어가는 데까지만
+    var want = wantF(), c = choose(0.70), pad, lh;
+    var o = opts[c.i], T0 = o[0] * 840, B0 = o[2] * 840;
     function tight(f) { var d = Math.max(0, f - c.f); pad = Math.max(3, c.pad - d * 25); lh = Math.max(1.3, c.lh - d * 1.2); setSize(page, f, pad, lh); }
-    var lo = c.f, hi = 1.6;   // 이분 탐색으로 들어가는 최대 크기
-    for (var k = 0; k < 14; k++) { var m = (lo + hi) / 2; tight(m); if (overflowing(page)) hi = m; else lo = m; }
-    var maxF = lo;
-    page.dataset.maxed = want >= maxF - 0.005 ? '1' : '';
-    tight(Math.min(want, maxF));
-    if (want > maxF + 0.005) page.dataset.squeezed = '1';
+    function grow() {   // 위아래 여백을 같은 비율로 줄여 넘치지 않는 데까지
+      var t = T0, b = B0;
+      page.style.setProperty('--st', Math.round(t) + 'px'); page.style.setProperty('--sb', Math.round(b) + 'px');
+      while (overflowing(page) && (t > 24 || b > 24)) {
+        t = Math.max(24, t - 4 * T0 / (T0 + B0)); b = Math.max(24, b - 4 * B0 / (T0 + B0));
+        page.style.setProperty('--st', Math.round(t) + 'px'); page.style.setProperty('--sb', Math.round(b) + 'px');
+      }
+      return !overflowing(page);
+    }
+    tight(want);
+    if (overflowing(page) && !grow()) {
+      var lo = c.f, hi = want;
+      for (var k = 0; k < 12; k++) { var m = (lo + hi) / 2; tight(m); if (grow()) lo = m; else hi = m; }
+      tight(lo); grow();
+      page.dataset.maxed = '1';
+    }
+    if (parseFloat(page.style.getPropertyValue('--st')) < T0 - 1 || parseFloat(page.style.getPropertyValue('--sb')) < B0 - 1) page.dataset.squeezed = '1';
   }
   function render() {
     var c = CARDS[st.card];
@@ -389,7 +402,7 @@
       $('sizeNow').textContent = (fs * 0.709).toFixed(1) + 'pt';
       $('sizeUp').disabled = sizeLevel() >= SIZE_MAX || !!pg.dataset.maxed;
       $('sizeNote').textContent = '인쇄했을 때 순서 제목 크기예요.' + (sizeLevel() ? '' : ' 지금은 자동(순서가 많으면 알아서 줄여요).') +
-        (pg.dataset.squeezed ? ' 이 그림에서는 이 크기가 최대예요.' : '');
+        (pg.dataset.squeezed ? ' 표가 그림 장식 쪽으로 늘어났어요. 글씨가 장식에 겹치지 않는지 미리보기로 확인하세요.' : '');
       lastCol = col; fillPrint(printMode);
     };
     if (c) colorsOf(c.src, go); else go(null);
