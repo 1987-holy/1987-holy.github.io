@@ -529,7 +529,7 @@ function saveLessonPrefs() { try { localStorage.setItem(LESSON_KEY, JSON.stringi
 $('quizText').addEventListener('input', saveLessonPrefs);
 $('quizCount').addEventListener('change', saveLessonPrefs);
 function lessonApi(path, id) {
-  return fetch(LESSON_PROXY + path + (id ? '?id=' + encodeURIComponent(id) : '')).then(function (r) {
+  return fetch(LESSON_PROXY + path + (id ? '?id=' + encodeURIComponent(id) : '') + (path === '/lesson-file' ? '&v=2' : '')).then(function (r) {   // v=2: 예전에 저장된 실패 응답을 건너뛴다
     return r.text().then(function (t) {
       try { return JSON.parse(t); } catch (e) { throw new Error(/out of memory/i.test(t) ? '이 과 PPT 파일이 너무 커서 드라이브에서 받아 오지 못했어요' : '중계 서버 응답을 읽지 못했어요 (' + r.status + ')'); }
     });
@@ -565,9 +565,21 @@ function pickLesson() {
     return ref;
   }, function () { return ''; });
   var fileP = lessonApi('/lesson-file', id).then(function (f) {
+    if (f && f.parts && !f.b64) {   // 큰 파일은 10MB 조각으로 나눠 받아 이어 붙인다
+      if (my === lessonSeq) hint.textContent = name + ' 설교 PPT가 커서 ' + f.parts + '조각으로 나눠 받는 중… (1분쯤 걸려요)';
+      var jobs = [];
+      for (var k = 0; k < f.parts; k++) jobs.push(lessonApi('/lesson-file', id + '__part' + k));
+      return Promise.all(jobs).then(function (ps) {
+        var bufs = ps.map(function (p) { if (!p || !p.b64) throw new Error('설교 PPT 조각을 받지 못했어요.'); return new Uint8Array(b64ToBuf(p.b64)); });
+        var all = new Uint8Array(bufs.reduce(function (n, b) { return n + b.length; }, 0)), o = 0;
+        bufs.forEach(function (b) { all.set(b, o); o += b.length; });
+        if (f.size && all.length !== f.size) throw new Error('설교 PPT를 다 받지 못했어요.');
+        return { name: f.name, buf: all.buffer };
+      });
+    }
     if (!f || !f.b64) throw new Error('드라이브에서 이 과 PPT를 찾지 못했어요.');
-    if (my === lessonSeq) window.WORSHIP_LESSON = { name: f.name, buf: b64ToBuf(f.b64) };
-  });
+    return { name: f.name, buf: b64ToBuf(f.b64) };
+  }).then(function (got) { if (my === lessonSeq) window.WORSHIP_LESSON = got; });
   var scriptP = lessonApi('/lesson-script', id).then(function (sp) { if (my === lessonSeq && sp && sp.b64) window.WORSHIP_SCRIPT = { mime: 'application/pdf', b64: sp.b64 }; }, function () {});   // 퀴즈용 설교 대본
   window.WORSHIP_LESSON_P = Promise.all([infoP, fileP, scriptP]).then(function (got) {
     if (my !== lessonSeq) return;
