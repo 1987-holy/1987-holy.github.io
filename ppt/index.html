@@ -485,7 +485,7 @@ function lessonApi(path, id) {
   }).then(function (j) { if (j && j.error) throw new Error(j.error.message || j.error); return j; });
 }
 function b64ToBuf(b64) { var s = atob(b64), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
-// 과를 고르면 설교 제목·본문을 채운다 (직접 고쳐 쓴 칸은 덮어쓰지 않는다: 비어 있거나 지난번 자동값일 때만)
+// 과를 고르면 설교 제목·본문을 그 과 것으로 채운다
 var autoFilled = { title: '', ref: '' }, lessonSeq = 0;
 window.WORSHIP_LESSON_P = null;
 function fillSeries() {
@@ -506,8 +506,8 @@ function pickLesson() {
     var title = info.title || '', ref = info.ref || '';
     lessonTitle = title;
     items.forEach(function (it) {
-      if (it.type === '설교' && title && (!String(it.title || '').trim() || it.title === autoFilled.title)) it.title = title;
-      if (ref && (it.type === '설교' || it.type === '성경봉독') && (!String(it.ref || '').trim() || it.ref === autoFilled.ref)) it.ref = ref;
+      if (it.type === '설교' && title) it.title = title;   // 과를 고르면 설교 제목·본문은 늘 그 과 것으로
+      if (ref && (it.type === '설교' || it.type === '성경봉독')) it.ref = ref;
     });
     autoFilled = { title: title, ref: ref };
     render(); saveLocal();
