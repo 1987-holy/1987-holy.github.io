@@ -56,18 +56,21 @@
   .back.framed .body { padding:var(--st,92px) var(--sr,70px) var(--sb,92px) var(--sl,70px); }
   .back .strip.bottom { height:46px; background-position:center 85%; }
   .back .body { flex:1; padding:22px 40px 16px; display:flex; flex-direction:column; min-height:0; }
+  .back { --psub-ink: color-mix(in srgb, var(--psub) 55%, #2b2622); }
   .back .church { text-align:center; font-family:var(--ft,'Gowun Batang'),serif; font-size:var(--f-church,17px); letter-spacing:3px; color:var(--pmain); }
   .back .title { text-align:center; font-family:var(--ft,'Gowun Batang'),serif; font-weight:var(--ftw,700); font-size:var(--f-title,40px); line-height:1.2; margin:2px 0 4px; color:var(--pmain); }
   .back .title i { font-style:normal; color:var(--pgold); font-size:.7em; vertical-align:middle; margin:0 8px; }
-  .back .verse { text-align:center; font-family:var(--fb,'Gowun Batang'),serif; font-size:var(--f-verse,13px); color:var(--psub); margin:0 0 8px; }
+  /* 말씀은 순서 표 아래, 테두리 안쪽 맨 아래에 */
+  .back .verse { text-align:center; font-family:var(--fb,'Gowun Batang'),serif; font-size:var(--f-verse,13px); line-height:1.45; color:var(--psub-ink); margin:auto 0 0; padding-top:12px; }
+  .back .verse + .lucky { margin-top:8px; }
   .back table.prog { width:100%; line-height:var(--lh,1.55); border-collapse:collapse; margin-top:6px; font-size:var(--f-row,16px); font-family:var(--fb,'Nanum Gothic'),sans-serif; }
   .back table.prog td { padding:var(--pad,7px) 4px; border-bottom:1px solid var(--pline); vertical-align:middle; }
   .back table.prog tr:first-child td { border-top:2px solid var(--pmain); }
   .back table.prog tr:last-child td { border-bottom:2px solid var(--pmain); }
-  .back td.kind { width:19%; text-align:center; color:var(--psub); font-size:.88em; letter-spacing:1px; }
+  .back td.kind { white-space:nowrap; width:19%; text-align:center; color:var(--psub-ink); font-size:.88em; letter-spacing:1px; }
   .back td.ttl { text-align:center; font-weight:var(--fbw,700); }
-  .back td.ttl small { display:block; font-weight:400; font-size:.72em; line-height:1.3; color:var(--psub); margin-top:0; }
-  .back td.who { width:24%; text-align:center; font-size:.92em; }
+  .back td.ttl small { display:block; font-weight:400; font-size:.72em; line-height:1.3; color:var(--psub-ink); margin-top:0; }
+  .back td.who { width:24%; text-align:center; font-size:.92em; white-space:nowrap; } /* 담당(중등부/초등부)은 한 줄로 */
   .back .lucky { margin-top:auto; padding-top:10px; display:grid; grid-template-columns:1fr 1fr; gap:0; }
   .back .lucky div { border:2px dashed var(--pline); border-radius:10px; text-align:center; padding:8px 6px 10px; margin:0 4px; }
   .back .lucky b { display:block; font-family:var(--ft,'Gowun Batang'),serif; font-size:21px; color:var(--pmain); }
@@ -263,20 +266,17 @@
     var rows = st.rows.filter(function (r) { return (r[0] || r[1] || r[3]); });
     // 짝이 되는 뒷면 테두리 그림(c.back)이 있으면 깔고, 없으면 앞 그림을 잘라 위아래 띠로 씀
     var framed = !!(c && c.back);
-    // 테두리 그림마다 장식이 없는 안쪽(c.safe: 위·오른쪽·아래·왼쪽 비율)에만 글을 씀
-    if (framed) {
-      var sf = c.safe || [0.11, 0.12, 0.11, 0.12];
-      vars += ';--st:' + Math.round(sf[0] * 840) + 'px;--sr:' + Math.round(sf[1] * 592) + 'px;--sb:' + Math.round(sf[2] * 840) + 'px;--sl:' + Math.round(sf[3] * 592) + 'px';
-    }
-    var h = '<div class="page back' + (framed ? ' framed' : '') + '" style="' + vars + (framed ? ';background-image:url(\'' + c.back + '\')' : '') + '">';
+    // 테두리 그림마다 장식이 없는 안쪽 후보들(c.safe) — fit()이 글자가 가장 크게 들어가는 것을 고름
+    var opts = framed ? (c.safe && c.safe.length ? c.safe : [[0.11, 0.12, 0.11, 0.12]]) : null;
+    var h = '<div class="page back' + (framed ? ' framed' : '') + '"' + (opts ? ' data-safe="' + esc(JSON.stringify(opts)) + '"' : '') + ' style="' + vars + (framed ? ';background-image:url(\'' + c.back + '\')' : '') + '">';
     h += (framed ? '' : '<div class="strip" style="background-image:url(\'' + src + '\')"></div>') + '<div class="body">';
     var top = [st.year, st.church].filter(Boolean).join(' ');
     if (top) h += '<div class="church">' + esc(top) + '</div>';
     h += '<div class="title"><i>★</i>' + esc(st.title || '성탄 전야제') + '<i>★</i></div>';
-    if (st.verse) h += '<div class="verse">' + esc(st.verse) + '</div>';
     h += '<table class="prog">' + rows.map(function (r) {
       return '<tr><td class="kind">' + esc(r[0]) + '</td><td class="ttl">' + esc(r[1]) + (r[2] ? '<small>' + esc(r[2]) + '</small>' : '') + '</td><td class="who">' + esc(r[3]) + '</td></tr>';
     }).join('') + '</table>';
+    if (st.verse) h += '<div class="verse">' + esc(st.verse) + '</div>';
     if (st.lucky) {
       var t = '<div><b>행운의 추첨</b><span>절취선을 따라 잘라 추첨함에 넣어 주세요</span><em>당신은 <u></u> 번!</em></div>';
       h += '<div class="lucky">' + t + t + '</div>';
@@ -285,8 +285,8 @@
     return h;
   }
   // 순서가 많으면 한 면(테두리 안쪽)에 맞춤: 줄 간격을 먼저 줄이고, 그래도 넘치면 글자를 줄임
-  function fit(page) {
-    var body = page && page.querySelector('.body'); if (!body) return;
+  function fitIn(page) {
+    var body = page.querySelector('.body');
     function set(f, pad, lh) {
       page.style.setProperty('--f-row', (16.5 * f).toFixed(1) + 'px');
       page.style.setProperty('--f-title', (40 * Math.max(f, .75)).toFixed(1) + 'px');
@@ -298,12 +298,35 @@
       var last = body.lastElementChild; if (!last) return false;
       var br = body.getBoundingClientRect(), k = br.height / (body.offsetHeight || 1);
       var limit = br.bottom - parseFloat(getComputedStyle(body).paddingBottom) * k;
-      return last.getBoundingClientRect().bottom > limit + 1 * k;
+      if (last.getBoundingClientRect().bottom > limit + 1 * k) return true;
+      var tb = body.querySelector('table.prog');  // 담당(중등부/초등부)을 한 줄로 두어 표가 옆으로 넘치는지도 봄
+      return !!tb && tb.scrollWidth > body.clientWidth - parseFloat(getComputedStyle(body).paddingLeft) - parseFloat(getComputedStyle(body).paddingRight) + 1;
     }
+    // 줄 간격은 조금만 줄이고(칸 위아래 여백 6px·줄 높이 1.42까지), 그다음은 글자와 간격을 같이 줄임 — 칸이 납작해지지 않게
     var pad = 8, lh = 1.55, f = 1;
     set(f, pad, lh);
-    while (over() && (pad > 2.5 || lh > 1.25)) { pad = Math.max(2.5, pad - 0.5); lh = Math.max(1.25, lh - 0.03); set(f, pad, lh); }
-    while (over() && f > 0.45) { f -= 0.03; set(f, pad, lh); }
+    while (over() && pad > 6) { pad -= 0.5; lh = Math.max(1.42, lh - 0.03); set(f, pad, lh); }
+    while (over() && f > 0.45) { f -= 0.02; set(f, Math.max(4, 6 * f), lh); }
+    pad = Math.max(4, 6 * f);
+    return { f: f, pad: pad, lh: lh };
+  }
+  function fit(page) {
+    if (!page || !page.querySelector('.body')) return;
+    var opts = page.dataset.safe ? JSON.parse(page.dataset.safe) : null;
+    if (!opts) { fitIn(page); return; }
+    function use(o) {
+      page.style.setProperty('--st', Math.round(o[0] * 840) + 'px'); page.style.setProperty('--sr', Math.round(o[1] * 592) + 'px');
+      page.style.setProperty('--sb', Math.round(o[2] * 840) + 'px'); page.style.setProperty('--sl', Math.round(o[3] * 592) + 'px');
+    }
+    // 후보는 넓은 것 → 좁은 것 순서. 글자가 11.5px(16.5px의 70%) 이상 들어가는 가장 넓은 칸을 씀 — 표 폭이 좁아지지 않게.
+    // 어느 칸도 그만큼이 안 되면 글자가 가장 크게 들어가는 칸
+    var pick = -1, best = 0, bestF = -1;
+    for (var i = 0; i < opts.length; i++) {
+      use(opts[i]); var r = fitIn(page);
+      if (r.f >= 0.70) { pick = i; break; }
+      if (r.f > bestF + 0.01) { best = i; bestF = r.f; }
+    }
+    use(opts[pick >= 0 ? pick : best]); fitIn(page);
   }
   function render() {
     var c = CARDS[st.card];
