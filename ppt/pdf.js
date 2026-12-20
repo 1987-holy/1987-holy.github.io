@@ -218,10 +218,14 @@
         var f = fontOf(r.s); cur.h = Math.max(cur.h, f.px);
         if (r.br) { push(); cur.h = f.px; return; }
         g.font = f.css;
-        var tokens = r.t.match(/[A-Za-z0-9'’.,!?:;()\-]+\s*|\s+|[^\sA-Za-z0-9]/g) || [];
+        var tokens = [];   // 한글도 띄어쓰기 단위로 끊는다 (한 줄보다 긴 낱말만 글자 단위로)
+        (r.t.match(/\S+\s*|\s+/g) || []).forEach(function (w) {
+          if (wrap && g.measureText(w.trim()).width > maxW - marL) tokens.push.apply(tokens, w.match(/[A-Za-z0-9'’.,!?:;()\-]+\s*|\s+|[^\sA-Za-z0-9]\s*/g) || [w]);
+          else tokens.push(w);
+        });
         tokens.forEach(function (tk) {
           var tw = g.measureText(tk).width;
-          if (wrap && cur.segs.length && cur.x0 + cur.w + tw > maxW + 1 && tk.trim()) {
+          if (wrap && cur.segs.length && cur.x0 + cur.w + g.measureText(tk.replace(/\s+$/, '')).width > maxW + 1 && tk.trim()) {
             push(); cur.h = f.px;
           }
           if (!cur.segs.length && !tk.trim() && pl.length) return;   // 줄 첫머리 빈칸은 버린다
