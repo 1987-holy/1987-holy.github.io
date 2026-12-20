@@ -262,7 +262,12 @@
   function drawFill(g, ctx, spPr, box) {
     if (!spPr) return;
     var f = kid(spPr, 'solidFill'), geom = attr(kid(spPr, 'prstGeom'), 'prst') || 'rect';
-    if (!f || kid(spPr, 'noFill')) return;
+    if (kid(spPr, 'noFill')) return;
+    if (!f && !kid(spPr, 'blipFill') && !kid(spPr, 'gradFill')) {   // 채우기가 없으면 도형 스타일(fillRef) 색으로 (파이디온 두루마리 등)
+      var st = spPr.parentNode && kid(spPr.parentNode, 'style'), fr = st && kid(st, 'fillRef');
+      if (fr && +attr(fr, 'idx') > 0) f = fr;
+    }
+    if (!f) return;
     var c = color(f, ctx); if (!c) return;
     g.fillStyle = css(c);
     g.beginPath();
