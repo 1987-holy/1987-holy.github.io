@@ -69,8 +69,7 @@
   .back table.prog td { padding:var(--pad,7px) 4px; border-bottom:1px solid var(--pline); vertical-align:middle; }
   .back table.prog tr:first-child td { border-top:2px solid var(--pmain); }
   .back table.prog tr:last-child td { border-bottom:2px solid var(--pmain); }
-  .back td.no { white-space:nowrap; width:6%; text-align:right; padding-right:2px; color:var(--psub-ink); font-size:.88em; font-variant-numeric:tabular-nums; }
-  .back td.kind { white-space:nowrap; width:15%; text-align:center; color:var(--psub-ink); font-size:.88em; letter-spacing:1px; }
+  .back td.kind { white-space:nowrap; width:19%; text-align:center; color:var(--psub-ink); font-size:.88em; letter-spacing:1px; }
   .back td.ttl { text-align:center; font-weight:var(--fbw,700); }
   .back td.ttl small { display:block; font-weight:400; font-size:.72em; line-height:1.3; color:var(--psub-ink); margin-top:0; }
   .back td.who { width:24%; text-align:center; font-size:.92em; white-space:nowrap; } /* 담당(중등부/초등부)은 한 줄로 */
@@ -284,6 +283,13 @@
     var c = CARDS[st.card];
     return '<div class="page front">' + (c ? '<img src="' + c.src + '" alt="">' : '<div class="ph">카드 그림</div>') + '</div>';
   }
+  // 순서 번호: ①~⑳, ㉑~㉟, ㊱~㊿ (그보다 많으면 숫자)
+  function circled(n) {
+    if (n >= 1 && n <= 20) return String.fromCharCode(0x2460 + n - 1);
+    if (n >= 21 && n <= 35) return String.fromCharCode(0x3251 + n - 21);
+    if (n >= 36 && n <= 50) return String.fromCharCode(0x32B1 + n - 36);
+    return n + '.';
+  }
   function back(col) {
     var c = CARDS[st.card], src = c ? c.src : '';
     col = col || { main: '#a23b34', sub: '#2f6b4f', gold: '#d9a441' };
@@ -299,7 +305,7 @@
     if (top) h += '<div class="church">' + esc(top) + '</div>';
     h += '<div class="title"><i>★</i>' + esc(st.title || '성탄 전야제') + '<i>★</i></div>';
     h += '<table class="prog">' + rows.map(function (r, i) {
-      return '<tr><td class="no">' + (i + 1) + '</td><td class="kind">' + esc(r[0]) + '</td><td class="ttl">' + esc(r[1]) + (r[2] ? '<small>' + esc(r[2]) + '</small>' : '') + '</td><td class="who">' + esc(r[3]) + '</td></tr>';
+      return '<tr><td class="kind">' + circled(i + 1) + ' ' + esc(r[0]) + '</td><td class="ttl">' + esc(r[1]) + (r[2] ? '<small>' + esc(r[2]) + '</small>' : '') + '</td><td class="who">' + esc(r[3]) + '</td></tr>';
     }).join('') + '</table>';
     if (st.verse) h += '<div class="verse">' + esc(st.verse) + '</div>';
     if (st.lucky) {
