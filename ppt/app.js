@@ -571,7 +571,8 @@ var WorshipCore = (function () {
         날짜: (order.church ? order.church + '  ·  ' : '') + (order.dateLabel || ''), 표지말씀: cv.list.map(function (v) { return v.text; }).join(' '),
         표지구절: shortRef(cv.ref), 표지구절표시: bracket(shortRef(cv.ref)) } });
     }
-    (order.items || []).forEach(function (it) {
+    var lessonAfterWord = false;   // 설교 제목 바로 뒤가 성경 봉독이면 파이디온 PPT는 말씀 뒤에 (어린이 예배 순서)
+    (order.items || []).forEach(function (it, idx, all) {
       switch (it.type) {
         case '주기도문': {   // 어린이 예배 끝: 주기도문 제목 장 + 글 두 장
           plan.push({ template: '순서단독', values: { 제목: '주기도문', 부제: '' } });
@@ -621,12 +622,16 @@ var WorshipCore = (function () {
             plan.push({ template: '말씀', values: { 구절: lbl, 본문: sv.list.slice(i, i + per).map(function (v) {
               return (multi ? v.c + ':' : '') + v.v + ' ' + v.text; }).join('\n') } });
           }
+          if (lessonAfterWord && lesson && !lessonDone) { plan.push({ source: lesson, keep: true }); lessonDone = true; lessonAfterWord = false; }
           break;
         }
         case '설교': {
           var pr = parseRef(it.ref);
           plan.push({ template: '설교', values: { 제목: it.title || '', 설교제목: it.title || '', 구절: pr ? refLabel(pr) : (it.ref || ''), 설교자: it.preacher || '' } });
-          if (lesson && !lessonDone) { plan.push({ source: lesson, keep: true }); lessonDone = true; }   // 파이디온 설교 PPT는 설교 제목 장 바로 뒤에
+          if (lesson && !lessonDone) {   // 파이디온 설교 PPT는 설교 제목 장 바로 뒤에 (바로 뒤가 성경 봉독이면 말씀 뒤에)
+            if (all[idx + 1] && all[idx + 1].type === '성경봉독') lessonAfterWord = true;
+            else { plan.push({ source: lesson, keep: true }); lessonDone = true; }
+          }
           break;
         }
         case '제목': plan.push({ template: '순서단독', values: { 제목: it.text || '', 부제: '' } }); break;

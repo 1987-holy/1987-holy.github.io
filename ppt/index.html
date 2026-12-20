@@ -199,14 +199,15 @@ var DEFAULT = [
 // 어린이 예배 기본 순서 (교육부 주일예배 PPT 순서대로)
 var KIDS_DEFAULT = [
   { type:'묵도' },
+  { type:'제목', text:'성령님 이 시간' },
   { type:'신앙고백' },
   { type:'찬송', label:'찬양', no:'', title:'' },
   { type:'기도', label:'기도', name:'○○○ 학생' },
-  { type:'성경봉독', ref:'', perSlide:'2' },
   { type:'설교', title:'', ref:'', preacher:'' },
+  { type:'성경봉독', ref:'', perSlide:'2' },
   { type:'찬송', label:'헌금', no:'', title:'' },
   { type:'기도', label:'기도', name:'○○○ 선생님' },
-  { type:'광고', title:'광고', body:'다음 주 기도, 헌금: ○○○ 학생' },
+  { type:'광고', title:'다음 주 기도·헌금 안내', body:'다음 주 기도, 헌금: ○○○ 학생' },
   { type:'찬송', label:'찬양', no:'', title:'' },
   { type:'주기도문' }
 ];
@@ -221,7 +222,7 @@ try { mode = localStorage.getItem(MODE_KEY) === 'kids' ? 'kids' : 'adult'; } cat
 // 주소에 ?mode=adult / ?mode=kids가 있으면 그 예배만 (어른·어린이 버튼 숨김)
 var FIXED_MODE = (/[?&]mode=(adult|kids)/.exec(location.search) || [])[1] || '';
 if (FIXED_MODE) mode = FIXED_MODE;
-var SAVE_KEY = mode === 'kids' ? 'worshipOrder.kids.v2' : 'worshipOrder.v1';
+var SAVE_KEY = mode === 'kids' ? 'worshipOrder.kids.v3' : 'worshipOrder.v1';
 items = defaultItems();
 document.body.classList.toggle('kids', mode === 'kids');
 function saveLocal() {
@@ -598,7 +599,7 @@ function setMode(m) {
   if (m === mode) return;
   saveLocal();
   mode = m; if (!FIXED_MODE) try { localStorage.setItem(MODE_KEY, m); } catch (e) {}
-  SAVE_KEY = m === 'kids' ? 'worshipOrder.kids.v2' : 'worshipOrder.v1';
+  SAVE_KEY = m === 'kids' ? 'worshipOrder.kids.v3' : 'worshipOrder.v1';
   showMode();
   var v = loadLocal(); items = v ? v.items : defaultItems(); $('coverRef').value = v && v.coverRef || '';
   if (m === 'kids') pickKidsTheme(); else pickSeason();
