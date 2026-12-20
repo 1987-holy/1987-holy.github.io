@@ -161,6 +161,8 @@
       if (attr(r, 'i') != null) st.i = attr(r, 'i') === '1';
       var f = kid(r, 'solidFill'); if (f) st.color = color(f, ctx) || st.color;
       var ea = kid(r, 'ea') || kid(r, 'latin'); if (ea && attr(ea, 'typeface')) st.font = attr(ea, 'typeface');
+      var gl = kid(r, 'effectLst') && kid(kid(r, 'effectLst'), 'glow');   // 글자 둘레 빛 (그림 위 글씨를 또렷하게)
+      if (gl) { var gc = kid(gl, 'srgbClr'), ga = gc && kid(gc, 'alpha'); st.glow = { rad: +(attr(gl, 'rad') || 0), hex: gc ? attr(gc, 'val') : 'FFFFFF', a: ga ? +attr(ga, 'val') / 100000 : 1 }; }
     };
     chain.forEach(function (p) { apply(kid(p, 'defRPr')); });
     if (pPr) apply(kid(pPr, 'defRPr'));
@@ -231,7 +233,7 @@
           if (!cur.segs.length && !tk.trim() && pl.length) return;   // 줄 첫머리 빈칸은 버린다
           var last = cur.segs[cur.segs.length - 1];
           if (last && last.f === f.css && last.c === r.s.color) { last.t += tk; last.w += tw; }
-          else cur.segs.push({ t: tk, w: tw, f: f.css, c: r.s.color });
+          else cur.segs.push({ t: tk, w: tw, f: f.css, c: r.s.color, gl: r.s.glow });
           cur.w += tw; cur.h = Math.max(cur.h, f.px);
         });
       });
@@ -256,7 +258,14 @@
       var x = box.x + ins.l + l.x0, room = maxW - l.x0;
       if (l.algn === 'ctr') x += (room - l.w) / 2; else if (l.algn === 'r') x += room - l.w;
       var base = y + l.lh * 0.5 + l.h * 0.36;
-      l.segs.forEach(function (s) { g.font = s.f; g.fillStyle = css(s.c); g.fillText(s.t, x, base); x += s.w; });
+      l.segs.forEach(function (s) {
+        g.font = s.f;
+        if (s.gl && s.gl.rad) {   // 빛: 같은 색 그림자를 흐리게 몇 번 겹쳐 그린다
+          var h = s.gl.hex; g.save(); g.shadowColor = 'rgba(' + parseInt(h.slice(0, 2), 16) + ',' + parseInt(h.slice(2, 4), 16) + ',' + parseInt(h.slice(4, 6), 16) + ',' + s.gl.a + ')';
+          g.shadowBlur = s.gl.rad * k; g.fillStyle = css(s.c); for (var n = 0; n < 3; n++) g.fillText(s.t, x, base); g.restore();
+        }
+        g.fillStyle = css(s.c); g.fillText(s.t, x, base); x += s.w;
+      });
       y += l.lh + l.after;
     });
     g.restore();

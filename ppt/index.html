@@ -528,13 +528,16 @@ function saveLessonPrefs() { try { localStorage.setItem(LESSON_KEY, JSON.stringi
 (function () { var pf = lessonPrefs(); if (pf.quiz) $('quizText').value = pf.quiz; if (pf.count) $('quizCount').value = pf.count; })();
 $('quizText').addEventListener('input', saveLessonPrefs);
 $('quizCount').addEventListener('change', saveLessonPrefs);
-function lessonApi(path, id) {
-  return fetch(LESSON_PROXY + path + (id ? '?id=' + encodeURIComponent(id) : '') + (path === '/lesson-file' ? '&v=2' : '')).then(function (r) {   // v=2: 예전에 저장된 실패 응답을 건너뛴다
+function lessonApi(path, id, fresh) {
+  // 중계 서버 답은 브라우저에 1시간 저장된다. 실패한 답이 저장돼 있으면 한 번만 새로 받아 본다 (cache: 'reload')
+  return fetch(LESSON_PROXY + path + (id ? '?id=' + encodeURIComponent(id) : '') + (path === '/lesson-file' ? '&v=2' : ''), fresh ? { cache: 'reload' } : {}).then(function (r) {
     return r.text().then(function (t) {
       try { return JSON.parse(t); } catch (e) { throw new Error(/out of memory/i.test(t) ? '이 과 PPT 파일이 너무 커서 드라이브에서 받아 오지 못했어요' : '중계 서버 응답을 읽지 못했어요 (' + r.status + ')'); }
     });
-  }).then(function (j) { if (j && j.error) throw new Error(j.error.message || j.error); return j; });
+  }).then(function (j) { if (j && j.error) throw new Error(j.error.message || j.error); return j; })
+    .catch(function (e) { if (fresh) throw e; return lessonApi(path, id, true); });
 }
+
 function b64ToBuf(b64) { var s = atob(b64), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
 // 과를 고르면 설교 제목·본문을 그 과 것으로 채운다
 var autoFilled = { title: '', ref: '' }, lessonSeq = 0;
@@ -552,9 +555,7 @@ function pickLesson() {
   if (!id) { hint.textContent = ''; return; }
   var name = $('lesson').selectedOptions[0].textContent;
   hint.textContent = name + ' 설교 PPT를 불러오는 중… (처음엔 20~30초쯤 걸려요)';
-  var infoP = lessonApi('/lesson-info', id).then(function (info) {
-    if (my !== lessonSeq || !info) return;
-    var title = info.title || '', ref = info.ref || '';
+  var applyInfo = function (title, ref) {
     lessonTitle = title;
     items.forEach(function (it) {
       if (it.type === '설교' && title) it.title = title;   // 과를 고르면 설교 제목·본문은 늘 그 과 것으로
@@ -562,7 +563,11 @@ function pickLesson() {
     });
     autoFilled = { title: title, ref: ref };
     render(); saveLocal();
-    return ref;
+  };
+  var infoP = lessonApi('/lesson-info', id).then(function (info) {
+    if (my !== lessonSeq || !info) return '';
+    applyInfo(info.title || '', info.ref || '');
+    return info.ref || '';
   }, function () { return ''; });
   var fileP = lessonApi('/lesson-file', id).then(function (f) {
     if (f && f.parts && !f.b64) {   // 큰 파일은 10MB 조각으로 나눠 받아 이어 붙인다
@@ -582,8 +587,12 @@ function pickLesson() {
   }).then(function (got) { if (my === lessonSeq) window.WORSHIP_LESSON = got; });
   var scriptP = lessonApi('/lesson-script', id).then(function (sp) { if (my === lessonSeq && sp && sp.b64) window.WORSHIP_SCRIPT = { mime: 'application/pdf', b64: sp.b64 }; }, function () {});   // 퀴즈용 설교 대본
   window.WORSHIP_LESSON_P = Promise.all([infoP, fileP, scriptP]).then(function (got) {
+    if (my !== lessonSeq || got[0] || !window.WORSHIP_LESSON) return got[0];
+    // 중계 서버가 본문을 못 찾았으면 (드라이브 50MB 넘는 파일) 받아 온 PPT에서 직접 찾는다
+    return new Promise(function (ok) { google.script.run.withSuccessHandler(function (i) { ok(i && i.ref || ''); }).withFailureHandler(function () { ok(''); }).lessonInfo(window.WORSHIP_LESSON.buf); })
+      .then(function (ref) { if (my === lessonSeq) applyInfo(lessonTitle || name.replace(/^\d+과\s*/, ''), ref); return ref; });
+  }).then(function (ref) {
     if (my !== lessonSeq) return;
-    var ref = got[0];
     hint.textContent = '넣을게요: ' + name + (ref ? ' · 본문 ' + ref : ' · 본문은 PPT에서 찾지 못했어요. 직접 적어 주세요');
   }, function (e) {
     if (my !== lessonSeq) return;

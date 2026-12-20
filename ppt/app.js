@@ -145,17 +145,43 @@ var WorshipCore = (function () {
     if (!off || !ext || !para || para[0].indexOf('{{날짜}}') < 0) return xml;
     var sz = +((/\bsz="(\d+)"/.exec(para[0]) || [0, 2800])[1]);
     // 말씀 길이에 맞춰 글자 크기를 정한다: 날짜 밑부터 슬라이드 아래 82% 선 안에 말씀과 [구절]이 다 들어가게
-    var y = +off[2] + +ext[2] + 100000, cx = +ext[1], avail = Math.max(600000, Math.round(6858000 * 0.82) - y);
-    var text = String(values && values.표지말씀 || ''), vs = Math.round(sz * 0.7 / 100) * 100;
+    var y = +off[2] + +ext[2] + 100000, x = +off[1], cx = +ext[1], avail = Math.max(600000, Math.round(6858000 * 0.82) - y);
+    var text = String(values && values.표지말씀 || ''), MIN = 1800, start = Math.round(sz * 0.7 / 100) * 100, vs;
     var height = function (z) { var em = z / 100 * 12700, lines = Math.max(1, Math.ceil(textWidthEm(text) / (cx * 0.9 / em))); return (lines + 0.85) * em * 1.45; };
-    while (vs > 1200 && height(vs) > avail) vs -= 100;
+    var fit = function () { vs = start; while (vs > MIN && height(vs) > avail) vs -= 100; return height(vs) <= avail; };
+    var centered = Math.abs(x + cx / 2 - 4572000) < 400000;
+    fit();
+    if (centered && cx < 7300000) {   // 가운데 테마는 칸을 넓혀서 글씨가 더 커지면 넓힌다
+      var cx0 = cx, vs0 = vs; cx = 7300000;
+      if (fit() && vs > vs0) x = 4572000 - cx / 2; else { cx = cx0; fit(); }
+    }
+    if (height(vs) > avail) {   // 18pt로도 안 들어가면 옆 그림 테마(오른쪽 칸)는 아래로 더 쓰고, 그래도 안 되면 14pt까지
+      if (!centered) avail = Math.max(avail, Math.round(6858000 * 0.92) - y);
+      if (!fit()) { MIN = 1400; fit(); }
+    }
     var resize = function (p, z) { return p.replace(/\bsz="\d+"/g, 'sz="' + z + '"').replace(/\bb="1"/g, 'b="0"'); };
     var p1 = resize(para[0].replace('{{날짜}}', '{{표지말씀}}'), vs), p2 = resize(para[0].replace('{{날짜}}', '{{표지구절표시}}'), Math.max(1100, Math.round(vs * 0.85 / 100) * 100));
     var sp = date.replace(para[0], p1 + p2)
       .replace(/<p:cNvPr id="\d+" name="[^"]*"/, '<p:cNvPr id="990" name="Cover Verse"')
-      .replace(off[0], '<a:off x="' + off[1] + '" y="' + y + '"/>')
+      .replace(off[0], '<a:off x="' + Math.round(x) + '" y="' + y + '"/>')
       .replace(ext[0], '<a:ext cx="' + cx + '" cy="' + avail + '"/>');
-    return xml.replace('</p:spTree>', sp + '</p:spTree>');
+    return xml.replace('</p:spTree>', glowText(sp) + '</p:spTree>');   // 그림 위에 놓일 수 있어서 글자 둘레에 흰 빛
+  }
+  // 글자를 한국어로 표시한다: PowerPoint가 한글을 낱말 중간에서 끊지 않고 띄어쓰기에서 줄을 바꾼다 (lang이 없으면 글자 단위로 끊음)
+  function koreanText(xml) {
+    return xml.replace(/<a:(rPr|endParaRPr|defRPr)\b([^>]*?)(\/?)>/g, function (m, tag, attrs, close) {
+      attrs = attrs.replace(/\s(lang|altLang)="[^"]*"/g, '');
+      return '<a:' + tag + ' lang="ko-KR" altLang="en-US"' + attrs + close + '>';
+    });
+  }
+  // 그림 위 글씨가 잘 보이게 글자 둘레에만 흰 빛을 준다 (바탕을 깔지 않음)
+  function glowText(xml) {
+    var glow = '<a:effectLst><a:glow rad="101600"><a:srgbClr val="FFFFFF"><a:alpha val="100000"/></a:srgbClr></a:glow></a:effectLst>';
+    return xml.replace(/<a:rPr\b([^>]*?)\/>/g, '<a:rPr$1>' + glow + '</a:rPr>').replace(/<a:rPr\b([^>]*)>([\s\S]*?)<\/a:rPr>/g, function (m, attrs, inner) {
+      if (/<a:effectLst|<a:effectDag/.test(inner)) return m;
+      var at = inner.search(/<a:(highlight|uLnTx|uLn|uFillTx|uFill|latin|ea|cs|sym|hlinkClick|hlinkMouseOver|rtl|extLst)\b/);
+      return '<a:rPr' + attrs + '>' + (at < 0 ? inner + glow : inner.slice(0, at) + glow + inner.slice(at)) + '</a:rPr>';
+    });
   }
   function fillTokens(xml, values) {
     return xml.replace(/<p:sp>[\s\S]*?<\/p:sp>/g, function (sp) {
@@ -341,11 +367,13 @@ var WorshipCore = (function () {
           var baseImgs = base.rels.filter(isImg).map(function (r) { return relPath('ppt/slides/', resolve(base.path, r.target)); });
           var mine = rels.filter(isImg).map(function (r) { return r.target; });
           var plain = baseImgs.filter(function (x) { return mine.indexOf(x) < 0; }), faded = mine.filter(function (x) { return baseImgs.indexOf(x) < 0; });
-          if (plain.length === 1 && faded.length === 1) rels = rels.map(function (r) { return r.target === faded[0] ? { id: r.id, type: r.type, target: plain[0] } : r; });
+          if (plain.length === 1 && faded.length === 1) { rels = rels.map(function (r) { return r.target === faded[0] ? { id: r.id, type: r.type, target: plain[0] } : r; }); step.glow = true; }
         }
         var tx = t.xml;
         if (step.template === '표지' && step.values && step.values.표지말씀 && tx.indexOf('{{표지말씀}}') < 0) tx = addCoverVerse(tx, step.values);
         var sx = fillTokens(tx, step.values || {});
+        sx = koreanText(sx);
+        if (step.glow) sx = glowText(sx);
         if (/^교독(인도|회중)$/.test(step.template)) sx = whiteText(sx);
         if (step.template === '표지') sx = sx.replace(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?Sunday\s*Worship[\s\S]*?<\/p:sp>/gi, '');   // 표지의 Sunday Worship 글귀는 뺀다
         addSlide(sx, rels);
@@ -550,17 +578,19 @@ var WorshipCore = (function () {
   }
   function refLabel(ref) {
     if (!ref) return '';
+    var u = ref.book === '시편' ? '편' : '장';   // 시편은 '편'
     if (ref.parts) {   // 사도행전 13장 12~15절, 22~28절 / 다른 장으로 넘어가면 14장 1~3절
       var prevC = null;
       return ref.book + ' ' + ref.parts.map(function (p) {
-        var r = (p.c1 !== prevC ? p.c1 + (ref.book === '시편' ? '편 ' : '장 ') : '') + p.v1 + (p.c2 !== p.c1 ? '절~' + p.c2 + '장 ' + p.v2 : p.v2 !== p.v1 ? '~' + p.v2 : '') + '절';
+        var r = (p.c1 !== prevC ? p.c1 + u + ' ' : '') + p.v1 + (p.c2 !== p.c1 ? '절~' + p.c2 + u + ' ' + p.v2 : p.v2 !== p.v1 ? '~' + p.v2 : '') + '절';
         prevC = p.c2; return r;
       }).join(', ');
     }
-    if (ref.v1 == null) return ref.book + ' ' + ref.c1 + (ref.book === '시편' ? '편' : '장');
-    if (ref.c1 === ref.c2) return ref.book + ' ' + ref.c1 + '장 ' + ref.v1 + (ref.v2 !== ref.v1 ? '~' + ref.v2 : '') + '절';
-    return ref.book + ' ' + ref.c1 + '장 ' + ref.v1 + '절~' + ref.c2 + '장 ' + ref.v2 + '절';
+    if (ref.v1 == null) return ref.book + ' ' + ref.c1 + u;
+    if (ref.c1 === ref.c2) return ref.book + ' ' + ref.c1 + u + ' ' + ref.v1 + (ref.v2 !== ref.v1 ? '~' + ref.v2 : '') + '절';
+    return ref.book + ' ' + ref.c1 + u + ' ' + ref.v1 + '절~' + ref.c2 + u + ' ' + ref.v2 + '절';
   }
+
 
   // 교독문.txt ("[81] 에베소서 4장" / "인도: …" / "회중: …" / "다같이: …") → {번호: {title, lines}}
   function parseReadings(txt) {
@@ -809,7 +839,7 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
     }).then(function () {
       var out = have.theme;
       var r = WorshipCore.planFromOrder(order, lib);
-      if (/^어린이/.test(themeName)) r.plan.forEach(function (s) { if (s.template === '말씀') s.plainBg = true; });   // 어린이 말씀 장은 연한 바탕 없이
+      r.plan.forEach(function (s) { if (s.template === '말씀') s.plainBg = true; });   // 말씀 장은 연한 바탕 없이 (어린이·어른 모두)
       var n = WorshipCore.build(out, r.plan, 'none');
       var kids = /^어린이/.test(themeName);
       WorshipCore.applyFonts(out, kids ? { title: { face: 'Jua', bold: false } } : null);   // 김정철 명조·고딕, 찬송가 HY헤드라인M (어린이 제목은 주아체)
@@ -836,16 +866,36 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
     }
     return out;
   }
-  function lessonInfo(buf) {
+  function lessonInfo(buf) {   // 앱스크립트 lessonInfo_와 같은 방법 (드라이브 50MB 넘는 파일은 앱스크립트가 못 열어서 사이트가 직접 찾는다)
     return unzipMap(buf).then(function (m) {
-      var texts = slideTexts(adapter(m)), ref = '';
-      for (var i = 0; i < texts.length && !ref; i++) {
-        var r = /읽을\s*말씀\s*([가-힣]+\s*\d+\s*(?:장|편)?\s*:?\s*\d+(?:\s*[-~]\s*\d+)?\s*절?)/.exec(texts[i].replace(/\n/g, ' '));
-        if (r) { var pr = WorshipCore.parseRef(r[1].trim()); ref = pr ? WorshipCore.refLabel(pr) : r[1].trim(); }
+      var z = adapter(m), texts = slideTexts(z), raw = '', fallback = '';
+      var pres = z.text('ppt/presentation.xml'), rels = z.text('ppt/_rels/presentation.xml.rels'), re = /<p:sldId\b[^>]*r:id="([^"]+)"/g, mm;
+      while (!raw && (mm = re.exec(pres))) {
+        var t = (new RegExp('Id="' + mm[1] + '"[^>]*Target="([^"]+)"').exec(rels) || new RegExp('Target="([^"]+)"[^>]*Id="' + mm[1] + '"').exec(rels) || [])[1];
+        if (!t) continue;
+        var path = t.charAt(0) === '/' ? t.slice(1) : 'ppt/' + t, x = z.has(path) ? z.text(path) : '';
+        var runs = (x.match(/<a:t>[^<]*<\/a:t>/g) || []).map(function (q) { return q.slice(5, -6); });
+        var txt = runs.join(''), txtSp = runs.join(' ');
+        var r = /읽을\s*말씀\s*([가-힣]+\s*\d+\s*(?:장|편)?\s*:?\s*\d+(?:\s*[-~]\s*\d+)?\s*절?)/.exec(txt);
+        if (r) raw = r[1].trim();
+        if (!fallback && /\d+\s*과/.test(txt)) {   // '읽을 말씀' 장이 없으면 'N과 제목 + 본문' 표지 장에서
+          var f2 = /([가-힣]+\s*\d+\s*장\s*\d+(?:\s*[-~]\s*\d+)?\s*절?)/.exec(txt.replace(/^[\s\S]*?\d+\s*과/, ''));
+          if (f2) fallback = f2[1].trim();
+          var re3 = /([가-힣]{1,8})\s*(\d+)\s*(?:(?:장|편)\s*|[:：]\s*)(\d+(?:\s*[-~]\s*\d+)?)/g, m3;
+          while (!fallback && (m3 = re3.exec(txtSp))) { var c3 = m3[1] + ' ' + m3[2] + ':' + m3[3].replace(/\s+/g, ''); if (WorshipCore.parseRef(c3)) fallback = c3; }
+        }
+      }
+      if (!raw) raw = fallback;
+      var ref = '';
+      if (raw) {
+        var pr = WorshipCore.parseRef(raw);
+        while (!pr && /^[가-힣]{2,}/.test(raw) && raw.length > 4) { raw = raw.slice(1); pr = WorshipCore.parseRef(raw); }   // 제목 글자가 책 이름 앞에 붙은 경우
+        ref = pr ? WorshipCore.refLabel(pr) : raw;
       }
       return { ref: ref, slides: texts.length, text: texts.join('\n\n').slice(0, 30000) };
     });
   }
+
 
   // ---------- 퀴즈 타임: 제미나이로 문제 만들기 (키는 중계 서버에만 있음) ----------
   var GEMINI_PROXY = 'https://church-gemini.1987-holy.workers.dev'; // 제미나이 중계 서버 (키는 클라우드플레어에만 있음)
