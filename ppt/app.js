@@ -137,19 +137,24 @@ var WorshipCore = (function () {
     });
   }
   // 테마 표지에 표지 말씀 자리가 없으면 날짜 칸을 본떠 그 밑에 말씀·[구절] 칸을 하나 더 만든다
-  function addCoverVerse(xml) {
+  function addCoverVerse(xml, values) {
     var date = (xml.match(/<p:sp>[\s\S]*?<\/p:sp>/g) || []).filter(function (s) { return s.indexOf('{{날짜}}') >= 0; })[0];
     if (!date) return xml;
     var off = /<a:off x="(-?\d+)" y="(-?\d+)"\/>/.exec(date), ext = /<a:ext cx="(\d+)" cy="(\d+)"\/>/.exec(date);
     var para = /<a:p>[\s\S]*?<\/a:p>|<a:p [\s\S]*?<\/a:p>/.exec(date);
     if (!off || !ext || !para || para[0].indexOf('{{날짜}}') < 0) return xml;
     var sz = +((/\bsz="(\d+)"/.exec(para[0]) || [0, 2800])[1]);
-    var resize = function (p, k) { return p.replace(/\bsz="\d+"/g, 'sz="' + Math.max(1400, Math.round(sz * k / 100) * 100) + '"').replace(/\bb="1"/g, 'b="0"'); };
-    var p1 = resize(para[0].replace('{{날짜}}', '{{표지말씀}}'), 0.72), p2 = resize(para[0].replace('{{날짜}}', '{{표지구절표시}}'), 0.6);
+    // 말씀 길이에 맞춰 글자 크기를 정한다: 날짜 밑부터 슬라이드 아래 82% 선 안에 말씀과 [구절]이 다 들어가게
+    var y = +off[2] + +ext[2] + 100000, cx = +ext[1], avail = Math.max(600000, Math.round(6858000 * 0.82) - y);
+    var text = String(values && values.표지말씀 || ''), vs = Math.round(sz * 0.7 / 100) * 100;
+    var height = function (z) { var em = z / 100 * 12700, lines = Math.max(1, Math.ceil(textWidthEm(text) / (cx * 0.9 / em))); return (lines + 0.85) * em * 1.45; };
+    while (vs > 1200 && height(vs) > avail) vs -= 100;
+    var resize = function (p, z) { return p.replace(/\bsz="\d+"/g, 'sz="' + z + '"').replace(/\bb="1"/g, 'b="0"'); };
+    var p1 = resize(para[0].replace('{{날짜}}', '{{표지말씀}}'), vs), p2 = resize(para[0].replace('{{날짜}}', '{{표지구절표시}}'), Math.max(1100, Math.round(vs * 0.85 / 100) * 100));
     var sp = date.replace(para[0], p1 + p2)
       .replace(/<p:cNvPr id="\d+" name="[^"]*"/, '<p:cNvPr id="990" name="Cover Verse"')
-      .replace(off[0], '<a:off x="' + off[1] + '" y="' + (+off[2] + +ext[2] + 120000) + '"/>')
-      .replace(ext[0], '<a:ext cx="' + ext[1] + '" cy="1300000"/>');
+      .replace(off[0], '<a:off x="' + off[1] + '" y="' + y + '"/>')
+      .replace(ext[0], '<a:ext cx="' + cx + '" cy="' + avail + '"/>');
     return xml.replace('</p:spTree>', sp + '</p:spTree>');
   }
   function fillTokens(xml, values) {
@@ -331,8 +336,15 @@ var WorshipCore = (function () {
         var rels = t.rels.filter(function (r) { return r.type !== T.notes; }).map(function (r) {
           return r.mode === 'External' ? r : { id: r.id, type: r.type, target: relPath('ppt/slides/', resolve(t.path, r.target)) };
         });
+        if (step.plainBg) {   // 어린이 말씀 장: 흐리게 만든 배경 그림 대신 순서 장과 같은 또렷한 배경
+          var isImg = function (r) { return /\/image$/.test(r.type); }, base = pick('순서');
+          var baseImgs = base.rels.filter(isImg).map(function (r) { return relPath('ppt/slides/', resolve(base.path, r.target)); });
+          var mine = rels.filter(isImg).map(function (r) { return r.target; });
+          var plain = baseImgs.filter(function (x) { return mine.indexOf(x) < 0; }), faded = mine.filter(function (x) { return baseImgs.indexOf(x) < 0; });
+          if (plain.length === 1 && faded.length === 1) rels = rels.map(function (r) { return r.target === faded[0] ? { id: r.id, type: r.type, target: plain[0] } : r; });
+        }
         var tx = t.xml;
-        if (step.template === '표지' && step.values && step.values.표지말씀 && tx.indexOf('{{표지말씀}}') < 0) tx = addCoverVerse(tx);
+        if (step.template === '표지' && step.values && step.values.표지말씀 && tx.indexOf('{{표지말씀}}') < 0) tx = addCoverVerse(tx, step.values);
         var sx = fillTokens(tx, step.values || {});
         if (/^교독(인도|회중)$/.test(step.template)) sx = whiteText(sx);
         if (step.template === '표지') sx = sx.replace(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?Sunday\s*Worship[\s\S]*?<\/p:sp>/gi, '');   // 표지의 Sunday Worship 글귀는 뺀다
@@ -797,6 +809,7 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
     }).then(function () {
       var out = have.theme;
       var r = WorshipCore.planFromOrder(order, lib);
+      if (/^어린이/.test(themeName)) r.plan.forEach(function (s) { if (s.template === '말씀') s.plainBg = true; });   // 어린이 말씀 장은 연한 바탕 없이
       var n = WorshipCore.build(out, r.plan, 'none');
       var kids = /^어린이/.test(themeName);
       WorshipCore.applyFonts(out, kids ? { title: { face: 'Jua', bold: false } } : null);   // 김정철 명조·고딕, 찬송가 HY헤드라인M (어린이 제목은 주아체)
