@@ -4,18 +4,33 @@
   var EMU = 914400, W = 1920;   // 슬라이드 한 장을 가로 1920px로 그린다
   var FONT_CSS = 'https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Gothic:wght@400;700;800&display=swap';
 
-  function face(name, bold) {   // PPT 글꼴 이름 → 브라우저에 있는 비슷한 웹 글꼴
+  // 화면에서 고른 PDF 글꼴 (제목·본문·찬송가 악보). 주지 않으면 PPT 글꼴 이름을 비슷한 웹 글꼴로 바꾼다
+  var CHOSEN = null;
+  function slotOf(n) {   // 사이트 PPT 글꼴 자리: 제목(주아·명조), 악보(헤드라인), 나머지(김정철 고딕·나눔고딕·파이디온 글꼴 등)는 본문
+    if (/jua|주아|명조|myung|myeong|batang|바탕|궁서/i.test(n)) return 'title';
+    if (/헤드라인|headline|black han|견고딕|태고딕/i.test(n)) return 'hymn';
+    return 'body';
+  }
+  function face(name, bold) {   // PPT 글꼴 이름 → 웹 글꼴
     var n = String(name || '');
+    if (CHOSEN) { var c = CHOSEN[slotOf(n)]; if (c && c.face) return c.face; }
     if (/jua|주아/i.test(n)) return 'Jua';
     if (/헤드라인|headline|black han|견고딕|태고딕/i.test(n)) return 'Black Han Sans';
     if (/명조|myung|myeong|batang|바탕|serif|궁서/i.test(n)) return 'Nanum Myeongjo';
     return 'Nanum Gothic';
   }
+  function weight(name, bold) {   // 고른 글꼴을 굵게로 했거나 PPT 글자가 굵으면 700, ExtraBold 글꼴은 800
+    var n = String(name || ''), c = CHOSEN && CHOSEN[slotOf(n)];
+    if (/extra\s*bold|heavy|black/i.test(n) && !/black han/i.test(n)) return '800 ';
+    return (bold || (c && c.bold)) ? '700 ' : '400 ';
+  }
   function loadFonts() {
-    if (!document.querySelector('link[data-pdf-fonts]')) {
-      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = FONT_CSS; l.setAttribute('data-pdf-fonts', '1'); document.head.appendChild(l);
-    }
     var want = ['Jua', 'Black Han Sans', 'Nanum Myeongjo', 'Nanum Gothic'];
+    if (CHOSEN) ['title', 'body', 'hymn'].forEach(function (k) { var f = CHOSEN[k] && CHOSEN[k].face; if (f && want.indexOf(f) < 0) want.push(f); });
+    var href = 'https://fonts.googleapis.com/css2?' + want.map(function (f) { return 'family=' + f.replace(/ /g, '+') + (/^Nanum (Myeongjo|Gothic)$/.test(f) ? ':wght@400;700;800' : ''); }).join('&') + '&display=swap';
+    if (!document.querySelector('link[data-pdf-fonts="' + href + '"]')) {
+      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.setAttribute('data-pdf-fonts', href); document.head.appendChild(l);
+    }
     var jobs = [];
     want.forEach(function (f) { ['400', '700', '800'].forEach(function (w) { jobs.push(document.fonts.load(w + ' 40px "' + f + '"', '가나다ABC').catch(function () {})); }); });
     return Promise.race([Promise.all(jobs), new Promise(function (r) { setTimeout(r, 6000); })]).then(function () { return document.fonts.ready; });
@@ -198,7 +213,7 @@
       var cur = { segs: [], w: 0, h: 0, algn: algn, x0: marL + (lines.length && lines[lines.length - 1].p === pi ? 0 : indent) };
       var pl = [];
       var push = function () { pl.push(cur); cur = { segs: [], w: 0, h: 0, algn: algn, x0: marL }; };
-      var fontOf = function (s) { var px = s.sz / 100 * scale * 12700 * k; return { css: (s.i ? 'italic ' : '') + (s.b ? '700 ' : '400 ') + px + 'px "' + face(s.font, s.b) + '"', px: px }; };
+      var fontOf = function (s) { var px = s.sz / 100 * scale * 12700 * k; return { css: (s.i ? 'italic ' : '') + weight(s.font, s.b) + px + 'px "' + face(s.font, s.b) + '"', px: px }; };
       runs.forEach(function (r) {
         var f = fontOf(r.s); cur.h = Math.max(cur.h, f.px);
         if (r.br) { push(); cur.h = f.px; return; }
@@ -292,7 +307,9 @@
     if (box.rot) g.rotate(box.rot * Math.PI / 180);
     g.scale(box.flipH ? -1 : 1, box.flipV ? -1 : 1);
     g.translate(-(box.x + box.w / 2), -(box.y + box.h / 2));
-    var r = fn(); g.restore(); return r;
+    var r = fn();
+    if (r && r.then) return r.then(function (v) { g.restore(); return v; }, function () { g.restore(); });   // 그림은 다 그린 뒤에 회전을 푼다
+    g.restore(); return r;
   }
   function drawTree(g, ctx, tree, partPath, skipPh) {
     var chain = Promise.resolve();
@@ -303,13 +320,14 @@
           var ph = phOf(el);
           if (skipPh && ph) return;   // 마스터·레이아웃의 빈 자리는 그리지 않는다
           var box = boxOf(ctx, el, xfrmOf(el)); if (!box) return;
-          withRot(g, box, function () {
+          // 그림으로 채운 도형(파이디온 '원래 배경' 등)은 그림을 다 그린 뒤에 글자를 쓴다. 기다리지 않으면 검은 화면으로 찍힌다
+          return Promise.resolve(withRot(g, box, function () {
             drawFill(g, ctx, kid(el, 'spPr'), box);
             var bf = path(el, 'spPr', 'blipFill');
             if (bf) return drawPic(g, ctx, bf, box, partPath);
+          })).then(function () {
+            if (n === 'sp') withRot(g, box, function () { drawText(g, ctx, el, box, ctx.k); });
           });
-          if (n === 'sp') withRot(g, box, function () { drawText(g, ctx, el, box, ctx.k); });
-          return;
         }
         if (n === 'pic') { var b = boxOf(ctx, el, xfrmOf(el)); if (b) return withRot(g, b, function () { return drawPic(g, ctx, kid(el, 'blipFill'), b, partPath); }); return; }
         if (n === 'grpSp') {
@@ -395,7 +413,8 @@
   }
 
   // pptx(base64 또는 ArrayBuffer) → PDF Blob. onProgress(i, n)
-  function toPdf(pptx, onProgress) {
+  function toPdf(pptx, onProgress, fonts) {
+    CHOSEN = fonts || null;
     var buf = typeof pptx === 'string' ? Uint8Array.from(atob(pptx), function (c) { return c.charCodeAt(0); }) : pptx;
     return Promise.all([JSZip.loadAsync(buf), loadFonts()]).then(function (r) {
       var z = r[0], names = Object.keys(z.files).filter(function (n) { return !z.files[n].dir; });
