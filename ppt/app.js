@@ -662,7 +662,8 @@ var WorshipCore = (function () {
             plan.push({ template: '찬송제목', values: it.no ? { 제목: kl, 부제: kt, 라벨: kl, 장: it.no + '장' } : { 제목: kl, 부제: '', 라벨: kl, 장: kt } });   // 번호 없는 기타 찬양은 제목을 크게
             var ltop = (kt + (it.no ? ' (' + it.no + '장)' : '')).trim();
             var lps = lyricPages(it.lyrics), sco = !lps.length && it.no && lib.score ? lib.score(it.book, +it.no) : null;
-            if (sco && sco.names) plan.push({ source: sco });   // 악보 (가사를 적어 두면 악보 대신 가사)
+            if (sco && sco.lyrics) lps = lyricPages(sco.lyrics);   // 글자만 있는 파일은 테마 배경에 가사로
+            else if (sco && sco.names) plan.push(sco.keep ? { source: sco, keep: true } : { source: sco });   // 악보 (가사를 적어 두면 악보 대신 가사)
             else if (sco && sco.failed) problems.push(it.book + ' ' + it.no + '장 악보를 불러오지 못해서 제목만 넣었어요. 잠시 후 다시 만들어 보세요.');
             lps.forEach(function (t) { plan.push({ template: '말씀', center: true, values: { 구절: ltop, 본문: t } }); });
             break;
@@ -818,6 +819,9 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
 
   // 어린이 악보: 교회 드라이브 '어린이 악보' 폴더에서 중계 서버로 받는다 (저작권 때문에 GitHub에는 올리지 않음)
   var SCORE_KEY = { '찬양의 이유': 'reason', '어린이 찬송가': 'kids' }, scoreListP = null, scoreCache = {};
+  // 어린이 찬송가와 같은 곡: h = 새찬송가 장, r = 찬양의 이유 번호 (드라이브에 어린이 찬송가 악보가 있으면 그것이 먼저)
+  var KIDS_SAME = {'1':'h1','2':'h4','3':'h5','4':'h2','15':'h626','16':'h19','17':'h29','18':'h629','19':'h79','20':'h64','21':'h21','25':'h15','26':'h32','27':'h28','28':'h27','29':'h37','30':'h31','32':'h35','33':'h10','41':'r41','48':'h18','49':'r193','51':'h623','57':'h48','58':'h46','62':'h55','63':'h53','64':'h54','73':'h77','83':'h566','101':'h90','102':'h89','104':'h94','105':'h95','106':'h85','111':'h84','113':'h576','121':'h115','122':'h109','125':'h121','126':'h111','127':'h114','135':'h110','136':'h119','137':'h140','138':'h137','139':'h144','140':'h151','145':'r168','146':'h149','147':'h233','148':'h161','149':'h159','158':'h185','159':'h196','163':'h195','177':'h200','180':'h203','203':'h208','204':'h210','224':'h550','225':'h438','227':'h496','235':'h524','236':'h526','248':'h264','252':'h250','253':'h263','256':'h288','257':'h287','258':'h285','261':'h420','262':'h286','270':'h564','272':'h225','288':'h226','289':'h562','292':'h305','297':'r86','298':'h330','299':'h204','303':'h585','304':'h351','305':'h352','307':'h364','308':'h369','318':'h569','319':'h393','320':'h405','321':'h570','322':'h222','324':'h430','328':'h567','329':'h60','332':'h412','333':'h417','334':'h410','335':'h404','362':'h436','368':'h315','381':'h314','384':'h621','396':'h478','400':'h568','418':'r59','425':'h213','426':'h216','427':'h214','428':'h325','431':'h559','457':'h579','461':'h588','462':'h589','465':'h593','470':'h631','471':'h630'};
+  function sameSong(book, no) { return book === '어린이 찬송가' && KIDS_SAME[+no] || ''; }
   function relayFile(id, v, fresh) {
     return fetch(GEMINI_PROXY + '/lesson-file?id=' + id + '&v=' + v, fresh ? { cache: 'reload' } : {}).then(function (r) { return r.text(); }).then(function (t) {
       var j = JSON.parse(t); if (!j || j.error) throw new Error('악보를 받지 못했어요'); return j;
@@ -827,7 +831,7 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
     if (!scoreListP) { scoreListP = relayFile('score-list', Math.floor(Date.now() / 600000)).then(function (j) { return j.scores; }); scoreListP.catch(function () { scoreListP = null; }); }
     return scoreListP;
   }
-  window.kidsScoreList = function () { return scoreList().then(function (l) { return function (book, no) { return (l[SCORE_KEY[book]] || []).indexOf(+no) >= 0; }; }); };
+  window.kidsScoreList = function () { return scoreList().then(function (l) { return function (book, no) { return (l[SCORE_KEY[book]] || []).indexOf(+no) >= 0 || !!sameSong(book, no); }; }); };
   function scoreZip(k) {
     if (!scoreCache[k]) {
       scoreCache[k] = relayFile('score-' + k, 1).then(function (j) { return unzipMap(Uint8Array.from(atob(j.b64), function (c) { return c.charCodeAt(0); })); });
@@ -855,7 +859,15 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
       hymn: function (no) { want.hymn[no] = 1; return have.hymn[no] || null; },
       reading: function (no) { want.reading[no] = 1; return have.reading[no] || null; },
       bible: function (file) { want.bible[file] = 1; return have.bible[file] || null; },
-      score: function (book, no) { var k = SCORE_KEY[book]; if (!k) return null; k += '-' + no; want.score[k] = 1; return have.score[k] || null; },
+      score: function (book, no) {
+        var k = SCORE_KEY[book]; if (!k) return null; k += '-' + no; want.score[k] = 1;
+        var own = have.score[k] || null, same = sameSong(book, no), alt = null;
+        if (own && own.lyrics) return own;
+        if (own && own.names) { if (book === '어린이 찬송가') own.keep = true; return own; }   // 그림이 있는 악보라 원래 모습 그대로
+        if (same.charAt(0) === 'r') { want.score['reason-' + same.slice(1)] = 1; alt = have.score['reason-' + same.slice(1)] || null; }
+        else if (same) { want.hymn[same.slice(1)] = 1; alt = have.hymn[same.slice(1)] || null; }
+        return alt || own;
+      },
       readingText: function (no) { return readings[no] || null; },
       lesson: function () { return have.lesson || null; }
     };
@@ -873,7 +885,10 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
       if (sc.length) jobs.push(scoreList().then(function (list) {
         return Promise.all(sc.map(function (k) {
           var p = k.split('-'); if ((list[p[0]] || []).indexOf(+p[1]) < 0) return;   // 악보가 없는 곡은 제목만
-          return scoreZip(k).then(function (z) { have.score[k] = z; }, function () { have.score[k] = { failed: true }; });
+          return scoreZip(k).then(function (z) {
+            var pics = z.names().some(function (n) { return /^ppt\/media\//.test(n); }), txt = pics ? '' : slideTexts(z, true).join('\n\n');
+            have.score[k] = txt.trim() ? { lyrics: txt } : z;
+          }, function () { have.score[k] = { failed: true }; });
         }));
       }, function () { sc.forEach(function (k) { have.score[k] = { failed: true }; }); }));
       jobs.push(zipOf('themes/' + order.themeId + '.pptx').then(function (z) { have.theme = z; }));
@@ -895,7 +910,7 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
 
   // ---------- 파이디온 설교 PPT: 내 컴퓨터에서 고른 파일 ----------
   // 슬라이드 순서대로 글자를 모으고, '읽을 말씀 ○○ 1:2-3'을 찾아 본문으로 쓴다
-  function slideTexts(z) {
+  function slideTexts(z, br) {   // br: 줄바꿈(<a:br>)도 줄로 나눈다
     var pres = z.text('ppt/presentation.xml'), rels = z.text('ppt/_rels/presentation.xml.rels'), re = /<p:sldId\b[^>]*r:id="([^"]+)"/g, m, out = [];
     while ((m = re.exec(pres))) {
       var t = (new RegExp('Id="' + m[1] + '"[^>]*Target="([^"]+)"').exec(rels) || new RegExp('Target="([^"]+)"[^>]*Id="' + m[1] + '"').exec(rels) || [])[1];
@@ -903,7 +918,7 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
       var path = t.charAt(0) === '/' ? t.slice(1) : 'ppt/' + t;
       var x = z.has(path) ? z.text(path) : '';
       var paras = (x.match(/<a:p>[\s\S]*?<\/a:p>/g) || []).map(function (p) {
-        return (p.match(/<a:t>[^<]*<\/a:t>/g) || []).map(function (s) { return s.slice(5, -6); }).join('');
+        return (p.match(/<a:t>[^<]*<\/a:t>|<a:br\b/g) || []).map(function (s) { return s === '<a:br' ? (br ? '\n' : '') : s.slice(5, -6); }).join('');
       }).filter(function (s) { return s.trim(); });
       out.push(paras.join('\n').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&'));
     }
