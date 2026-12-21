@@ -90,7 +90,7 @@ button.find:disabled{opacity:.5}
 <div class="wrap">
   <header>
     <h1 id="pageTitle">주일예배 PPT 만들기</h1>
-    <p>찬송 장, 교독문 번호, 성경 구절만 적으면 악보와 말씀까지 들어간 PPT를 바로 내려받아요.</p>
+    <p id="pageLead">찬송 장, 교독문 번호, 성경 구절만 적으면 악보와 말씀까지 들어간 PPT를 바로 내려받아요.</p>
   </header>
 
   <div class="modetabs" id="modeTabs" role="tablist"><button type="button" role="tab" data-m="adult">어른 예배</button><button type="button" role="tab" data-m="kids">어린이 예배</button></div>
@@ -363,6 +363,16 @@ function rememberBookTitle(book, no, title) {
   var memo = {}; try { memo = JSON.parse(localStorage.getItem(BOOK_MEMO_KEY) || '{}'); } catch (e) {}
   (memo[book] = memo[book] || {})[no] = title; try { localStorage.setItem(BOOK_MEMO_KEY, JSON.stringify(memo)); } catch (e) {}
 }
+// 어린이 찬송 가사: 한 번 붙여 넣으면 이 브라우저에 곡마다 기억한다 (저작권 때문에 사이트에는 가사를 넣어 두지 않는다)
+var LYRIC_KEY = 'worshipKidsLyrics.v1';
+function lyricId(it) { var no = String(it.no || '').replace(/[^0-9]/g, ''), t = String(it.title || '').trim(); return it.book === '기타 찬양' ? (t ? it.book + '|' + t : '') : (+no ? it.book + '|' + (+no) : ''); }
+function lyricMemo() { try { return JSON.parse(localStorage.getItem(LYRIC_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function savedLyrics(it) { var k = lyricId(it); return k && lyricMemo()[k] || ''; }
+function rememberLyrics(it) {
+  var k = lyricId(it); if (!k) return;
+  var m = lyricMemo(); if (String(it.lyrics || '').trim()) m[k] = it.lyrics; else delete m[k];
+  try { localStorage.setItem(LYRIC_KEY, JSON.stringify(m)); } catch (e) {}
+}
 function render() {
   var box = $('items'); box.innerHTML = '';
   items.forEach(function (it, i) {
@@ -386,18 +396,20 @@ function render() {
       f.appendChild(field(it, 'label', '표시', { select: labels }));
       if (mode === 'kids') {   // 어린이 예배에는 어른 찬송가(새찬송가)를 넣지 않는다
         if (isAdultBook(it)) { it.book = '어린이 찬송가'; it.title = bookTitle(it.book, +it.no) || ''; }
-        f.appendChild(field(it, 'book', '책', { select: BOOKS.slice(1), onchange: function () { it.title = ''; render(); } }));
+        f.appendChild(field(it, 'book', '책', { select: BOOKS.slice(1), onchange: function () { it.title = ''; it.lyrics = null; render(); } }));
       }
       var noF = field(it, 'no', it.book === '기타 찬양' ? '번호(없으면 비움)' : '장', { num: 1, cls: 'no', ph: '20' });
       f.appendChild(noF);
       title = field(it, 'title', '제목', { wide: true });
-      var tIn = title.querySelector('input'), nIn = noF.querySelector('input'), timer = null, ask = 0;
+      var tIn = title.querySelector('input'), nIn = noF.querySelector('input'), timer = null, ask = 0, lyIn = null;
       var findTitle = function () {
         var no = +(nIn.value || '').replace(/[^0-9]/g, '');
         if (!no) return;
+        if (it.book === '기타 찬양') return;   // 책이 없는 곡은 적어 둔 제목을 그대로 둔다
         if (!isAdultBook(it)) {   // 어린이 찬송가·금란 찬양집: 아는 제목이면 넣고, 모르면 한 번 적어 두면 다음부터 기억한다
           var kt = bookTitle(it.book, no);
           if (kt) { it.title = kt; tIn.value = kt; tIn.placeholder = ''; } else { it.title = ''; tIn.value = ''; tIn.placeholder = no + '장 제목을 한 번 적어 주세요. 다음부터 기억해요'; }   // 모르는 번호면 전 곡 제목을 지운다
+          it.lyrics = savedLyrics(it); if (lyIn) lyIn.value = it.lyrics;   // 가사도 그 곡 것으로
           return;
         }
         var known = HYMN_TITLES[no - 1];
@@ -418,9 +430,15 @@ function render() {
       tIn.addEventListener('change', function () { if (!isAdultBook(it)) rememberBookTitle(it.book, +(nIn.value || '').replace(/[^0-9]/g, ''), tIn.value.trim()); });
       if (!isAdultBook(it)) btn.style.display = 'none';
       var hint = document.createElement('span'); hint.className = 'hint small';
-      hint.textContent = isAdultBook(it) ? '장 번호를 적으면 찬송가 제목이 자동으로 들어가요.' : it.book === '기타 찬양' ? '곡 제목을 적어 주세요. 제목 장만 들어가요.' : '번호를 적으면 아는 제목은 자동으로 들어가요. 제목 장만 들어가요 (가사 없음).';
+      hint.textContent = isAdultBook(it) ? '장 번호를 적으면 찬송가 제목이 자동으로 들어가요.' : it.book === '기타 찬양' ? '곡 제목을 적어 주세요.' : '번호를 적으면 아는 제목은 자동으로 들어가요.';
       title.appendChild(hint);
       f.appendChild(title);
+      if (!isAdultBook(it)) {
+        if (it.lyrics == null) it.lyrics = savedLyrics(it);
+        var lyF = field(it, 'lyrics', '가사 (선택 · 빈 줄마다 한 장)', { area: true, wide: true, ph: '비워 두면 제목만 나와요. 붙여 넣은 가사는 이 컴퓨터에 기억해서 다음에 같은 곡을 고르면 저절로 들어가요.', oninput: function () { rememberLyrics(it); } });
+        lyIn = lyF.querySelector('textarea'); f.appendChild(lyF);
+        tIn.addEventListener('change', function () { if (it.book === '기타 찬양' && !String(it.lyrics || '').trim()) { it.lyrics = savedLyrics(it); lyIn.value = it.lyrics; } else rememberLyrics(it); });
+      }
     } else if (it.type === '교독문') {
       var rNo = field(it, 'no', '번호', { num: 1, cls: 'no', ph: '81' }), rTi = field(it, 'title', '본문', { ph: '번호를 적으면 자동으로 들어가요' });
       f.appendChild(rNo); f.appendChild(rTi);
@@ -662,7 +680,7 @@ function setMode(m) {
 }
 (function () { var b = document.querySelectorAll('#modeTabs button'); for (var i = 0; i < b.length; i++) b[i].onclick = function () { setMode(this.dataset.m); }; })();
 if (FIXED_MODE) $('modeTabs').style.display = 'none';
-if (FIXED_MODE === 'kids') { $('pageTitle').textContent = '어린이 예배 PPT 만들기'; document.title = '어린이 예배 PPT 만들기'; }
+if (FIXED_MODE === 'kids') { $('pageTitle').textContent = '어린이 예배 PPT 만들기'; document.title = '어린이 예배 PPT 만들기'; $('pageLead').textContent = '찬송 번호와 설교 과만 고르면 말씀과 설교 PPT까지 들어간 PPT를 바로 내려받아요. 찬송은 제목이 나오고, 가사를 붙여 넣으면 가사도 나와요.'; }
 showMode();
 
 function message(kind, html) { $('result').innerHTML = '<div class="msg ' + kind + '">' + html + '</div>'; }

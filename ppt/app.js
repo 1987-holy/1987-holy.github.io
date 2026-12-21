@@ -372,6 +372,7 @@ var WorshipCore = (function () {
         var tx = t.xml;
         if (step.template === '표지' && step.values && step.values.표지말씀 && tx.indexOf('{{표지말씀}}') < 0) tx = addCoverVerse(tx, step.values);
         var sx = fillTokens(tx, step.values || {});
+        if (step.center) sx = sx.replace(/<a:pPr\b([^>]*?)(\/?)>/g, function (m, at, c) { return '<a:pPr' + at.replace(/\salgn="[^"]*"/, '') + ' algn="ctr"' + c + '>'; }).replace(/<a:p>(?!<a:pPr)/g, '<a:p><a:pPr algn="ctr"/>');   // 가사는 가운데
         sx = koreanText(sx);
         if (step.glow) sx = glowText(sx);
         if (/^교독(인도|회중)$/.test(step.template)) sx = whiteText(sx);
@@ -607,6 +608,15 @@ var WorshipCore = (function () {
   // ---------- 예배 순서 → 조립 계획 ----------
   // lib: { hymn(no) → 어댑터|null, reading(no) → 어댑터|null, bible(file) → 문자열|null }
   // 반환: { plan, problems: [문장…] }
+  // 가사를 장으로 나눈다: 빈 줄마다 한 장, 한 덩이가 6줄을 넘으면 4줄씩
+  function lyricPages(text) {
+    var out = [];
+    String(text || '').replace(/\r\n?/g, '\n').split(/\n[ \t\u3000]*\n+/).forEach(function (b) {
+      var ls = b.split('\n').map(function (l) { return l.trim(); }).filter(Boolean), per = ls.length > 6 ? 4 : 6;
+      for (var i = 0; i < ls.length; i += per) out.push(ls.slice(i, i + per).join('\n'));
+    });
+    return out;
+  }
   function planFromOrder(order, lib) {
     var plan = [], problems = [];
     var bibleCache = {};
@@ -650,6 +660,8 @@ var WorshipCore = (function () {
           if (it.book && it.book !== '새찬송가') {   // 어린이 찬송가·금란 찬양집·기타 찬양: 제목 장만 (위에 크게 '190장', 밑에 '엉금엉금 뽕나무 위에')
             var kl = it.label || '찬양', kt = String(it.title || '').trim();
             plan.push({ template: '찬송제목', values: it.no ? { 제목: kl, 부제: kt, 라벨: kl, 장: it.no + '장' } : { 제목: kl, 부제: '', 라벨: kl, 장: kt } });   // 번호 없는 기타 찬양은 제목을 크게
+            var ltop = (kt + (it.no ? ' (' + it.no + '장)' : '')).trim();
+            lyricPages(it.lyrics).forEach(function (t) { plan.push({ template: '말씀', center: true, values: { 구절: ltop, 본문: t } }); });
             break;
           }
           var label = it.label || '찬송';
