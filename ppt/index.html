@@ -435,8 +435,13 @@ function render() {
       f.appendChild(title);
       if (!isAdultBook(it)) {
         if (it.lyrics == null) it.lyrics = savedLyrics(it);
-        var lyF = field(it, 'lyrics', '가사 (선택 · 빈 줄마다 한 장)', { area: true, wide: true, ph: '비워 두면 제목만 나와요. 붙여 넣은 가사는 이 컴퓨터에 기억해서 다음에 같은 곡을 고르면 저절로 들어가요.', oninput: function () { rememberLyrics(it); } });
+        var lyF = field(it, 'lyrics', '가사 (선택 · 빈 줄마다 한 장)', { area: true, wide: true, ph: '비워 두면 악보가 나와요 (악보가 없는 곡은 제목만). 가사를 붙여 넣으면 악보 대신 가사가 나오고, 이 컴퓨터가 기억해서 다음에도 저절로 들어가요.', oninput: function () { rememberLyrics(it); } });
         lyIn = lyF.querySelector('textarea'); f.appendChild(lyF);
+        var scoreHint = function () {   // 이 곡에 악보가 있는지 알려 준다
+          if (it.book === '기타 찬양' || !+it.no || !window.kidsScoreList) return;
+          var no = +it.no; window.kidsScoreList().then(function (has) { if (+it.no !== no) return; hint.textContent = String(it.lyrics || '').trim() ? '가사를 적어 두어서 악보 대신 가사가 나와요.' : has(it.book, no) ? '♪ 악보가 있어요. 제목 다음에 악보가 나와요.' : '이 곡은 아직 악보가 없어요. 제목만 나와요.'; }, function () {});
+        };
+        scoreHint(); nIn.addEventListener('change', function () { setTimeout(scoreHint, 0); }); nIn.addEventListener('input', function () { setTimeout(scoreHint, 300); }); lyIn.addEventListener('input', scoreHint);
         tIn.addEventListener('change', function () { if (it.book === '기타 찬양' && !String(it.lyrics || '').trim()) { it.lyrics = savedLyrics(it); lyIn.value = it.lyrics; } else rememberLyrics(it); });
       }
     } else if (it.type === '교독문') {
@@ -680,7 +685,7 @@ function setMode(m) {
 }
 (function () { var b = document.querySelectorAll('#modeTabs button'); for (var i = 0; i < b.length; i++) b[i].onclick = function () { setMode(this.dataset.m); }; })();
 if (FIXED_MODE) $('modeTabs').style.display = 'none';
-if (FIXED_MODE === 'kids') { $('pageTitle').textContent = '어린이 예배 PPT 만들기'; document.title = '어린이 예배 PPT 만들기'; $('pageLead').textContent = '찬송 번호와 설교 과만 고르면 말씀과 설교 PPT까지 들어간 PPT를 바로 내려받아요. 찬송은 제목이 나오고, 가사를 붙여 넣으면 가사도 나와요.'; }
+if (FIXED_MODE === 'kids') { $('pageTitle').textContent = '어린이 예배 PPT 만들기'; document.title = '어린이 예배 PPT 만들기'; $('pageLead').textContent = '찬송 번호와 설교 과만 고르면 말씀과 설교 PPT까지 들어간 PPT를 바로 내려받아요. 찬양의 이유는 번호만 적으면 악보도 나와요.'; }
 showMode();
 
 function message(kind, html) { $('result').innerHTML = '<div class="msg ' + kind + '">' + html + '</div>'; }

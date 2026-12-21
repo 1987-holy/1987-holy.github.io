@@ -661,7 +661,10 @@ var WorshipCore = (function () {
             var kl = it.label || '찬양', kt = String(it.title || '').trim();
             plan.push({ template: '찬송제목', values: it.no ? { 제목: kl, 부제: kt, 라벨: kl, 장: it.no + '장' } : { 제목: kl, 부제: '', 라벨: kl, 장: kt } });   // 번호 없는 기타 찬양은 제목을 크게
             var ltop = (kt + (it.no ? ' (' + it.no + '장)' : '')).trim();
-            lyricPages(it.lyrics).forEach(function (t) { plan.push({ template: '말씀', center: true, values: { 구절: ltop, 본문: t } }); });
+            var lps = lyricPages(it.lyrics), sco = !lps.length && it.no && lib.score ? lib.score(it.book, +it.no) : null;
+            if (sco && sco.names) plan.push({ source: sco });   // 악보 (가사를 적어 두면 악보 대신 가사)
+            else if (sco && sco.failed) problems.push(it.book + ' ' + it.no + '장 악보를 불러오지 못해서 제목만 넣었어요. 잠시 후 다시 만들어 보세요.');
+            lps.forEach(function (t) { plan.push({ template: '말씀', center: true, values: { 구절: ltop, 본문: t } }); });
             break;
           }
           var label = it.label || '찬송';
@@ -754,8 +757,9 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
 (function () {
   var BASE = new URL('.', document.currentScript.src).href;
   var PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
-  function get(p, kind) {
-    return fetch(BASE + p).then(function (r) { if (!r.ok) { var e = new Error(p + ' 파일이 없어요'); e.missing = r.status === 404; throw e; } return r[kind](); });
+  function get(p, kind, again) {   // 인터넷이 잠깐 끊긴 것이면 한 번 더 받는다
+    return fetch(BASE + p, again ? { cache: 'reload' } : {}).then(function (r) { if (!r.ok) { var e = new Error(p + ' 파일이 없어요'); e.missing = r.status === 404; throw e; } return r[kind](); })
+      .catch(function (e) { if (again || e.missing) throw e; return new Promise(function (ok) { setTimeout(ok, 800); }).then(function () { return get(p, kind, true); }); });
   }
   function adapter(m) {
     var td = new TextDecoder('utf-8');
@@ -812,6 +816,25 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
     return zipOf('hymn/' + pad3(no) + '.pptx').then(function (z) { return WorshipCore.hymnFirstLine(z); }, function () { return ''; });
   }
 
+  // 어린이 악보: 교회 드라이브 '어린이 악보' 폴더에서 중계 서버로 받는다 (저작권 때문에 GitHub에는 올리지 않음)
+  var SCORE_KEY = { '찬양의 이유': 'reason', '어린이 찬송가': 'kids' }, scoreListP = null, scoreCache = {};
+  function relayFile(id, v, fresh) {
+    return fetch(GEMINI_PROXY + '/lesson-file?id=' + id + '&v=' + v, fresh ? { cache: 'reload' } : {}).then(function (r) { return r.text(); }).then(function (t) {
+      var j = JSON.parse(t); if (!j || j.error) throw new Error('악보를 받지 못했어요'); return j;
+    }).catch(function (e) { if (fresh) throw e; return relayFile(id, v, true); });
+  }
+  function scoreList() {
+    if (!scoreListP) { scoreListP = relayFile('score-list', Math.floor(Date.now() / 600000)).then(function (j) { return j.scores; }); scoreListP.catch(function () { scoreListP = null; }); }
+    return scoreListP;
+  }
+  window.kidsScoreList = function () { return scoreList().then(function (l) { return function (book, no) { return (l[SCORE_KEY[book]] || []).indexOf(+no) >= 0; }; }); };
+  function scoreZip(k) {
+    if (!scoreCache[k]) {
+      scoreCache[k] = relayFile('score-' + k, 1).then(function (j) { return unzipMap(Uint8Array.from(atob(j.b64), function (c) { return c.charCodeAt(0); })); });
+      scoreCache[k].catch(function () { delete scoreCache[k]; });
+    }
+    return scoreCache[k].then(function (m) { return adapter(Object.assign({}, m)); });
+  }
   function buildDeck(order) {
     if (order && order.action === 'coverBg') return themes().then(function (list) {
       var t = list.filter(function (x) { return x.name === order.name; })[0]; return t && t.hasCover ? BASE + 'themes/' + t.id + '_cover.jpg' : '';
@@ -827,11 +850,12 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
       if (!it.book || it.book === '새찬송가') { if (window.HYMN_TITLES) it.title = HYMN_TITLES[+it.no - 1] || ''; }   // 어른 찬송가 제목은 새찬송가일 때만
       else if (typeof window.bookTitle === 'function') it.title = window.bookTitle(it.book, +it.no) || '';   // 어린이 찬송가·찬양의 이유는 그 책 제목으로
     });
-    var have = { hymn: {}, reading: {}, bible: {} }, want = { hymn: {}, reading: {}, bible: {} }, readings = {};
+    var have = { hymn: {}, reading: {}, bible: {}, score: {} }, want = { hymn: {}, reading: {}, bible: {}, score: {} }, readings = {};
     var lib = {
       hymn: function (no) { want.hymn[no] = 1; return have.hymn[no] || null; },
       reading: function (no) { want.reading[no] = 1; return have.reading[no] || null; },
       bible: function (file) { want.bible[file] = 1; return have.bible[file] || null; },
+      score: function (book, no) { var k = SCORE_KEY[book]; if (!k) return null; k += '-' + no; want.score[k] = 1; return have.score[k] || null; },
       readingText: function (no) { return readings[no] || null; },
       lesson: function () { return have.lesson || null; }
     };
@@ -845,6 +869,13 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
       Object.keys(want.hymn).forEach(function (no) { jobs.push(zipOf('hymn/' + pad3(no) + '.pptx').then(function (z) { have.hymn[no] = z; }, function () {})); });
       Object.keys(want.reading).forEach(function (no) { jobs.push(zipOf('reading/' + no + '.pptx').then(function (z) { have.reading[no] = z; }, function () {})); });
       Object.keys(want.bible).forEach(function (f) { jobs.push(get('bible/' + f.slice(0, 4) + '.txt', 'text').then(function (t) { have.bible[f] = t; }, function () {})); });
+      var sc = Object.keys(want.score);
+      if (sc.length) jobs.push(scoreList().then(function (list) {
+        return Promise.all(sc.map(function (k) {
+          var p = k.split('-'); if ((list[p[0]] || []).indexOf(+p[1]) < 0) return;   // 악보가 없는 곡은 제목만
+          return scoreZip(k).then(function (z) { have.score[k] = z; }, function () { have.score[k] = { failed: true }; });
+        }));
+      }, function () { sc.forEach(function (k) { have.score[k] = { failed: true }; }); }));
       jobs.push(zipOf('themes/' + order.themeId + '.pptx').then(function (z) { have.theme = z; }));
       if (lessonBuf) jobs.push(unzipMap(lessonBuf).then(function (m) { have.lesson = adapter(m); }, function () {}));
       return Promise.all(jobs);
