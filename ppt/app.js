@@ -137,7 +137,14 @@ var WorshipCore = (function () {
     });
   }
   // 테마 표지에 표지 말씀 자리가 없으면 날짜 칸을 본떠 그 밑에 말씀·[구절] 칸을 하나 더 만든다
-  function addCoverVerse(xml, values) {
+  // 표지 글씨(그림 빼고)를 d만큼 아래로 내린다
+  function moveCover(xml, d) {
+    if (!d) return xml;
+    return xml.replace(/<p:(sp|cxnSp)>[\s\S]*?<\/p:\1>/g, function (s) {
+      return s.replace(/<a:off x="(-?\d+)" y="(-?\d+)"\/>/, function (m, x, y) { return '<a:off x="' + x + '" y="' + (+y + d) + '"/>'; });
+    });
+  }
+  function addCoverVerse(xml, values, down) {
     var date = (xml.match(/<p:sp>[\s\S]*?<\/p:sp>/g) || []).filter(function (s) { return s.indexOf('{{날짜}}') >= 0; })[0];
     if (!date) return xml;
     var off = /<a:off x="(-?\d+)" y="(-?\d+)"\/>/.exec(date), ext = /<a:ext cx="(\d+)" cy="(\d+)"\/>/.exec(date);
@@ -161,11 +168,12 @@ var WorshipCore = (function () {
     }
     var resize = function (p, z) { return p.replace(/\bsz="\d+"/g, 'sz="' + z + '"').replace(/\bb="1"/g, 'b="0"'); };
     var p1 = resize(para[0].replace('{{날짜}}', '{{표지말씀}}'), vs), p2 = resize(para[0].replace('{{날짜}}', '{{표지구절표시}}'), Math.max(1100, Math.round(vs * 0.85 / 100) * 100));
+    var d = Math.round(Math.min(down || 0, Math.max(0, (avail - height(vs)) / 2)));   // 말씀까지 합쳐서 가운데로: 남는 높이의 반만큼만 내린다
     var sp = date.replace(para[0], p1 + p2)
       .replace(/<p:cNvPr id="\d+" name="[^"]*"/, '<p:cNvPr id="990" name="Cover Verse"')
-      .replace(off[0], '<a:off x="' + Math.round(x) + '" y="' + y + '"/>')
-      .replace(ext[0], '<a:ext cx="' + cx + '" cy="' + avail + '"/>');
-    return xml.replace('</p:spTree>', glowText(sp) + '</p:spTree>');   // 그림 위에 놓일 수 있어서 글자 둘레에 흰 빛
+      .replace(off[0], '<a:off x="' + Math.round(x) + '" y="' + (y + d) + '"/>')
+      .replace(ext[0], '<a:ext cx="' + cx + '" cy="' + (avail - d) + '"/>');
+    return moveCover(xml, d).replace('</p:spTree>', glowText(sp) + '</p:spTree>');   // 그림 위에 놓일 수 있어서 글자 둘레에 흰 빛
   }
   // 글자를 한국어로 표시한다: PowerPoint가 한글을 낱말 중간에서 끊지 않고 띄어쓰기에서 줄을 바꾼다 (lang이 없으면 글자 단위로 끊음)
   function koreanText(xml) {
@@ -370,7 +378,8 @@ var WorshipCore = (function () {
           if (plain.length === 1 && faded.length === 1) { rels = rels.map(function (r) { return r.target === faded[0] ? { id: r.id, type: r.type, target: plain[0] } : r; }); step.glow = true; }
         }
         var tx = t.xml;
-        if (step.template === '표지' && step.values && step.values.표지말씀 && tx.indexOf('{{표지말씀}}') < 0) tx = addCoverVerse(tx, step.values);
+        if (step.template === '표지' && step.values && step.values.표지말씀 && tx.indexOf('{{표지말씀}}') < 0) tx = addCoverVerse(tx, step.values, step.down);
+        else if (step.template === '표지' && step.down) tx = moveCover(tx, step.down);
         var sx = fillTokens(tx, step.values || {});
         if (step.center) sx = sx.replace(/<a:pPr\b([^>]*?)(\/?)>/g, function (m, at, c) { return '<a:pPr' + at.replace(/\salgn="[^"]*"/, '') + ' algn="ctr"' + c + '>'; }).replace(/<a:p>(?!<a:pPr)/g, '<a:p><a:pPr algn="ctr"/>');   // 가사는 가운데
         sx = koreanText(sx);
@@ -871,9 +880,9 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
       readingText: function (no) { return readings[no] || null; },
       lesson: function () { return have.lesson || null; }
     };
-    var themeName = '';
+    var themeName = '', coverDown = 0;
     return Promise.all([
-      themes().then(function (list) { var t = list.filter(function (x) { return x.id === order.themeId; })[0]; if (!t) throw new Error('테마를 찾지 못했어요.'); themeName = t.name; }),
+      themes().then(function (list) { var t = list.filter(function (x) { return x.id === order.themeId; })[0]; if (!t) throw new Error('테마를 찾지 못했어요.'); themeName = t.name; coverDown = Math.round((t.down || 0) * 6858000); }),
       get('reading.txt', 'text').then(function (t) { readings = WorshipCore.parseReadings(t); }, function () {})
     ]).then(function () {
       WorshipCore.planFromOrder(JSON.parse(JSON.stringify(order)), lib);   // 1차: 어떤 파일이 필요한지만 알아본다
@@ -898,6 +907,7 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
       var out = have.theme;
       var r = WorshipCore.planFromOrder(order, lib);
       r.plan.forEach(function (s) { if (s.template === '말씀') s.plainBg = true; });   // 말씀 장은 연한 바탕 없이 (어린이·어른 모두)
+      r.plan.forEach(function (p) { if (p.template === '표지') p.down = coverDown; });   // 빈 공간 가운데로 내릴 만큼 (themes.json의 down)
       var n = WorshipCore.build(out, r.plan, 'none');
       var kids = /^어린이/.test(themeName);
       WorshipCore.applyFonts(out, kids ? { title: { face: 'Jua', bold: false } } : null);   // 김정철 명조·고딕, 찬송가 HY헤드라인M (어린이 제목은 주아체)
