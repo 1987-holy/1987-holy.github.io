@@ -816,7 +816,7 @@ if (typeof window !== 'undefined') window.WorshipCore = WorshipCore;
 
   function getSetup() {
     return themes().then(function (list) {
-      var ORDER = ['신년주일', '봄', '부활절', '여름', '가을', '추수감사절', '겨울', '성탄절'];
+      var ORDER = ['신년주일', '봄', '부활절', '여름', '가을', '추수감사절', '겨울', '성탄절', '송년주일'];
       var rank = function (n) { for (var i = 0; i < ORDER.length; i++) if (n.indexOf(ORDER[i]) === 0) return i; return 99; };
       var key = function (n) { return n.replace(/\((\d+)\)/, function (m, d) { return '(' + ('000' + d).slice(-3) + ')'; }); };
       var out = list.map(function (t) {
