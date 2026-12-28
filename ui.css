@@ -5,7 +5,7 @@
   :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 
   /* 제목 */
-  h1 { font:700 32px/1.3 var(--lk-title); letter-spacing:-.01em; margin:0 0 8px; word-break:keep-all; }
+  h1 { font:800 34px/1.3 var(--lk-title); letter-spacing:-.035em; margin:0 0 8px; word-break:keep-all; }
   .lead, #pageLead { font-size:16px; line-height:1.6; color:var(--muted); margin:0 0 24px; max-width:46em; word-break:keep-all; text-wrap:pretty; }
   .wrap, div.top { padding-left:24px; padding-right:24px; }
   div.top .lead { margin-bottom:0; }
@@ -39,11 +39,11 @@
   button.primary { min-height:56px; font-size:18px; border-radius:10px; }
   .x, .rm, .mv { min-width:32px; min-height:32px; }
 
-  /* 화면 나누는 탭 = 밑줄 */
-  .views, .sub#subs, .tabs:has(> .tab) { display:flex; flex-wrap:nowrap; gap:28px; border-bottom:1px solid var(--line); margin:0 0 20px; overflow-x:auto; scrollbar-width:none; }
-  .views button, .sub#subs button, .tabs > .tab { font:16px/1.5 var(--lk-body); white-space:nowrap; color:var(--muted); background:none; border:0; border-bottom:2px solid transparent; border-radius:0; padding:8px 0 12px; margin:0; flex:none; }
-  .views button:hover, .sub#subs button:hover, .tabs > .tab:hover { color:var(--ink); background:none; }
-  .views button.on, .sub#subs button.on, .tabs > .tab.on { color:var(--accent); background:none; border-color:transparent transparent var(--accent); }
+  /* 화면 나누는 탭 = 채워진 단추 한 줄 */
+  .views, .sub#subs, .tabs:has(> .tab) { display:flex; width:fit-content; max-width:100%; flex-wrap:nowrap; gap:4px; padding:4px; border:1px solid var(--line); border-radius:12px; background:var(--surface); margin:0 0 20px; overflow-x:auto; scrollbar-width:none; }
+  .views button, .sub#subs button, .tabs > .tab { font:600 16px/1.5 var(--lk-body); white-space:nowrap; color:var(--muted); background:none; border:0; border-radius:8px; padding:8px 18px; margin:0; flex:none; }
+  .views button:hover, .sub#subs button:hover, .tabs > .tab:hover { color:var(--ink); background:var(--accent-soft, var(--soft)); }
+  .views button.on, .sub#subs button.on, .tabs > .tab.on { color:var(--surface); background:var(--accent); }
   .tabs:has(> .tab) { margin:32px 0 16px; }
   .pane[id^=pane-] { border:1px solid var(--line); border-radius:12px; padding:24px; }
 
@@ -76,3 +76,5 @@
     table:has(td.hide) th:last-child { display:none; }
   }
 }
+/* 인쇄물 글꼴은 화면 글꼴과 따로 둔다 (페이지에서 정한 글꼴이 있으면 그것이 먼저) */
+:where(.sheet, .page, #coverPrev) { font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif; }

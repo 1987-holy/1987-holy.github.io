@@ -31,25 +31,25 @@
   }
   // [키, 이름, 바탕, 강조색, 강조 옅은색, 글자, 흐린 글자, 선]
   var THEMES = [
+    ['mint', '민트', '#F6FCF9', '#17806A', '#D9F3E8', '#1E302C', '#546962', '#D8EAE2'],
     ['paper', '종이', '#FAF9F6', '#5D4B9E', '#EFEDF5', '#26231F', '#625C54', '#E5E2DA'],
     ['p-lavender', '라벤더', '#F7F4FC', '#6B56B0', '#ECE5FA', '#342E44', '#6C6581', '#E6DDF5'],
-    ['mint', '민트', '#F3FAF6', '#2F7D62', '#DFF3EA', '#2E3B36', '#5F7169', '#D9EDE3'],
     ['peach', '복숭아', '#FFF6F1', '#B0573A', '#FDE8DE', '#43342E', '#82685E', '#F6E0D4'],
     ['p-sky', '하늘', '#F2F7FD', '#356DAA', '#E0EDFB', '#2C3746', '#617088', '#D8E6F6'],
     ['lemon', '레몬', '#FFFCEF', '#86690E', '#FBF2CC', '#3D3A2A', '#75704E', '#F2EBC8'],
     ['p-blossom', '벚꽃', '#FFF5F8', '#B0466D', '#FCE5EE', '#44303A', '#836471', '#F7DDE6'],
     ['nightsea', '밤바다', '#1E2230', '#A6B8F0', '#333C5C', '#ECEAF4', '#A3A7BF', '#3A4058']
   ];
-  var TKEY = 'church-theme', FKEY = 'church-font', DEF_T = 'paper';
-  var DEF = { title: '고운바탕', body: '고운돋움' };
+  var TKEY = 'church-theme', FKEY = 'church-font', DEF_T = 'mint';
+  var DEF = { title: '페이퍼로지', body: '페이퍼로지' };
   // [이름, 글꼴 family, 크기 배율, 설명, 'base'(늘 받는 기본 글꼴)]
-  var FONTS = [['고운바탕', 'Gowun Batang', 1, '제목 기본', 'base'], ['고운돋움', 'Gowun Dodum', 1, '본문 기본', 'base']];
+  var FONTS = [['페이퍼로지', 'Paperlogy', 1, '기본', 'base'], ['고운바탕', 'Gowun Batang', 1, '예전 제목 글꼴', 'base'], ['고운돋움', 'Gowun Dodum', 1, '예전 본문 글꼴', 'base']];
   var GOOGLE_KO = ['Noto Sans KR', 'Noto Serif KR', 'Nanum Gothic', 'Nanum Myeongjo', 'Nanum Pen Script', 'Nanum Brush Script',
     'Nanum Gothic Coding', 'IBM Plex Sans KR', 'Gothic A1', 'Hahmlet', 'Orbit', 'Black Han Sans', 'Do Hyeon', 'Jua', 'Gaegu', 'Hi Melody',
     'Gamja Flower', 'Poor Story', 'Single Day', 'Stylish', 'Sunflower', 'Yeon Sung', 'Song Myung', 'Dokdo', 'East Sea Dokdo', 'Cute Font',
     'Kirang Haerang', 'Gugi', 'Black And White Picture', 'Dongle', 'Bagel Fat One', 'Diphylleia', 'Gasoek One', 'Grandiflora One', 'Moirai One'];
   var ALL = FONTS.concat(GOOGLE_KO.map(function (g) { return [g, g, 1, '구글 폰트']; }));
-  var FALLBACK = { title: ', "Gowun Batang", "AppleMyungjo", serif', body: ', "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif' };
+  var FALLBACK = { title: ', "Apple SD Gothic Neo", "Malgun Gothic", sans-serif', body: ', "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif' };
   var SAMPLE = { title: '교회 도구함 · 예배 PPT', body: '주일 예배를 함께 준비해요 Aa123' };
   var root = document.documentElement;
 
@@ -72,7 +72,7 @@
   function getLook() {
     var L = { title: DEF.title, body: DEF.body };
     try { var s = JSON.parse(localStorage.getItem(FKEY) || 'null'); if (s) { if (fontOf(s.title)) L.title = s.title; if (fontOf(s.body)) L.body = s.body; } } catch (e) {}
-    if (L.title === L.body) L = { title: DEF.title, body: DEF.body };
+    if (L.title === L.body && L.title !== DEF.title) L = { title: DEF.title, body: DEF.body };
     return L;
   }
   function fontURL(L) {
@@ -94,7 +94,11 @@
     if (save) try { if (isDef) localStorage.removeItem(FKEY); else localStorage.setItem(FKEY, JSON.stringify(L)); } catch (e) {}
   }
   // 기본 글꼴은 늘 받는다
-  (function () { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap'; document.head.appendChild(l); })();
+  (function () { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap'; document.head.appendChild(l);
+    // 페이퍼로지(무료 글꼴)는 구글 폰트에 없어서 따로 받는다. 제목은 ExtraBold(800)까지 쓴다
+    var s = document.createElement('style'), b = 'https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-';
+    s.textContent = [['400', '4Regular'], ['500', '5Medium'], ['600', '6SemiBold'], ['700', '7Bold'], ['800 900', '8ExtraBold']].map(function (w) { return '@font-face{font-family:Paperlogy;font-weight:' + w[0] + ';font-display:swap;src:url(' + b + w[1] + '.woff2) format("woff2")}'; }).join('');
+    document.head.appendChild(s); })();
   paint(getTheme()); applyLook(getLook(), false);
   // 다른 탭(같은 사이트 안의 다른 화면)에서 바꾸면 여기도 따라 바뀐다
   window.addEventListener('storage', function (e) { if (e.key === TKEY) paint(getTheme()); if (e.key === FKEY) applyLook(getLook(), false); });
@@ -145,7 +149,7 @@
     }).join('');
     var shown = ALL.filter(function (f) { return !q || f[0].toLowerCase().indexOf(q) >= 0 || f[1].toLowerCase().indexOf(q) >= 0 || f[3].indexOf(q) >= 0; });
     dlg.querySelector('.look-fonts').innerHTML = shown.map(function (f) {
-      var same = f[0] === other;   // 제목과 본문은 꼭 다른 글꼴로
+      var same = f[0] === other && f[0] !== DEF.title;   // 페이퍼로지만 제목·본문에 같이 쓸 수 있음
       return '<button type="button" data-f="' + esc(f[0]) + '" class="' + (L[fontFor] === f[0] ? 'on' : '') + '"' + (same ? ' disabled' : '') + ' style="font-family:\'' + f[1] + '\';font-size:' + (1.05 * f[2]) + 'rem">' + SAMPLE[fontFor] +
         '<small>' + esc(f[0]) + ' · ' + (same ? (fontFor === 'title' ? '본문' : '제목') + '에 쓰는 중이라 고를 수 없어요' : esc(f[3])) + '</small></button>';
     }).join('') || '<p class="look-msg" style="color:var(--muted)">찾는 글꼴이 없어요.</p>';
@@ -154,7 +158,7 @@
     var s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s);
     dlg = document.createElement('dialog'); dlg.className = 'look-dlg'; dlg.setAttribute('aria-label', '꾸미기');
     dlg.innerHTML = '<div class="look-head"><b>꾸미기</b><button type="button" class="look-x" aria-label="닫기">✕</button></div>' +
-      '<h3>색</h3><div class="look-sw"></div><h3>글꼴 <span style="font-weight:400">(제목과 본문은 서로 다른 글꼴로)</span></h3><div class="look-for"></div>' +
+      '<h3>색</h3><div class="look-sw"></div><h3>글꼴 <span style="font-weight:400">(페이퍼로지가 아니면 제목과 본문은 서로 다르게)</span></h3><div class="look-for"></div>' +
       '<input type="search" class="look-q" placeholder="글꼴 이름 찾기 (영어·한글)" autocomplete="off" aria-label="글꼴 이름 찾기">' +
       '<div class="look-fonts"></div><div class="look-acts"><button type="button" class="look-key">제미나이 키 링크 만들기</button><button type="button" class="look-reset">기본값으로</button><button type="button" class="look-close">닫기</button></div>';
     dlg.addEventListener('click', function (e) {
