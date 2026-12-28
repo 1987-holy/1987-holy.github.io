@@ -192,6 +192,17 @@
   }
   #printArea { display:none; }
 </style>
+<link rel="stylesheet" href="ui.css">
+<style>
+  @media screen {
+    .card h2 em { background:none; color:var(--muted); width:auto; height:auto; line-height:inherit; font-size:inherit; margin-right:8px; } .styles button { background:none; border:2px solid transparent; border-radius:10px; color:var(--ink); } .styles button.on, .sw button.on { border-color:var(--accent); } .sw button { width:96px; font-size:13px; white-space:nowrap; border-radius:8px; }
+    .find { gap:12px; grid-template-columns:1fr 140px 160px auto; } .find button.main { min-height:44px; } .count { font-weight:400; color:var(--accent); } .basket { background:var(--track); border:0; border-radius:10px; padding:12px 20px 16px; margin:20px 0; } .basket b, .pk .k { font-weight:400; } .pk .k { color:var(--muted); }
+    .item { padding:16px 0; } .item.on { background:none; } .item .t, .pk .tt { font:700 17px/1.5 var(--lk-title); } .item .t a, .pk .tt small { font:14px var(--lk-body); } .item .m, .item .s { font-size:14px; color:var(--muted); }
+    .item .take { min-height:40px; border:1px solid var(--line); color:var(--accent); border-radius:8px; font-weight:400; font-size:15px; } .item .take:hover { border-color:var(--accent); } .progress { background:var(--track); } .progress i { background:var(--accent); }
+    .fp select { height:44px; border-color:var(--line); border-radius:8px; background:var(--surface); color:var(--ink); } .fp .r b { font-size:14px; font-weight:400; color:var(--muted); } .fp .pv { color:var(--ink); }
+    @media (max-width:700px) { .find { grid-template-columns:1fr 1fr; } }
+  }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -220,7 +231,7 @@
         <div id="picked"><div class="msg small">아래 후보에서 마음에 드는 글의 <b>담기</b>를 누르면 여기에 모여요.</div></div>
       </div>
       <div class="list" id="list"></div>
-      <div class="more" id="moreBox" style="display:none"><button class="ghost" id="moreBtn">↻ 다른 후보 보기</button><span class="hint" id="moreHint"></span></div>
+      <div class="more" id="moreBox" style="display:none"><button class="ghost" id="moreBtn">다른 후보 보기</button><span class="hint" id="moreHint"></span></div>
     </div>
 
     <div class="card made" id="madeCard" style="display:none">

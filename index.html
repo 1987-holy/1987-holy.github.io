@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#F7F4FC">
+<meta name="theme-color" content="#FAF9F6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="교회 도구함">
@@ -15,88 +15,95 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script src="look.js"></script>
 <style>
-  :root { --bg:#F7F4FC; --surface:#fff; --ink:#342E44; --muted:#6C6581; --line:#E6DDF5; --accent:#6B56B0; --accent-soft:#ECE5FA;
-    --lk-title:"Gowun Batang",serif; --lk-body:"Gowun Dodum",sans-serif;
-    --lav:#ECE5FA; --lav-d:#6B56B0; --pink:#FCE5EE; --pink-d:#B0466D; --mint:#DFF3EA; --mint-d:#2F7D62; --peach:#FDE8DE; --peach-d:#B0573A; --sky:#E0EDFB; --sky-d:#356DAA; }
+  :root { --bg:#FAF9F6; --surface:#fff; --ink:#26231F; --muted:#625C54; --line:#E5E2DA; --accent:#5D4B9E; --accent-soft:#EFEDF5;
+    --lk-title:"Gowun Batang",serif; --lk-body:"Gowun Dodum",sans-serif; --pad:max(24px, calc((100vw - 1120px) / 2)); --ease:cubic-bezier(.22,1,.36,1); }
   * { box-sizing:border-box; }
   html, body { margin:0; height:100%; }
-  body { background:var(--bg); color:var(--ink); font-family:var(--lk-body); font-size:16px; display:flex; flex-direction:column; }
-  header { display:flex; align-items:center; gap:26px; padding:0 max(20px, calc((100vw - 1150px) / 2 + 20px)); background:var(--bg); border-bottom:1px solid var(--line); flex:none; flex-wrap:wrap; }
-  .logo { font:700 21px var(--lk-title); color:var(--accent); text-decoration:none; padding:15px 0; white-space:nowrap; }
-  nav { display:flex; gap:2px; flex-wrap:wrap; }
-  nav a { text-decoration:none; color:var(--ink); padding:17px 10px 14px; border-bottom:2.5px solid transparent; font-size:15.5px; white-space:nowrap; opacity:.85; }
-  nav a.on { color:var(--accent); border-bottom-color:var(--accent); opacity:1; font-weight:700; }
-  nav a:hover { opacity:1; }
-  .util { margin-left:auto; display:flex; gap:10px; align-items:center; }
-  .util button, .util a { font:inherit; font-size:14px; border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:999px; padding:6px 13px; cursor:pointer; text-decoration:none; white-space:nowrap; }
-  .subnav { display:none; gap:6px; padding:8px max(20px, calc((100vw - 1150px) / 2 + 20px)); background:var(--surface); border-bottom:1px solid var(--line); flex:none; overflow-x:auto; }
+  body { background:var(--bg); color:var(--ink); font-family:var(--lk-body); font-size:16px; line-height:1.6; display:flex; flex-direction:column; word-break:keep-all; overflow-wrap:anywhere; }
+  a { color:inherit; text-decoration:none; }
+  a:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .i { width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+  header { display:flex; align-items:center; gap:32px; padding:0 var(--pad); border-bottom:1px solid var(--line); flex:none; }
+  .logo { font:700 20px/1 var(--lk-title); padding:20px 0; white-space:nowrap; }
+  nav { display:flex; gap:4px; }
+  nav a { color:var(--muted); padding:16px 12px; border-bottom:2px solid transparent; margin-bottom:-1px; white-space:nowrap; transition:color .16s var(--ease); }
+  nav a.on { color:var(--accent); border-bottom-color:var(--accent); }
+  nav a:hover { color:var(--ink); }
+  .util { margin-left:auto; display:flex; gap:8px; align-items:center; }
+  .util button, .util a { font:inherit; font-size:15px; border:0; background:none; color:var(--muted); border-radius:8px; padding:8px 12px; cursor:pointer; white-space:nowrap; transition:background-color .16s var(--ease), color .16s var(--ease); }
+  .util button:hover, .util a:hover { background:var(--accent-soft); color:var(--ink); }
+  .subnav { display:none; gap:8px; padding:8px var(--pad); background:var(--surface); border-bottom:1px solid var(--line); flex:none; overflow-x:auto; }
   .subnav.on { display:flex; }
-  .subnav a { text-decoration:none; color:var(--ink); border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-size:14px; white-space:nowrap; background:var(--bg); }
-  .subnav a.on { background:var(--accent); border-color:var(--accent); color:var(--surface); font-weight:700; }
-  .grp-h { display:flex; align-items:baseline; gap:10px; } .grp-h span { font-size:24px; }
+  .subnav a { display:flex; align-items:center; gap:8px; color:var(--muted); border-radius:8px; padding:8px 12px; font-size:15px; white-space:nowrap; }
+  .subnav a:hover { color:var(--ink); }
+  .subnav a.on { background:var(--accent-soft); color:var(--accent); }
   main { flex:1; position:relative; min-height:0; }
   main iframe { position:absolute; inset:0; width:100%; height:100%; border:0; display:none; background:var(--bg); }
   main iframe.on { display:block; }
-  /* 메인 */
   #home { position:absolute; inset:0; overflow:auto; display:none; }
   #home.on { display:block; }
-  .wrap { max-width:1150px; margin:26px auto 60px; padding:0 20px; }
-  .hero { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:42px 34px 24px; }
-  .top { display:flex; align-items:center; gap:34px; flex-wrap:wrap; }
-  .big { font:400 54px var(--lk-title); letter-spacing:3px; white-space:nowrap; }
-  .sub { color:var(--accent); font-size:16.5px; line-height:1.7; }
-  .sub small { display:block; color:var(--muted); font-size:14px; }
-  .stats { margin-left:auto; text-align:right; }
-  .stats div { font:400 24px var(--lk-title); color:var(--accent); margin:6px 0; }
-  .stats small { font:13px var(--lk-body); color:var(--muted); margin-left:2px; }
-  .pills { border-top:1px solid var(--line); margin-top:26px; padding-top:18px; display:flex; gap:8px; flex-wrap:wrap; }
-  .pills a { border:1px solid var(--line); border-radius:999px; padding:9px 17px; font:700 15px var(--lk-title); color:var(--ink); text-decoration:none; background:var(--surface); }
-  .pills a:hover { border-color:var(--accent); color:var(--accent); }
-  .bar { display:flex; align-items:center; gap:12px; border:1.5px solid var(--accent-soft); border-radius:14px; background:var(--surface); padding:13px 18px; margin:22px 0; flex-wrap:wrap; }
-  .bar .main { margin-left:auto; background:var(--accent); color:var(--surface); border-radius:8px; padding:10px 18px; text-decoration:none; }
-  .bar .ghost { border:1px solid var(--accent); color:var(--accent); border-radius:8px; padding:9px 16px; text-decoration:none; }
-  h2 { font:700 23px var(--lk-title); margin:34px 0 14px; } h2 small { font:14px var(--lk-body); color:var(--muted); margin-left:10px; }
-  .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; }
-  .card { border-radius:16px; padding:22px 22px 18px; border:1px solid var(--line); background:var(--surface); text-decoration:none; color:var(--ink); position:relative; transition:transform .15s, box-shadow .15s; }
-  .card:hover { transform:translateY(-2px); box-shadow:0 8px 22px rgba(60,40,110,.08); }
-  .card .ic { width:46px; height:46px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:24px; margin-bottom:14px; }
-  .card b { display:block; font:700 19px var(--lk-title); margin-bottom:6px; }
-  .card p { margin:0; color:var(--muted); font-size:14px; line-height:1.65; }
-  .card .go { display:inline-block; margin-top:14px; font-size:13px; font-weight:700; }
-  .tag { position:absolute; top:20px; right:20px; font-size:12px; border-radius:999px; padding:3px 10px; }
-  .c1 .ic, .c1 .tag { background:var(--lav); } .c1 .go, .c1 .tag { color:var(--lav-d); }
-  .c2 .ic { background:var(--pink); } .c2 .go { color:var(--pink-d); }
-  .c3 .ic { background:var(--sky); } .c3 .go { color:var(--sky-d); }
-  .c4 .ic { background:var(--mint); } .c4 .go { color:var(--mint-d); }
-  .c5 .ic, .c5 .tag { background:var(--peach); } .c5 .go, .c5 .tag { color:var(--peach-d); }
-  html[data-theme="nightsea"] .card .ic, html[data-theme="nightsea"] .tag { filter:brightness(.45) saturate(1.3); }
-  @media (max-width:900px){ .grid { grid-template-columns:1fr 1fr; } }
-  @media (max-width:640px){
-    header { padding:0 12px; gap:4px; } .logo { padding:12px 0 4px; font-size:19px; } nav { order:3; width:100%; overflow-x:auto; flex-wrap:nowrap; } nav a { padding:9px 8px 9px; font-size:14px; }
-    .util { gap:6px; } .util .newwin { display:none; }
-    .hero { padding:26px 20px 18px; } .big { font-size:38px; } .stats { margin-left:0; text-align:left; display:flex; gap:18px; } .grid { grid-template-columns:1fr; }
+  .wrap { padding:48px var(--pad) 96px; }
+  /* 이번 주일 */
+  .week { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,560px); gap:64px; align-items:center; margin-bottom:80px; }
+  .week h1 { font:700 56px/1.2 var(--lk-title); letter-spacing:-.02em; margin:0 0 16px; }
+  .week p { margin:0 0 32px; color:var(--muted); font-size:18px; max-width:22em; text-wrap:pretty; }
+  .acts { display:flex; gap:12px; flex-wrap:wrap; }
+  .acts a { height:52px; display:flex; align-items:center; border-radius:10px; padding:0 24px; font-size:17px; border:1px solid var(--line); background:var(--surface); white-space:nowrap; transition:border-color .16s var(--ease), background-color .16s var(--ease); }
+  .acts a:hover { border-color:var(--accent); }
+  .acts .main { background:var(--accent); border-color:var(--accent); color:var(--surface); }
+  .acts .main:hover { background:color-mix(in srgb, var(--accent) 88%, #000); }
+  .cover { margin:0; }
+  .slide { display:block; position:relative; aspect-ratio:4/3; border-radius:12px; overflow:hidden; container-type:inline-size; box-shadow:0 1px 2px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.07); }
+  .slide img { position:absolute; inset:0; width:100%; height:100%; }
+  .slide span { position:absolute; line-height:1.2; padding:.2cqw .4cqw; white-space:nowrap; text-align:center; }
+  figcaption { margin-top:12px; color:var(--muted); font-size:15px; display:flex; justify-content:space-between; gap:16px; }
+  /* 순서지처럼 이름 ···· 내용 */
+  .group { display:grid; grid-template-columns:272px minmax(0,1fr); gap:48px; padding:40px 0 48px; border-top:1px solid var(--line); }
+  .group h2 { font:700 26px/1.4 var(--lk-title); margin:0; }
+  .group .gd { color:var(--muted); margin:4px 0 0; }
+  .group .cover { margin-top:24px; }
+  .group .slide { border-radius:8px; }
+  .list { margin:-12px -16px; }
+  .row { display:grid; grid-template-columns:20px minmax(0,1fr); column-gap:16px; padding:16px; border-radius:10px; transition:background-color .16s var(--ease); }
+  .row:hover { background:var(--accent-soft); }
+  .row .i { margin-top:5px; color:var(--muted); }
+  .row:hover .i { color:var(--accent); }
+  .ln { display:flex; align-items:baseline; gap:12px; }
+  .ln b { font:700 20px/1.5 var(--lk-title); white-space:nowrap; }
+  .ln i { flex:1; min-width:16px; height:2px; align-self:center; background:radial-gradient(circle, color-mix(in srgb, var(--muted) 50%, transparent) 1px, transparent 1.2px) left center / 8px 2px repeat-x; }
+  .ln span { color:var(--muted); font-size:15px; white-space:nowrap; }
+  .row p { grid-column:2; margin:0; color:var(--muted); text-wrap:pretty; }
+  @media (max-width:1000px) { .week { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:32px; margin-bottom:56px; } .week h1 { font-size:44px; } .group { grid-template-columns:184px minmax(0,1fr); gap:32px; } }
+  @media (max-width:720px) {
+    :root { --pad:20px; }
+    header { gap:0; flex-wrap:wrap; } .logo { padding:12px 0; font-size:19px; } nav { order:3; width:calc(100% + 24px); margin:0 -12px; overflow-x:auto; } nav a { padding:8px 12px 12px; }
+    .util .newwin { display:none; } .util button { margin-right:-12px; }
+    .wrap { padding-top:32px; padding-bottom:64px; }
+    .week { grid-template-columns:1fr; gap:32px; margin-bottom:40px; } .week h1 { font-size:40px; } .week p { margin-bottom:24px; font-size:17px; } .acts a { flex:1; justify-content:center; padding:0 12px; }
+    .group { grid-template-columns:1fr; gap:20px; padding:32px 0; } .group .cover { display:none; }
+    .list { margin:0 -16px; } .row { padding:12px 16px; }
   }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 </style>
 </head>
 <body>
 <header>
-  <a class="logo" href="#">⛪ 교회 도구함</a>
+  <a class="logo" href="#">교회 도구함</a>
   <nav id="nav"></nav>
-  <div class="util"><button type="button" id="lookBtn">🎨 꾸미기</button><a class="newwin" id="openNew" href="#" target="_blank" rel="noopener" hidden>새 창으로 ↗</a></div>
+  <div class="util"><button type="button" id="lookBtn">꾸미기</button><a class="newwin" id="openNew" href="#" target="_blank" rel="noopener" hidden>새 창으로</a></div>
 </header>
 <div class="subnav" id="subnav"></div>
 <main id="main">
   <div id="home">
     <div class="wrap">
-      <section class="hero">
-        <div class="top">
-          <div class="big">교회 도구함</div>
-          <div class="sub">예배와 섬김을 돕는 도구들<small>예배 PPT부터 성가대 찬양 목록까지, 필요한 것을 바로 열어요.</small></div>
-          <div class="stats"><div>643 <small>찬송가</small></div><div>480+ <small>성가곡</small></div><div>42 <small>PPT 테마</small></div></div>
+      <section class="week">
+        <div>
+          <h1 id="sunday">이번 주일</h1>
+          <p>예배 PPT부터 성가대 찬양 목록까지, 필요한 것을 바로 열어요.</p>
+          <div class="acts"><a class="main" href="#ppt">예배 PPT 만들기</a><a href="#choir">성가곡 찾기</a></div>
         </div>
-        <div class="pills" id="pills"></div>
+        <figure class="cover" id="coverAdult"></figure>
       </section>
-      <div class="bar"><span id="sunday">이번 주 예배 준비</span><a class="main" href="#ppt">예배 PPT 만들기</a><a class="ghost" href="#choir">성가곡 찾기</a></div>
       <div id="cards"></div>
     </div>
   </div>
@@ -104,23 +111,23 @@
 <script>
 (function () {
   var TABS = [
-    { id: 'ppt', name: '예배 PPT', src: 'ppt/?mode=adult', ic: '📽️', c: 'c1', tag: '매주', desc: '테마를 고르고 찬송·교독문·성경을 넣으면 주일 예배 PPT가 바로 나와요. 찬송 악보와 말씀까지 들어가고, PDF로도 저장해요.' },
-    { id: 'jubo', name: '주보', src: 'jubo.html?mode=adult', ic: '📄', c: 'c3', tag: '매주', desc: '어른 예배 주보를 A4 한 장 앞뒤로 인쇄해요.' },
-    { id: 'sermon', name: '설교 초안', src: 'sermon.html', ic: '✍️', c: 'c2', desc: '본문을 넣으면 설교 개요와 초안을 같이 써 봐요.' },
-    { id: 'kppt', name: '어린이 예배 PPT', src: 'ppt/?mode=kids', ic: '🌈', c: 'c4', tag: '매주', desc: '어린이 테마로 예배 PPT를 만들어요. 설교 PPT를 넣고 퀴즈 타임 문제도 같이 들어가요.' },
-    { id: 'kjubo', name: '어린이 주보', src: 'jubo.html?mode=kids', ic: '📄', c: 'c3', desc: '사 온 컬러 표지에 맞춰 찍는 어린이 예배 4쪽 주보예요.' },
-    { id: 'quiz', name: '성경 퀴즈', src: 'quiz.html', ic: '🏆', c: 'c4', desc: '본문을 넣으면 퀴즈 문제가 나오고, 퀴즈 대회·카드 뒤집기·다섯고개·초성 퀴즈로 바로 열어요.' },
-    { id: 'news', name: '신문 사설', src: 'news.html', ic: '📰', c: 'c3', desc: '사설을 골라 담으면 요약·어휘·의견 활동지가 붙은 노트 한 권이 돼요.' },
-    { id: 'choir', name: '성가대 찬양', src: 'choir.html', ic: '🎵', c: 'c4', desc: '2012년부터 부른 곡을 찾고, 오래 안 부른 곡을 골라 봐요.' },
-    { id: 'kids', name: '어린이 찬양', src: 'kids.html', ic: '🎶', c: 'c3', desc: '어린이 예배 찬양을 설교 주제·키워드로 찾고, 누르면 유튜브 영상이 열려요. 요절송은 말씀과 같이 보여요.' },
-    { id: 'name', name: '이름표', src: 'name.html', ic: '🐑', c: 'c2', desc: '이름만 넣으면 성경 그림과 말씀이 들어간 이름표가 A4에 맞춰 나와요. 행사 명찰과 그림 스티커도.' },
-    { id: 'event', name: '절기 행사', src: 'event.html', ic: '🎉', c: 'c5', desc: '성탄절·부활절·추수감사절·어버이주일·송구영신·여름성경학교 순서지, 가랜드, MC 대본, 어린이 인사말을 만들어요.' }
+    { id: 'ppt', name: '예배 PPT', src: 'ppt/?mode=adult', ic: 'slides', out: 'PPT · PDF', desc: '테마를 고르고 찬송·교독문·성경을 넣으면 찬송 악보와 말씀까지 들어간 예배 PPT가 나와요.' },
+    { id: 'jubo', name: '주보', src: 'jubo.html?mode=adult', ic: 'book', out: 'A4 앞뒤 한 장', desc: '어른 예배 주보를 A4 한 장 앞뒤로 인쇄해요.' },
+    { id: 'sermon', name: '설교 초안', src: 'sermon.html', ic: 'pen', out: '개요와 원고', desc: '본문을 넣으면 설교 개요와 초안을 같이 써 봐요.' },
+    { id: 'kppt', name: '어린이 예배 PPT', src: 'ppt/?mode=kids', ic: 'slides', out: 'PPT · PDF', desc: '어린이 테마로 예배 PPT를 만들어요. 설교 PPT를 넣고 퀴즈 타임 문제도 같이 들어가요.' },
+    { id: 'kjubo', name: '어린이 주보', src: 'jubo.html?mode=kids', ic: 'book', out: '4쪽 주보', desc: '사 온 컬러 표지에 맞춰 찍는 어린이 예배 4쪽 주보예요.' },
+    { id: 'quiz', name: '성경 퀴즈', src: 'quiz.html', ic: 'help', out: '퀴즈 네 가지', desc: '본문을 넣으면 퀴즈 문제가 나오고, 퀴즈 대회·카드 뒤집기·다섯고개·초성 퀴즈로 바로 열어요.' },
+    { id: 'news', name: '신문 사설', src: 'news.html', ic: 'news', out: '활동지 노트', desc: '사설을 골라 담으면 요약·어휘·의견 활동지가 붙은 노트 한 권이 돼요.' },
+    { id: 'choir', name: '성가대 찬양', src: 'choir.html', ic: 'music', out: '480여 곡', desc: '2012년부터 부른 곡을 찾고, 오래 안 부른 곡을 골라 봐요.' },
+    { id: 'kids', name: '어린이 찬양', src: 'kids.html', ic: 'play', out: '유튜브 영상', desc: '어린이 예배 찬양을 설교 주제·키워드로 찾고, 누르면 유튜브 영상이 열려요. 요절송은 말씀과 같이 보여요.' },
+    { id: 'name', name: '이름표', src: 'name.html', ic: 'tag', out: 'A4 인쇄', desc: '이름만 넣으면 성경 그림과 말씀이 들어간 이름표가 A4에 맞춰 나와요. 행사 명찰과 그림 스티커도.' },
+    { id: 'event', name: '절기 행사', src: 'event.html', ic: 'cal', out: '순서지 · 가랜드 · 대본', desc: '성탄절·부활절·추수감사절·어버이주일·송구영신·여름성경학교 순서지, 가랜드, MC 대본, 어린이 인사말을 만들어요.' }
   ];
   var GROUPS = [
-    { id: 'worship', name: '주일 예배', ic: '⛪', desc: '매주 예배 준비', tabs: ['ppt', 'jubo', 'sermon', 'news'] },
-    { id: 'praise', name: '찬양', ic: '🎵', desc: '곡 찾고 영상 듣기', tabs: ['choir', 'kids'] },
-    { id: 'school', name: '교회학교', ic: '🐑', desc: '어린이 예배와 아이들 활동', tabs: ['kppt', 'kjubo', 'quiz', 'name'] },
-    { id: 'event', name: '절기 행사', ic: '🎄', desc: '절기 때 순서지·가랜드·대본', tabs: ['event'] }
+    { id: 'worship', name: '주일 예배', desc: '매주 예배 준비', tabs: ['ppt', 'jubo', 'sermon', 'news'] },
+    { id: 'praise', name: '찬양', desc: '곡 찾고 영상 듣기', tabs: ['choir', 'kids'] },
+    { id: 'school', name: '교회학교', desc: '어린이 예배와 아이들 활동', tabs: ['kppt', 'kjubo', 'quiz', 'name'] },
+    { id: 'event', name: '절기 행사', desc: '절기 때 순서지·가랜드·대본', tabs: ['event'] }
   ];
   function tabOf(id) { return TABS.filter(function (x) { return x.id === id; })[0]; }
   function groupOf(id) { return GROUPS.filter(function (g) { return g.tabs.indexOf(id) >= 0; })[0]; }
@@ -130,14 +137,33 @@
     var a = document.createElement('a'); a.href = '#' + g.tabs[0]; a.textContent = g.name; a.id = 'grp-' + g.id; nav.appendChild(a);
     a.onclick = function (e) { var to = lastIn[g.id] || g.tabs[0]; if (to !== g.tabs[0]) { e.preventDefault(); location.hash = to; } };
   });
-  document.getElementById('pills').innerHTML = GROUPS.map(function (g) { return '<a href="#' + g.tabs[0] + '">' + g.ic + ' ' + g.name + '</a>'; }).join('');
-  function card(t) { return '<a class="card ' + t.c + '" href="#' + t.id + '">' + (t.tag ? '<span class="tag">' + t.tag + '</span>' : '') + '<div class="ic">' + t.ic + '</div><b>' + t.name + '</b><p>' + t.desc + '</p><span class="go">열기 →</span></a>'; }
+  var ICON = {"slides": "<path d=\"M2 3h20M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3M7 21l5-5 5 5\"/>", "book": "<path d=\"M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/>", "pen": "<path d=\"M12 20h9M16.4 3.6a2.1 2.1 0 0 1 3 3L7.4 18.6a2 2 0 0 1-.9.5l-2.9.8a.5.5 0 0 1-.6-.6l.8-2.9a2 2 0 0 1 .5-.9z\"/>", "news": "<path d=\"M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2M18 14h-8M15 18h-5M10 6h8v4h-8z\"/>", "music": "<path d=\"M9 18V5l12-2v13\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><circle cx=\"18\" cy=\"16\" r=\"3\"/>", "play": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m10 8 6 4-6 4z\"/>", "help": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01\"/>", "tag": "<path d=\"M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z\"/><path d=\"M7.5 7.5h.01\"/>", "cal": "<path d=\"M8 2v4M16 2v4M3 10h18\"/><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/>"};
+  // 절기·계절별 표지 (ppt/themes.json의 표지 글자 자리). 테마를 늘리면 같이 고치기
+  var COVERS = {"a가을":[["t01","가을 (1) 단풍잎",[[0.08,0.392,0.84,"주일 예배",88.0,"3E2418"],[0.08,0.627,0.84,"{{날짜}}",32.0,"7B5A48"]]],["t02","가을 (2) 은행잎",[[0.13,0.392,0.74,"주일 예배",88.0,"26384A"],[0.13,0.627,0.74,"{{날짜}}",32.0,"5E6E7E"]]],["t03","가을 (3) 노을 들녘",[[0.4,0.392,0.54,"주일 예배",88.0,"3A2C14"],[0.4,0.627,0.54,"{{날짜}}",32.0,"7A6A4C"]]]],"a겨울":[["t04","겨울 (1) 눈 내리는 밤",[[0.08,0.392,0.84,"주일 예배",88.0,"24304A"],[0.08,0.627,0.84,"{{날짜}}",32.0,"5E6A80"]]],["t05","겨울 (2) 자작나무 숲",[[0.13,0.392,0.74,"주일 예배",88.0,"24303E"],[0.13,0.627,0.74,"{{날짜}}",32.0,"5E6A78"]]],["t06","겨울 (3) 눈 속 교회",[[0.4,0.392,0.54,"주일 예배",88.0,"26324A"],[0.4,0.627,0.54,"{{날짜}}",32.0,"5E6A80"]]]],"a봄":[["t07","봄 (1) 벚꽃 수채",[[0.08,0.392,0.84,"주일 예배",88.0,"4A3940"],[0.08,0.627,0.84,"{{날짜}}",32.0,"8A6D78"]]],["t08","봄 (2) 새싹",[[0.13,0.392,0.74,"주일 예배",88.0,"2F3B25"],[0.13,0.627,0.74,"{{날짜}}",32.0,"6F7E62"]]],["t09","봄 (3) 튤립",[[0.4,0.392,0.54,"주일 예배",88.0,"3C3226"],[0.4,0.627,0.54,"{{날짜}}",32.0,"7E6E5E"]]]],"a부활절":[["t10","부활절 (1) 열린 무덤",[[0.08,0.392,0.84,"주일 예배",88.0,"2F3A28"],[0.08,0.627,0.84,"{{날짜}}",32.0,"6B6A55"]]],["t11","부활절 (2) 백합",[[0.13,0.392,0.74,"주일 예배",88.0,"2F3326"],[0.13,0.627,0.74,"{{날짜}}",32.0,"6B6E5F"]]],["t12","부활절 (3) 빛의 십자가",[[0.4,0.392,0.54,"주일 예배",88.0,"3A2C52"],[0.4,0.627,0.54,"{{날짜}}",32.0,"6E6480"]]]],"a성탄절":[["t13","성탄절 (1) 베들레헴 별",[[0.08,0.392,0.84,"주일 예배",88.0,"1E3A2C"],[0.08,0.627,0.84,"{{날짜}}",32.0,"5E6E62"]]],["t14","성탄절 (2) 리스",[[0.13,0.392,0.74,"주일 예배",88.0,"3A1A1D"],[0.13,0.627,0.74,"{{날짜}}",32.0,"7C5A5D"]]],["t15","성탄절 (3) 성탄 트리",[[0.4,0.392,0.54,"주일 예배",88.0,"20402F"],[0.4,0.627,0.54,"{{날짜}}",32.0,"5E6E62"]]]],"a신년주일":[["t16","신년주일 (1) 새벽 빛",[[0.08,0.392,0.84,"주일 예배",88.0,"33244A"],[0.08,0.627,0.84,"{{날짜}}",32.0,"6E5E7A"]]],["t17","신년주일 (2) 별빛 축복",[[0.13,0.392,0.74,"주일 예배",88.0,"22264A"],[0.13,0.627,0.74,"{{날짜}}",32.0,"5E6280"]]],["t18","신년주일 (3) 해돋이 소나무",[[0.4,0.392,0.54,"주일 예배",88.0,"2B2550"],[0.4,0.627,0.54,"{{날짜}}",32.0,"6A6480"]]]],"a여름":[["t37","여름 (1) 바다 물결",[[0.08,0.392,0.84,"주일 예배",88.0,"123A57"],[0.08,0.627,0.84,"{{날짜}}",32.0,"4A6C85"]]],["t38","여름 (2) 초록 공원",[[0.13,0.392,0.74,"주일 예배",88.0,"1E3A2A"],[0.13,0.627,0.74,"{{날짜}}",32.0,"5A6E60"]]],["t39","여름 (3) 해바라기",[[0.4,0.392,0.54,"주일 예배",88.0,"24412E"],[0.4,0.627,0.54,"{{날짜}}",32.0,"5E6E58"]]]],"a추수감사절":[["t40","추수감사절 (1) 곡식 단",[[0.08,0.392,0.84,"주일 예배",88.0,"3D2A16"],[0.08,0.627,0.84,"{{날짜}}",32.0,"7A6249"]]],["t41","추수감사절 (2) 열매",[[0.13,0.392,0.74,"주일 예배",88.0,"3D2A16"],[0.13,0.627,0.74,"{{날짜}}",32.0,"7A6249"]]],["t42","추수감사절 (3) 바구니",[[0.4,0.392,0.54,"주일 예배",88.0,"3D2A16"],[0.4,0.627,0.54,"{{날짜}}",32.0,"7A6249"]]]],"k봄":[["t43","어린이 봄 (1) 병아리와 새싹 언덕",[[0.14,0.308,0.72,"어린이 예배",88.0,"3E2418"],[0.14,0.5581,0.72,"{{날짜}}",32.0,"7B5A48"]]],["t44","어린이 봄 (2) 종이꽃과 나비",[[0.13,0.328,0.74,"어린이 예배",88.0,"26384A"],[0.13,0.5781,0.74,"{{날짜}}",32.0,"5E6E7E"]]],["t45","어린이 봄 (3) 씨앗 심는 아이들",[[0.4,0.328,0.54,"어린이 예배",68.64,"3A2C14"],[0.4,0.5781,0.54,"{{날짜}}",32.0,"7A6A4C"]]]],"k여름":[["t46","어린이 여름 (1) 갈릴리 바다",[[0.14,0.308,0.72,"어린이 예배",88.0,"3E2418"],[0.14,0.5581,0.72,"{{날짜}}",32.0,"7B5A48"]]],["t47","어린이 여름 (2) 여름 과일",[[0.13,0.328,0.74,"어린이 예배",88.0,"26384A"],[0.13,0.5781,0.74,"{{날짜}}",32.0,"5E6E7E"]]],["t48","어린이 여름 (3) 여름 캠프의 밤",[[0.4,0.328,0.54,"어린이 예배",68.64,"3A2C14"],[0.4,0.5781,0.54,"{{날짜}}",32.0,"7A6A4C"]]]],"k가을":[["t49","어린이 가을 (1) 황금 들판",[[0.14,0.308,0.72,"어린이 예배",88.0,"3E2418"],[0.14,0.5581,0.72,"{{날짜}}",32.0,"7B5A48"]]],["t50","어린이 가을 (2) 낙엽과 다람쥐",[[0.13,0.328,0.74,"어린이 예배",88.0,"26384A"],[0.13,0.5781,0.74,"{{날짜}}",32.0,"5E6E7E"]]],["t51","어린이 가을 (3) 단풍나무 아래 성경책",[[0.4,0.328,0.54,"어린이 예배",68.64,"3A2C14"],[0.4,0.5781,0.54,"{{날짜}}",32.0,"7A6A4C"]]]],"k겨울":[["t52","어린이 겨울 (1) 눈사람 마을",[[0.14,0.308,0.72,"어린이 예배",88.0,"3E2418"],[0.14,0.5581,0.72,"{{날짜}}",32.0,"7B5A48"]]],["t53","어린이 겨울 (2) 뜨개 장갑과 펭귄",[[0.13,0.328,0.74,"어린이 예배",88.0,"26384A"],[0.13,0.5781,0.74,"{{날짜}}",32.0,"5E6E7E"]]],["t54","어린이 겨울 (3) 창가의 기도",[[0.4,0.328,0.54,"어린이 예배",68.64,"3A2C14"],[0.4,0.5781,0.54,"{{날짜}}",32.0,"7A6A4C"]]]],"k신년주일":[["t55","어린이 신년주일 (1) 새해 해돋이",[[0.14,0.308,0.72,"어린이 예배",88.0,"3E2418"],[0.14,0.5581,0.72,"{{날짜}}",32.0,"7B5A48"]]],["t56","어린이 신년주일 (2) 까치와 동백",[[0.13,0.328,0.74,"어린이 예배",88.0,"26384A"],[0.13,0.5781,0.74,"{{날짜}}",32.0,"5E6E7E"]]],["t57","어린이 신년주일 (3) 교회 가는 눈길",[[0.4,0.328,0.54,"어린이 예배",68.64,"3A2C14"],[0.4,0.5781,0.54,"{{날짜}}",32.0,"7A6A4C"]]]],"k부활절":[["t58","어린이 부활절 (1) 빈 무덤의 아침",[[0.14,0.308,0.72,"어린이 예배",88.0,"3E2418"],[0.14,0.5581,0.72,"{{날짜}}",32.0,"7B5A48"]]],["t59","어린이 부활절 (2) 달걀과 병아리",[[0.13,0.328,0.74,"어린이 예배",88.0,"26384A"],[0.13,0.5781,0.74,"{{날짜}}",32.0,"5E6E7E"]]],["t60","어린이 부활절 (3) 꽃 화환 십자가",[[0.4,0.328,0.54,"어린이 예배",68.64,"3A2C14"],[0.4,0.5781,0.54,"{{날짜}}",32.0,"7A6A4C"]]]],"k추수감사절":[["t61","어린이 추수감사절 (1) 감사의 손수레",[[0.14,0.308,0.72,"어린이 예배",88.0,"3E2418"],[0.14,0.5581,0.72,"{{날짜}}",32.0,"7B5A48"]]],["t62","어린이 추수감사절 (2) 열매 자수",[[0.13,0.328,0.74,"어린이 예배",88.0,"26384A"],[0.13,0.5781,0.74,"{{날짜}}",32.0,"5E6E7E"]]],["t63","어린이 추수감사절 (3) 감사 기도",[[0.4,0.328,0.54,"어린이 예배",68.64,"3A2C14"],[0.4,0.5781,0.54,"{{날짜}}",32.0,"7A6A4C"]]]],"k성탄절":[["t64","어린이 성탄절 (1) 베들레헴의 밤",[[0.14,0.308,0.72,"어린이 예배",88.0,"3E2418"],[0.14,0.5581,0.72,"{{날짜}}",32.0,"7B5A48"]]],["t65","어린이 성탄절 (2) 성탄 장식",[[0.13,0.328,0.74,"어린이 예배",88.0,"26384A"],[0.13,0.5781,0.74,"{{날짜}}",32.0,"5E6E7E"]]],["t66","어린이 성탄절 (3) 아기 예수님",[[0.4,0.328,0.54,"어린이 예배",68.64,"3A2C14"],[0.4,0.5781,0.54,"{{날짜}}",32.0,"7A6A4C"]]]]};
+  function icon(k) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg>'; }
+  function row(t) { return '<a class="row" href="#' + t.id + '">' + icon(t.ic) + '<div class="ln"><b>' + t.name + '</b><i></i><span>' + t.out + '</span></div><p>' + t.desc + '</p></a>'; }
   document.getElementById('cards').innerHTML = GROUPS.map(function (g) {
-    return '<h2 class="grp-h"><span>' + g.ic + '</span>' + g.name + '<small>' + g.desc + '</small></h2><div class="grid">' + g.tabs.map(function (id) { return card(tabOf(id)); }).join('') + '</div>';
+    return '<section class="group"><div><h2>' + g.name + '</h2><p class="gd">' + g.desc + '</p>' + (g.id === 'school' ? '<figure class="cover" id="coverKids"></figure>' : '') + '</div><div class="list">' + g.tabs.map(function (id) { return row(tabOf(id)); }).join('') + '</div></section>';
   }).join('');
-  // 다가오는 주일
-  var d = new Date(); d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
-  document.getElementById('sunday').textContent = '이번 주 예배 준비 · ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 주일';
+  // 다가오는 주일과 그 주에 어울리는 표지
+  var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
+  document.getElementById('sunday').textContent = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 주일';
+  function easter(y) { var a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114; return new Date(y, Math.floor(n / 31) - 1, n % 31 + 1); }
+  function season(d) {
+    var m = d.getMonth() + 1, n = d.getDate();
+    if (m === 1 && n <= 7) return '신년주일';
+    if (+d === +easter(d.getFullYear())) return '부활절';
+    if (m === 11 && n >= 15 && n <= 21) return '추수감사절';   // 11월 셋째 주일
+    if (m === 12 && n >= 19 && n <= 25) return '성탄절';
+    return m >= 3 && m <= 5 ? '봄' : m >= 6 && m <= 8 ? '여름' : m >= 9 && m <= 11 ? '가을' : '겨울';
+  }
+  function cover(box, kind, tab) {
+    var w = Math.floor(d / 6048e5), c = COVERS[kind + season(d)][w % 3], label = d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+    box.innerHTML = '<a class="slide" href="#' + tab + '" aria-label="' + tabOf(tab).name + ' 열기"><img alt="" src="ppt/themes/' + c[0] + '_cover.jpg">' + c[2].map(function (t, i) {
+      return '<span style="left:' + t[0] * 100 + '%;top:' + t[1] * 100 + '%;width:' + t[2] * 100 + '%;font:' + (i ? '400 ' : '700 ') + t[4] / 7.2 + 'cqw/1.2 var(' + (i ? '--lk-body' : '--lk-title') + ');color:#' + t[5] + '">' + t[3].replace('{{날짜}}', label) + '</span>'; }).join('') + '</a>' +
+      (kind === 'a' ? '<figcaption><span>' + c[1] + '</span><span>PPT 테마 66가지</span></figcaption>' : '');
+  }
+  cover(document.getElementById('coverAdult'), 'a', 'ppt'); cover(document.getElementById('coverKids'), 'k', 'kppt');
   document.getElementById('lookBtn').onclick = function () { ChurchLook.open(); };
 
   function show() {
@@ -147,7 +173,7 @@
     if (g) lastIn[g.id] = t.id;
     GROUPS.forEach(function (x) { document.getElementById('grp-' + x.id).className = x === g ? 'on' : ''; });
     sub.className = 'subnav' + (g && g.tabs.length > 1 ? ' on' : '');
-    sub.innerHTML = g ? g.tabs.map(function (id) { var x = tabOf(id); return '<a href="#' + id + '" class="' + (x === t ? 'on' : '') + '">' + x.ic + ' ' + x.name + '</a>'; }).join('') : '';
+    sub.innerHTML = g ? g.tabs.map(function (id) { var x = tabOf(id); return '<a href="#' + id + '" class="' + (x === t ? 'on' : '') + '">' + icon(x.ic) + x.name + '</a>'; }).join('') : '';
     TABS.forEach(function (x) { if (frames[x.id]) frames[x.id].className = x === t ? 'on' : ''; });
     var nw = document.getElementById('openNew');
     if (!t) { nw.hidden = true; document.title = '교회 도구함'; return; }

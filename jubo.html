@@ -172,6 +172,13 @@
     .sheet .pg { flex:none; }
   }
 </style>
+<link rel="stylesheet" href="ui.css">
+<style>
+  @media screen {
+    .two { gap:12px; } .card h2 .hint { display:block; margin-top:4px; } .sw { gap:8px; margin:4px 0 8px; } .sw button { width:36px; height:36px; outline:1px solid var(--soft-line); outline-offset:-1px; }
+    .card label { margin:14px 0 4px; } .prompt { font-size:14px; } .pv .cap { font-size:15px; }
+  }
+</style>
 </head>
 <body class="kids">
 <div class="top">
@@ -213,7 +220,7 @@
       <h2>2쪽 예배 순서 <span class="hint">{본문} {제목} {설교자} {찬양1} {찬양2}는 위 칸으로 바뀌어요</span></h2>
       <div class="two"><div><label for="hymn1">첫 찬양</label><input id="hymn1"></div><div><label for="hymn2">마지막 찬양</label><input id="hymn2"></div></div>
       <table class="ed" style="margin-top:8px"><tbody id="rows"></tbody></table>
-      <div class="acts"><button class="btn" id="addRow">＋ 순서 더하기</button><button class="btn" id="resetRows">처음 순서로</button></div>
+      <div class="acts"><button class="btn" id="addRow">순서 더하기</button><button class="btn" id="resetRows">처음 순서로</button></div>
     </div>
     <div class="card kids-only">
       <h2>3쪽 말씀 정리</h2>

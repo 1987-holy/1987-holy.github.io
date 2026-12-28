@@ -67,6 +67,13 @@
   #modal.on { display:flex; }
   #modal .in { background:#fff; border-radius:3vh; padding:5vh 6vh; width:min(90vw, 140vh); }
 </style>
+<link rel="stylesheet" href="ui.css">
+<style>
+  @media screen {
+    .wrap .row { gap:16px; } .games { grid-template-columns:repeat(auto-fill, minmax(208px, 1fr)); gap:12px; } .game { border-radius:10px; padding:20px; } .game b { font:700 19px/1.4 var(--lk-title); margin:0 0 4px; } .game p { font-size:15px; word-break:keep-all; } .acts { margin-top:20px; } .wrap .card > label { margin-top:16px; }
+    details summary { font-weight:400; } .msg.err { font-size:15px; }
+  }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -88,7 +95,7 @@
     <h2>2. 문제 확인 <span class="hint" id="qcount"></span></h2>
     <p class="hint" style="margin:0 0 6px">고칠 곳은 바로 고치면 돼요. 아래 작은 칸은 다섯고개용 힌트(쉼표로 나눔)예요.</p>
     <table class="qs"><tbody id="qs"></tbody></table>
-    <div class="acts"><button class="btn" id="addQ">＋ 문제 더하기</button><button class="btn" id="clearQ">모두 지우기</button>
+    <div class="acts"><button class="btn" id="addQ">문제 더하기</button><button class="btn" id="clearQ">모두 지우기</button>
       <button class="btn" id="pasteQ">붙여 넣기로 넣기</button></div>
     <textarea id="pasteBox" rows="5" style="display:none;margin-top:8px" placeholder="한 줄에 하나: 문제 / 정답"></textarea>
   </div>
@@ -97,10 +104,10 @@
     <h2>3. 게임 고르기 <span class="hint">열린 화면에서 → 키나 스페이스로 넘겨요</span></h2>
     <label for="teams">팀 수</label><select id="teams" style="max-width:140px"><option value="0">팀 없이</option><option>2</option><option selected>3</option><option>4</option></select>
     <div class="games" style="margin-top:12px">
-      <button class="game" data-g="quiz"><span>🏆</span><b>퀴즈 대회</b><p>문제 → 정답 순서로 넘기며 팀 점수를 매겨요.</p></button>
-      <button class="game" data-g="card"><span>🃏</span><b>카드 뒤집기</b><p>번호 카드를 골라 나온 문제를 맞혀요.</p></button>
-      <button class="game" data-g="five"><span>🖐️</span><b>다섯고개</b><p>힌트를 하나씩 열어 정답을 맞혀요.</p></button>
-      <button class="game" data-g="ini"><span>ㄱ</span><b>초성 퀴즈</b><p>정답의 첫소리만 보고 맞혀요.</p></button>
+      <button class="game" data-g="quiz"><b>퀴즈 대회</b><p>문제 → 정답 순서로 넘기며 팀 점수를 매겨요.</p></button>
+      <button class="game" data-g="card"><b>카드 뒤집기</b><p>번호 카드를 골라 나온 문제를 맞혀요.</p></button>
+      <button class="game" data-g="five"><b>다섯고개</b><p>힌트를 하나씩 열어 정답을 맞혀요.</p></button>
+      <button class="game" data-g="ini"><b>초성 퀴즈</b><p>정답의 첫소리만 보고 맞혀요.</p></button>
     </div>
   </div>
 </div>

@@ -46,6 +46,15 @@
   mark { background:#fbe3a6; color:inherit; border-radius:3px; }
   @media (max-width:640px){ .add { margin-left:0; width:100%; text-align:center; } td.s.hide { display:none; } }
 </style>
+<link rel="stylesheet" href="ui.css">
+<style>
+  @media screen {
+    td.t { width:34%; } td, th { padding-top:12px; padding-bottom:12px; } .tools { gap:12px; } .tools input { min-width:240px; } .tools select { width:auto; } .add { margin-left:0; }
+    .info { font-size:15px; margin-top:16px; } .note { background:none; padding:0; margin-left:8px; font:14px var(--lk-body); color:var(--muted); }
+    .yrs { gap:4px 14px; } .yrs span { background:none; padding:0; font-size:15px; color:var(--muted); font-variant-numeric:tabular-nums; }
+    .cnt, .ago { font-weight:400; color:var(--ink); font-variant-numeric:tabular-nums; } h2.yr { font-size:22px; margin:32px 0 8px; } h2.yr:first-child { margin-top:0; }
+  }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -64,7 +73,7 @@
       <select id="year"></select>
       <input id="yin" type="number" inputmode="numeric" min="2012" max="2099" placeholder="연도 (예: 2019)" hidden style="max-width:170px">
       <select id="gap" hidden><option value="3">3년 넘게 안 부른 곡</option><option value="5" selected>5년 넘게 안 부른 곡</option><option value="8">8년 넘게 안 부른 곡</option></select>
-      <a class="add" id="addLink" href="#" target="_blank" rel="noopener">＋ 시트에 곡 추가하기</a>
+      <a class="add" id="addLink" href="#" target="_blank" rel="noopener">시트에 곡 추가하기</a>
     </div>
     <div class="caps" id="caps" hidden></div>
     <p class="info" id="info">시트를 불러오는 중이에요…</p>
@@ -109,7 +118,7 @@
 
   var years = [];
   for (var y = 2012; y <= THIS_YEAR + 2; y++) years.push(y);
-  Promise.all(years.map(function (y) { return readYear(y).then(function (r) { return { y: y, r: r }; }, function () { return { y: y, r: null }; }); }))
+  Promise.all(years.map(function (y) { return readYear(y).catch(function () { return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return readYear(y); }); }).then(function (r) { return { y: y, r: r }; }, function () { return { y: y, r: null }; }); }))
     .then(function (list) {
       var first = list[0] && list[0].r ? JSON.stringify(list[0].r) : '';
       list.forEach(function (x) {
@@ -128,6 +137,7 @@
           rows.push({ y: yr, no: numbered ? +c[0] : cnt[yr], title: title, src: src || '', note: note || '', k: key(title) });
         });
       });
+      if (!rows.length) { $('info').textContent = ''; throw new Error('잠시 뒤에 새로고침해 주세요'); }   // 모두 실패하면 0곡으로 보이지 않게
       var ys = {}; rows.forEach(function (r) { ys[r.y] = 1; });
       var sel = $('year'); sel.innerHTML = '<option value="">모든 해</option>' + Object.keys(ys).sort().reverse().map(function (y) { return '<option>' + y + '</option>'; }).join('');
       $('info').textContent = Object.keys(ys).length + '년 동안 ' + rows.length + '번 불렀어요 (서로 다른 곡 ' + groups().length + '곡).';

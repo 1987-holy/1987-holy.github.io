@@ -96,6 +96,13 @@
   }
   #printArea { display:none; }
 </style>
+<link rel="stylesheet" href="ui.css">
+<style>
+  @media screen {
+    .two { gap:12px; } .card label { margin:16px 0 4px; } .card > label:first-child, .card > .two:first-child label { margin-top:0; } .sub#subs { margin:24px 0 20px; } .stage { background:var(--track); } .pics { gap:8px; } .pics button { background:var(--track); border-width:2px; font-size:14px; }
+    .out { font-size:16px; } .acts { margin-top:20px; }
+  }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -231,7 +238,7 @@ $('o-church').addEventListener('input', function () { st.church = this.value; sa
 
 // 행사·하위 탭
 function drawTabs() {
-  $('evs').innerHTML = ORDER.map(function (k) { return '<button data-e="' + k + '" class="' + (k === st.ev ? 'on' : '') + '">' + EV[k].ic + ' ' + EV[k].name + '</button>'; }).join('');
+  $('evs').innerHTML = ORDER.map(function (k) { return '<button data-e="' + k + '" class="' + (k === st.ev ? 'on' : '') + '">' + EV[k].name + '</button>'; }).join('');
   Array.prototype.forEach.call($('subs').children, function (b) { b.classList.toggle('on', b.dataset.p === st.pane); });
   ['order', 'garland', 'script', 'greet'].forEach(function (p) { $('p-' + p).classList.toggle('on', p === st.pane); });
   var xm = st.ev === 'xmas' && !st.plainXmas;

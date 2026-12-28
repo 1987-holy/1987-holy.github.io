@@ -31,6 +31,7 @@
   }
   // [키, 이름, 바탕, 강조색, 강조 옅은색, 글자, 흐린 글자, 선]
   var THEMES = [
+    ['paper', '종이', '#FAF9F6', '#5D4B9E', '#EFEDF5', '#26231F', '#625C54', '#E5E2DA'],
     ['p-lavender', '라벤더', '#F7F4FC', '#6B56B0', '#ECE5FA', '#342E44', '#6C6581', '#E6DDF5'],
     ['mint', '민트', '#F3FAF6', '#2F7D62', '#DFF3EA', '#2E3B36', '#5F7169', '#D9EDE3'],
     ['peach', '복숭아', '#FFF6F1', '#B0573A', '#FDE8DE', '#43342E', '#82685E', '#F6E0D4'],
@@ -39,7 +40,7 @@
     ['p-blossom', '벚꽃', '#FFF5F8', '#B0466D', '#FCE5EE', '#44303A', '#836471', '#F7DDE6'],
     ['nightsea', '밤바다', '#1E2230', '#A6B8F0', '#333C5C', '#ECEAF4', '#A3A7BF', '#3A4058']
   ];
-  var TKEY = 'church-theme', FKEY = 'church-font', DEF_T = 'p-lavender';
+  var TKEY = 'church-theme', FKEY = 'church-font', DEF_T = 'paper';
   var DEF = { title: '고운바탕', body: '고운돋움' };
   // [이름, 글꼴 family, 크기 배율, 설명, 'base'(늘 받는 기본 글꼴)]
   var FONTS = [['고운바탕', 'Gowun Batang', 1, '제목 기본', 'base'], ['고운돋움', 'Gowun Dodum', 1, '본문 기본', 'base']];
@@ -152,10 +153,10 @@
   function build() {
     var s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s);
     dlg = document.createElement('dialog'); dlg.className = 'look-dlg'; dlg.setAttribute('aria-label', '꾸미기');
-    dlg.innerHTML = '<div class="look-head"><b>🎨 꾸미기</b><button type="button" class="look-x" aria-label="닫기">✕</button></div>' +
+    dlg.innerHTML = '<div class="look-head"><b>꾸미기</b><button type="button" class="look-x" aria-label="닫기">✕</button></div>' +
       '<h3>색</h3><div class="look-sw"></div><h3>글꼴 <span style="font-weight:400">(제목과 본문은 서로 다른 글꼴로)</span></h3><div class="look-for"></div>' +
       '<input type="search" class="look-q" placeholder="글꼴 이름 찾기 (영어·한글)" autocomplete="off" aria-label="글꼴 이름 찾기">' +
-      '<div class="look-fonts"></div><div class="look-acts"><button type="button" class="look-key">🔑 제미나이 키 링크 만들기</button><button type="button" class="look-reset">기본값으로</button><button type="button" class="look-close">닫기</button></div>';
+      '<div class="look-fonts"></div><div class="look-acts"><button type="button" class="look-key">제미나이 키 링크 만들기</button><button type="button" class="look-reset">기본값으로</button><button type="button" class="look-close">닫기</button></div>';
     dlg.addEventListener('click', function (e) {
       if (e.target === dlg) { dlg.close(); return; }
       var b = e.target.closest('button'); if (!b || b.disabled) return;
